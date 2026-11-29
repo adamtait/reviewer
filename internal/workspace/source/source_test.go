@@ -700,3 +700,80 @@ func TestAWaiterRetriesOnlyOnce(t *testing.T) {
 		t.Errorf("the second caller fetched %d times, want exactly one try of its own", second.count())
 	}
 }
+
+// sizedValue is a stand-in for what the stack package stores with Add.
+type sizedValue int64
+
+func (v sizedValue) Size() int64 { return int64(v) }
+
+func TestAnAddedValueIsFoundWithoutLoading(t *testing.T) {
+	cache := NewCache(1000, time.Minute)
+	key := NewKey("Acme", "App", "base...head", "compare")
+	cache.Add(key, sizedValue(100))
+
+	if v, ok := cache.Peek(NewKey("acme", "app", "base...head", "compare")); !ok || v.(sizedValue) != 100 {
+		t.Fatalf("Peek = %v, %v", v, ok)
+	}
+	v, err := cache.Get(context.Background(), key, func(context.Context) (Sized, error) {
+		t.Fatal("Get loaded a value that Add already stored")
+		return nil, nil
+	})
+	if err != nil || v.(sizedValue) != 100 {
+		t.Fatalf("Get = %v, %v", v, err)
+	}
+}
+
+// Adding a key that is already held replaces it: the old size must not stay
+// counted, or a later eviction would remove the live entry.
+func TestAddingAKeyTwiceReplacesIt(t *testing.T) {
+	cache := NewCache(1000, time.Minute)
+	key := NewKey("acme", "app", "x", "labels")
+	cache.Add(key, sizedValue(300))
+	cache.Add(key, sizedValue(200))
+	if stats := cache.Stats(); stats.Entries != 1 || stats.Bytes != 200 {
+		t.Fatalf("stats = %+v, want one entry of 200 bytes", stats)
+	}
+	cache.Add(NewKey("acme", "app", "y", "labels"), sizedValue(900))
+	if v, ok := cache.Peek(key); ok {
+		t.Errorf("the replaced key should have been evicted to make room, still holds %v", v)
+	}
+	if stats := cache.Stats(); stats.Bytes != 900 {
+		t.Errorf("stats = %+v, want 900 bytes", stats)
+	}
+}
+
+// OnEvict hears every eviction, after the lock is released: a callback that
+// asks for Stats would deadlock otherwise.
+func TestOnEvictIsCalledOutsideTheLock(t *testing.T) {
+	cache := NewCache(1000, time.Minute)
+	var heard []int64
+	cache.OnEvict = func(key Key, size int64) {
+		_ = cache.Stats()
+		heard = append(heard, size)
+	}
+	cache.Add(NewKey("acme", "app", "a", "compare"), sizedValue(600))
+	cache.Add(NewKey("acme", "app", "b", "compare"), sizedValue(300))
+
+	done := make(chan struct{})
+	go func() {
+		cache.Add(NewKey("acme", "app", "c", "compare"), sizedValue(500))
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Add did not return: OnEvict ran under the lock")
+	}
+	if len(heard) != 1 || heard[0] != 600 {
+		t.Errorf("evictions heard = %v, want the 600-byte entry", heard)
+	}
+
+	// A load stored by Get reports its evictions the same way.
+	if _, err := cache.Get(context.Background(), NewKey("acme", "app", "d", "compare"),
+		func(context.Context) (Sized, error) { return sizedValue(900), nil }); err != nil {
+		t.Fatal(err)
+	}
+	if len(heard) != 3 {
+		t.Errorf("evictions heard = %v, want two more after a 900-byte load", heard)
+	}
+}

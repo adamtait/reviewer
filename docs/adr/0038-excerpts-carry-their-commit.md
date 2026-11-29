@@ -3,7 +3,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-11-29
-- **Implemented by:** S5 of `docs/designs/pr-stacks.md`
+- **Implemented by:** #50 (S5 of `docs/designs/pr-stacks.md`)
 - **Supersedes:** —
 - **Superseded by:** —
 

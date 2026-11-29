@@ -45,6 +45,16 @@ limits:
 # allowedLogins:
 #   - "your-github-login"
 
+# Optional: stack support, for pull requests in a GitHub stack (gh stack). Off
+# unless this block is present. maxLayers has no default: a stack with more
+# layers gets the ordinary page and one line saying why. With the block present
+# the service checks at start-up that cacheBytes holds three archives and two
+# indexes (one stack view's); these limits meet that exactly, with no room for
+# the stack's own compares and labels, so raise cacheBytes before turning this
+# on. See docs/workspace.md, "Stacks".
+# stacks:
+#   maxLayers: 50
+
 repositories:
   # A repository with an assistant. All four model fields are set.
   - owner: "example-owner"

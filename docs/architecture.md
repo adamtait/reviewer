@@ -169,7 +169,7 @@ in memory under a byte limit (ADR-0030).
 | `api`, `api/apitypes` | The route table, the middleware every request passes through, the handlers, and the request and response bodies. |
 | `scan` | Runs the secrets scanner over what is about to be sent to a model provider, in one fixed way that content cannot change. |
 | `gateway` | The one way out to a model provider: scans, calls the repository's provider, runs the tools the model asks for, applies the limits. |
-| `assistant` | Builds a question for the gateway, with the six read-only tools bound to the commit. |
+| `assistant` | Builds a question for the gateway, with the six read-only tools bound to the commit; on a layer of a stack, a `layer` argument to read the tip, and `stack_outline` and `layer_of` (ADR-0038). |
 | `web` | Embeds the built web application and serves it under a content security policy. |
 | `testgithub` | A stand-in for GitHub's API, for the tests. |
 

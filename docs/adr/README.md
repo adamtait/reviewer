@@ -52,3 +52,4 @@ precede any code land in PR-00.
 | [0035](0035-stack-snapshot-checked-by-the-service.md) | Review a stack from one snapshot, which the service checks against GitHub before every stack-wide answer | Proposed | #46 (S1) |
 | [0036](0036-layer-labels-composed-from-github-patches.md) | Label each changed line with its layer by composing GitHub's patches, and say "unknown" rather than guess | Proposed | #46 (S1) |
 | [0037](0037-navigation-answers-from-another-commit.md) | Answer find-references on a layer from the stack tip's index, and say where each result is | Proposed | #49 (S4) |
+| [0038](0038-excerpts-carry-their-commit.md) | Let the assistant read a stack's tip, and scan every excerpt at the commit it is quoted from | Proposed | S5 of `docs/designs/pr-stacks.md` |

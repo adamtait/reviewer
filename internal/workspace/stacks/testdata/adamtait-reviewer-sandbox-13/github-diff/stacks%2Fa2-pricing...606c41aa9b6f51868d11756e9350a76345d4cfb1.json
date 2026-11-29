@@ -1,0 +1,21 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "06217a69e2885233da12789eafdf11f9f4cc61b2"
+  },
+  "behind_by": 1,
+  "files": [
+    {
+      "additions": 6,
+      "changes": 6,
+      "deletions": 0,
+      "filename": "src/api.ts",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "c2e4950a0a5cd2dcea3c98a59e4fb853b8ba1fee"
+  },
+  "status": "diverged",
+  "total_commits": 3
+}

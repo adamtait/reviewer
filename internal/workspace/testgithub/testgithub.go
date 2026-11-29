@@ -232,8 +232,8 @@ func (s *Server) SetRateLimited(retryAfter time.Duration) {
 }
 
 // LoadFixture loads a stack recorded by tools/recordstack: its stack, the
-// trunk's tip, every compare and each pull request with its files, as GitHub
-// sent them. The repository must already be set with SetRepo.
+// trunk's tip, every compare and each open pull request with its files, as
+// GitHub sent them (trimmed by the recorder). The repository must already be set with SetRepo.
 func (s *Server) LoadFixture(owner, name, dir string) error {
 	read := func(rel string, into any) error {
 		raw, err := os.ReadFile(filepath.Join(dir, rel))
@@ -301,7 +301,15 @@ func (s *Server) LoadFixture(owner, name, dir string) error {
 			} `json:"base"`
 			Stack *ghclient.Stack `json:"stack"`
 		}
-		if err := read(filepath.Join("pulls", strconv.Itoa(sp.Number)+".json"), &raw); err != nil {
+		err := read(filepath.Join("pulls", strconv.Itoa(sp.Number)+".json"), &raw)
+		if os.IsNotExist(err) && sp.State != "open" {
+			// Only open pull requests are recorded in full; a closed one is
+			// served from what the stack says about it, with no files.
+			s.AddPull(owner, name, Pull{Number: sp.Number, Title: sp.Title, Closed: true,
+				Merged: sp.MergedAt != nil, HeadSHA: sp.Head.SHA, HeadRef: sp.Head.Ref, BaseRef: sp.Base.Ref})
+			continue
+		}
+		if err != nil {
 			return err
 		}
 		var files []File

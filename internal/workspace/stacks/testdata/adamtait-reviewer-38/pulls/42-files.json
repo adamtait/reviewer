@@ -1,0 +1,51 @@
+[
+  {
+    "additions": 2,
+    "changes": 3,
+    "deletions": 1,
+    "filename": "docs/workspace.md",
+    "status": "modified"
+  },
+  {
+    "additions": 63,
+    "changes": 63,
+    "deletions": 0,
+    "filename": "web/e2e/journeys.spec.ts",
+    "status": "modified"
+  },
+  {
+    "additions": 16,
+    "changes": 18,
+    "deletions": 2,
+    "filename": "web/src/components/DiffView.test.tsx",
+    "status": "modified"
+  },
+  {
+    "additions": 25,
+    "changes": 35,
+    "deletions": 10,
+    "filename": "web/src/components/DiffView.tsx",
+    "status": "modified"
+  },
+  {
+    "additions": 2,
+    "changes": 2,
+    "deletions": 0,
+    "filename": "web/src/keys/keymap.ts",
+    "status": "modified"
+  },
+  {
+    "additions": 8,
+    "changes": 9,
+    "deletions": 1,
+    "filename": "web/src/views/CodeView.tsx",
+    "status": "modified"
+  },
+  {
+    "additions": 40,
+    "changes": 42,
+    "deletions": 2,
+    "filename": "web/src/views/PullView.tsx",
+    "status": "modified"
+  }
+]

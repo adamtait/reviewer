@@ -55,6 +55,7 @@ out of test 3's probe logs.
 | 13 | E4: are composed labels right? | **Pass, under Goal 3 as restated (D7).** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. |
 | 14 | Goal 7: calls and memory on a 50-layer stack | **Pass.** 52 calls to open it; a page open and a reference lookup read 2 archives and 1 index. |
 | 15 | E5: does a layer head's symbol match in the tip's index? | **No, after a version bump.** scip-typescript writes the package version into every symbol; with `package.json` at 0.1.0 in the layer above, `e5helper` is `reviewer-sandbox 0.1.0 …` at the tip and `0.0.0` at its own layer. S4 builds the version-free lookup. |
+| 16 | E10: heap against charged sizes for a view | **Pass: 1.37×**, under 1.5×. Three ~60 MB archives of a public TypeScript repository at 1.07×, two dense synthetic indexes at 1.45×. No reuse of file text between commits is planned. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
@@ -488,6 +489,31 @@ index workflow ran on all three heads (push runs, success). From #92's and #94's
 **What this changes.** The exact lookup from #92 finds nothing at the tip. S4 builds the lookup that
 leaves the version out (`scip.WithoutVersion`, the index's version-free map), used only when the
 exact lookup finds nothing, and the answer says so (`index_without_version`).
+
+## 16. Experiment E10: memory for a view (2026-11-29)
+
+**Question.** With a view's three archives and two indexes loaded, is Go's heap more than 1.5 times
+what the cache charges for them? If so, plan sharing identical file text between neighbouring
+commits.
+
+**How.** No ~50 MB repository with CI-built indexes is connected, so: three neighbouring commits of a
+public TypeScript repository (excalidraw, `master` and its two parents; `git archive` gives 60 MB of
+tar each, 1,497 entries), unpacked with `source.Unpack` under the example configuration's limits; and
+two indexes built with `navigation.Build` from a synthetic SCIP index with one global occurrence for
+every identifier in every `.ts`, `.tsx` and `.js` file, 1.26 million occurrences in all, more than
+scip-typescript writes. Heap is `runtime.MemStats.HeapAlloc` after two collections, before and after
+each set is loaded and held.
+
+| Held | Charged | Heap | Heap ÷ charged |
+| --- | --- | --- | --- |
+| Three archives | 43.6 MB | 46.6 MB | 1.07 |
+| Two indexes | 168.4 MB | 244.6 MB | 1.45 |
+| The view | 212.1 MB | 291.2 MB | 1.37 |
+
+**What this changes.** Nothing: the view is under 1.5×, so file text is not shared between commits.
+Indexes are the closer of the two to the threshold; if a real index measures above it, raise the
+charge per occurrence (`navigation.occurrenceCost`, 96 bytes) before anything else. The archives'
+charge counts text only: the repository's images and fonts are listed and not held.
 
 ## Still open
 

@@ -594,6 +594,17 @@ every reader, without calling GitHub again unless the cache dropped some. They a
 GitHub's diff of each layer, so a line that repeats in a file (a closing brace, a blank line) is
 matched as GitHub's diff matches it, which can differ from how `git blame` walks a layer's commits.
 
+### References across the stack
+
+On an open layer's page, find-references lists the uses at the layer's head, then the uses layers
+above it add or change, found at the stack's tip and grouped by layer. Those come from the tip's
+CI-built index (ADR-0037), looked up by symbol, or by symbol without its package version when a
+layer above changed the version, and each is checked against the tip's text. While the tip has no
+index yet, or the lookup finds nothing, the second group is a text search at the tip on lines layers
+above changed, labelled as such. A result opens at the commit it is in, and the page says which: "the
+stack tip, the head of #107". The tip's archive and index are the third archive and second index the
+start-up check allows for.
+
 ### When the stack changes
 
 Every push to any layer changes the stack. Stack-wide requests carry the reader's snapshot, and the
@@ -611,6 +622,9 @@ left open asks once a minute while it is visible. The `stack_changed` line count
 | 409 | `stack_changed` | The stack changed on GitHub; the body has its layers now |
 | 422 | `stack_too_long` | The stack has more layers than `maxLayers` |
 | 503 | `github_rate_limited` | The user's token reached GitHub's rate limit; the body says how many seconds to wait |
+
+The stack routes are `GET .../stacks/{n}` (the snapshot), and, guarded, `.../check`,
+`.../labels?layer=N` and `.../references?layer=N&path=&line=&character=`.
 
 ### Log lines
 

@@ -14,6 +14,7 @@ import pullList from '../../../internal/workspace/api/testdata/examples/pull_lis
 import pullView from '../../../internal/workspace/api/testdata/examples/pull_view.json';
 import pullViewStacked from '../../../internal/workspace/api/testdata/examples/pull_view_stacked.json';
 import stackView from '../../../internal/workspace/api/testdata/examples/stack_view.json';
+import stackLabels from '../../../internal/workspace/api/testdata/examples/stack_labels.json';
 import stackCheck from '../../../internal/workspace/api/testdata/examples/stack_check.json';
 import errorStackChanged from '../../../internal/workspace/api/testdata/examples/error_stack_changed.json';
 import errorRateLimited from '../../../internal/workspace/api/testdata/examples/error_rate_limited.json';
@@ -26,6 +27,7 @@ import type {
   File,
   Health,
   IndexState,
+  LayerLabels,
   Me,
   PullList,
   PullView,
@@ -177,5 +179,14 @@ describe('the recorded responses match the types', () => {
     const limited: RateLimitedError = errorRateLimited;
     exactly(limited, ['error', 'error.code', 'error.message', 'retryAfterSeconds']);
     expect(limited.error.code).toBe('github_rate_limited');
+  });
+
+  it('a layer’s labels', () => {
+    const typed = stackLabels as LayerLabels;
+    exactly(typed, [
+      'default', 'default.kind', 'files', 'files[].path', 'files[].default', 'files[].default.kind', 'files[].runs',
+      'files[].runs[].startLine', 'files[].runs[].endLine', 'files[].runs[].label', 'files[].runs[].label.kind',
+      'files[].runs[].label.number',
+    ]);
   });
 });

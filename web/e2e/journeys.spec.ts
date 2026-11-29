@@ -3,7 +3,7 @@
 import { type Page, expect, test } from '@playwright/test';
 
 import type { PullView, StackLayer, StackView } from '../src/api/types';
-import { fakeApi, indexReady, pullView, pullViewStacked, recordedRefusal, stackView, stream } from './fake-api';
+import { fakeApi, indexReady, pullView, pullViewStacked, recordedRefusal, stackLabels, stackView, stream } from './fake-api';
 
 // The journeys the design names for the first version of the web application,
 // each run at a desktop size and at 390 points wide (see playwright.config.ts).
@@ -1229,5 +1229,40 @@ test.describe('stacks: journey 10, a pull request outside any stack', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Rename total to sum');
     await expect(page.getByRole('navigation', { name: /^Stack/ })).toHaveCount(0);
     expect(world.requests.filter((r) => r.includes('/stacks/'))).toEqual([]);
+  });
+});
+
+test.describe('stacks: layer labels', () => {
+  test('every line of the layer’s change says which layer it came from', async ({ page }) => {
+    const world = stackWorld();
+    const pricing = 'export const tax = 0.2;\nexport const rate = tax;\n';
+    await fakeApi(page, {
+      stack: {
+        ...world,
+        labels: {
+          22: {
+            ...stackLabels,
+            files: [
+              {
+                path: 'src/pricing.ts',
+                default: { kind: 'trunk' },
+                runs: [
+                  { startLine: 0, endLine: 1, label: { kind: 'layer', number: 22 } },
+                  { startLine: 1, endLine: 2, label: { kind: 'unknown', reason: 'out_of_date', layers: [22, 21] } },
+                ],
+              },
+            ],
+          },
+        },
+        files: { [pullViewStacked.headSha]: { 'src/pricing.ts': { path: 'src/pricing.ts', kind: 'text', text: pricing } } },
+      },
+    });
+    await page.goto('/example/alpha/pull/22');
+    const gutter = page.locator('[data-path="src/pricing.ts"] .cm-layer-labels .cm-gutterElement:not([style*="hidden"])');
+    await expect(gutter.nth(0)).toHaveText('#22');
+    await expect(gutter.nth(1)).toHaveText('?');
+    await expect(gutter.nth(1).locator('.layer-label')).toHaveAttribute('title', '#22 is out of date with #21, which changed this file since.');
+    // No gutter cell is empty once the labels are in.
+    for (const text of await gutter.allTextContents()) expect(text.trim()).not.toBe('');
   });
 });

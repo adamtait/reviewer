@@ -22,6 +22,7 @@ import type {
   Report,
   Search,
   SearchResult,
+  LayerLabels,
   StackChangedError,
   StackView,
   Tree,
@@ -53,6 +54,7 @@ export const indexReady = example('index_state') as IndexState;
 export const stackView = example('stack_view') as StackView;
 export const pullViewStacked = example('pull_view_stacked') as PullView;
 const stackChangedRecorded = example('error_stack_changed') as StackChangedError;
+export const stackLabels = example('stack_labels') as LayerLabels;
 
 /** An answer's stream, exactly as the service's own tests record it. */
 export const recordedAnswer = readFileSync(join(examples, 'question.sse'), 'utf8');
@@ -129,7 +131,15 @@ export interface World {
    * `moved` is set, the stack check answers "stack changed" and a new snapshot
    * is `moved`.
    */
-  stack: { view: StackView; pulls: Record<number, PullView>; moved?: StackView } | null;
+  stack: {
+    view: StackView;
+    pulls: Record<number, PullView>;
+    moved?: StackView;
+    /** Each layer's labels, by layer. */
+    labels?: Record<number, LayerLabels>;
+    /** Files at the layers' commits, by commit and path. */
+    files?: Record<string, Record<string, File>>;
+  } | null;
 }
 
 const span = (path: string, line: number, character: number, length: number): Location => ({
@@ -257,6 +267,23 @@ export async function fakeApi(page: Page, initial: Partial<World> = {}): Promise
     if (stack && stacked) {
       const layer = stack.pulls[Number(stacked[1])];
       return layer ? json(route, 200, layer) : json(route, 404, notFound);
+    }
+    const labelsRoute = /^stacks\/(\d+)\/labels$/.exec(rest ?? '');
+    if (stack && labelsRoute) {
+      const now = stack.moved ?? stack.view;
+      if (request.headers()['x-workspace-stack'] !== `${String(now.number)}:${now.identity}`) {
+        return json(route, 409, { error: stackChangedRecorded.error, stack: { number: now.number, layers: [] } });
+      }
+      const found = stack.labels?.[Number(url.searchParams.get('layer'))];
+      return found ? json(route, 200, found) : json(route, 400, { error: { code: 'bad_request', message: 'not an open layer' } });
+    }
+    const layerCommit = /^commits\/([0-9a-f]{40})\/(file|tree|index)$/.exec(rest ?? '');
+    const atLayer = layerCommit ? stack?.files?.[layerCommit[1] ?? ''] : undefined;
+    if (layerCommit && atLayer) {
+      if (layerCommit[2] === 'index') return json(route, 200, { state: 'none', reason: '', runUrl: '', toolVersion: '', documents: 0 });
+      if (layerCommit[2] === 'tree') return json(route, 200, { entries: Object.values(atLayer).map((f) => ({ path: f.path, kind: f.kind })) });
+      const found = atLayer[url.searchParams.get('path') ?? ''];
+      return found ? json(route, 200, found) : json(route, 404, notFound);
     }
     const stackRoute = /^stacks\/(\d+)(\/check)?$/.exec(rest ?? '');
     if (stackRoute) {

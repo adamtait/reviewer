@@ -154,6 +154,33 @@ export interface StackCheck {
   current: boolean;
 }
 
+/** One label: a layer, a merged layer, the trunk, or unknown with a reason and the layers it concerns. */
+export interface LabelValue {
+  kind: 'layer' | 'already_merged' | 'trunk' | 'unknown' | (string & {});
+  number?: number;
+  reason?: string;
+  layers?: number[];
+}
+
+/** Lines startLine to endLine, counted from 0, the end excluded. */
+export interface LabelRun {
+  startLine: number;
+  endLine: number;
+  label: LabelValue;
+}
+
+export interface FileLabels {
+  path: string;
+  default: LabelValue;
+  runs: LabelRun[];
+}
+
+/** For one open layer's head: a line takes its run's label, else its file's default, else the layer's. */
+export interface LayerLabels {
+  default: LabelValue;
+  files: FileLabels[];
+}
+
 export type EntryKind = 'text' | 'binary' | 'too_large' | 'other';
 
 export interface TreeEntry {

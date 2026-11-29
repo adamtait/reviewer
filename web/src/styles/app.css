@@ -999,3 +999,41 @@ main {
     display: none;
   }
 }
+
+/* Layer labels: which layer of the stack each line came from */
+
+.cm-layer-labels .cm-gutterElement {
+  padding: 0 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.layer-label-current {
+  color: var(--text);
+}
+
+.layer-label-other {
+  color: var(--link);
+  font-weight: 600;
+  background: var(--target);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.layer-label-muted {
+  color: var(--muted);
+}
+
+.layer-label-unknown {
+  color: var(--modified);
+  font-weight: 600;
+  cursor: help;
+}
+
+.layer-label-unknown:focus {
+  outline: 2px solid var(--focus);
+}
+
+.already-merged button {
+  margin-left: 0.25rem;
+}

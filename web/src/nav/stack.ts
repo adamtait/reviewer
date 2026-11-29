@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiFailure, RateLimited, StackChanged, api } from '../api/client';
-import type { PullView, StackLayerState, StackView } from '../api/types';
+import type { LayerLabels, PullView, StackLayerState, StackView } from '../api/types';
 
 const prefix = 'review-workspace:stack:';
 
@@ -262,7 +262,49 @@ export function useStack(owner: string, repo: string, pull: PullView | null) {
     setState((s) => (s.phase === 'ready' ? { ...s, notice: { kind: 'changed', moved: [], reloadPage: false } } : s));
   }, []);
 
-  return { state, reload, markChanged };
+  /** A stack-wide request's failure, shown as the stack notice. */
+  const report = useCallback((error: unknown) => {
+    setState((s) => (s.phase === 'ready' ? { ...s, notice: noticeFor(error, s.snapshot) } : s));
+  }, []);
+
+  return { state, reload, markChanged, report };
+}
+
+export type LabelsState = { phase: 'none' } | { phase: 'loading' } | { phase: 'ready'; labels: LayerLabels };
+
+/**
+ * The labels of one layer of the tab's snapshot, for that layer's page. A
+ * merged or closed layer has none. Asked again for each new snapshot; a
+ * failure goes to the stack notice through report.
+ */
+export function useLayerLabels(owner: string, repo: string, stack: StackState, layer: number, report: (error: unknown) => void): LabelsState {
+  const [state, setState] = useState<LabelsState>({ phase: 'none' });
+  const snapshot = stack.phase === 'ready' ? stack.snapshot : null;
+  const open = snapshot?.layers.find((l) => l.number === layer)?.state === 'open';
+  const number = snapshot?.number;
+  const identity = snapshot?.identity;
+  useEffect(() => {
+    if (number === undefined || identity === undefined || !open) {
+      setState({ phase: stack.phase === 'loading' ? 'loading' : 'none' });
+      return;
+    }
+    const controller = new AbortController();
+    setState({ phase: 'loading' });
+    api.stackLabels(owner, repo, { number, identity }, layer, controller.signal).then(
+      (labels) => {
+        setState({ phase: 'ready', labels });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({ phase: 'none' });
+        report(error);
+      },
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [owner, repo, number, identity, open, layer, report, stack.phase]);
+  return state;
 }
 
 /** The notice in words. order is the stack's layers bottom to top. */

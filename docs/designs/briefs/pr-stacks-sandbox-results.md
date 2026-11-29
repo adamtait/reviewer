@@ -52,6 +52,8 @@ out of test 3's probe logs.
 | 10 | E8: how compare returns files | **Answered.** Files do not page; one call returns up to 300 files whatever `per_page` says, and 300 is the only sign of truncation. |
 | 11 | E6: does GitHub serve a replaced commit? | **Answered: yes.** Archives of three replaced commits were served; the page showed "stack changed" from the guard and recovered with "reload stack". Run on a local workspace against live GitHub, not on Cloud Run. |
 | 12 | E7: a token with exactly the four permissions | **Not run.** GitHub names `pull_requests=read` for the stack read and `contents=read` for the other three calls, all within the four. A token with exactly those four is needed to confirm. |
+| 13 | E4: are composed labels right? | **No wrong label at layer granularity; 228 disagreements with per-commit blame, all on repeated lines.** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. Needs the design owner's call on Goal 3 (§13). |
+| 14 | Goal 7: calls and memory on a 50-layer stack | **Pass.** 52 calls to open it; a page open and a reference lookup read 2 archives and 1 index. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
@@ -406,6 +408,67 @@ GitHub names as required, from `X-Accepted-GitHub-Permissions` with the session'
 All are within the workspace's four (Contents, Pull requests, Metadata, Actions, each read-only). To
 run E7: make a token with exactly those four on the sandbox, sign in to a workspace with it, open
 #26, and check that the strip appears and `GET .../stacks/27` answers 200.
+
+## 13. Experiment E4: are composed labels right? (2026-11-29)
+
+`tools/stacklabelcheck` composes a recorded stack's labels from the recorded responses, as the
+service does, and compares every labelled line, in each open layer's view and at the tip, with
+`git blame` on a local clone. Two oracles:
+
+- **commits**: blame over the real history, from where the stack left the trunk to the view's head.
+  A commit maps to the layer whose own compare range holds it, a left-behind layer's chain link to
+  "already merged", a closed layer's compare to "unknown, closed".
+- **layers**: blame over a history made with one commit per layer (each layer's tree on the layer
+  below's): the granularity the labels claim. Stacks whose layers are all open and up to date only.
+
+Stack 91 is new: 50 layers built by `make-long-stack.sh`, every layer after the first editing two of
+five shared files full of `}` and blank lines at moving places, every fifth layer in two commits.
+
+| Stack | State | Lines | commits: right / wrong / unknown | layers: right / wrong |
+| --- | --- | --- | --- | --- |
+| reviewer 29 | 10 layers, up to date | 57,008 | 56,780 / **228** / 0 | 57,008 / 0 |
+| reviewer 38 | 4 layers, up to date | 20,877 | 20,877 / 0 / 0 | 20,877 / 0 |
+| sandbox 91 | 50 layers, up to date | 7,404 | 7,404 / 0 / 0 | 7,404 / 0 |
+| sandbox 13 | merged bottom, retargeted | 22 | 22 / 0 / 0 | — |
+| sandbox 16 | left behind, needs a rebase | 20 | 20 / 0 / 0 | — |
+| sandbox 27 | lower layer amended, out of date | 8 | 6 / 0 / 2 | — |
+| sandbox 30 | merged with a merge commit | 4 | 4 / 0 / 0 | — |
+| sandbox 33 | lower layer pushed, out of date | 6 | 4 / 0 / 2 | — |
+| sandbox 37 | two layers left behind | 6 | 6 / 0 / 0 | — |
+| sandbox 40 | closed below open | 3 | 3 / 0 / 0 | — |
+
+(reviewer 3 has no open layer and labels nothing.) Unknown lines are 0% on every up-to-date stack,
+within Goal 3's 2%. In the out-of-date, amended, left-behind, merge-commit and closed states every
+line is right or "unknown"; for stack 27, the line #26 inherited from #25's earlier version reads
+"unknown", as Goal 3 requires (given to the checker with `-inherited 26=a59f31a`).
+
+**The 228.** All in `cmd/reviewer/outcomes.go`, in #32's change, seen in #32's, #41's and the tip's
+views: 76 lines whose text appears more than once in the file. By count: `}` 111, blank 33,
+`continue` 18, `},` 12, `//` 9, and five repeated test-table lines 6 each. #32 is four commits. Blame
+walks them one by one; GitHub's patch for the layer, which the composer replays, is one diff of the
+whole layer, and git's own diff of the whole layer adds exactly the same 685 lines as GitHub's. Both
+are valid ways to match identical lines; they disagree about which `}` is "the same" `}`. No line of
+another layer's text, and no trunk line, is involved; the layers oracle, which blames each layer as
+one change, finds no wrong line in 85,289.
+
+**What this changes.** Under Goal 3 as written ("compared line by line with `git blame`; pass: no
+wrong labels"), E4 does not pass on stack 29. Whether it should is the design owner's call:
+restate Goal 3 at layer granularity (a layer's lines are those its whole diff adds, as GitHub shows
+it), or fall back to file-level labels (S3 item 7). The composer cannot tell a repeated line from a
+unique one: it never holds text.
+
+## 14. Goal 7 hand check on the 50-layer stack (2026-11-29)
+
+The S3 build, local, against live GitHub, opening #65 (layer 25 of 50) and making one reference
+lookup at its head:
+
+| Measure | Result | Pass at |
+| --- | --- | --- |
+| `stack_loaded` | 50 compares fetched, plus the stack and the trunk: 52 calls, 2.2 s | 52 |
+| Archives read (page open and lookup) | 2: the head and the merge base | at most 3 |
+| Indexes read | 1 | at most 2 |
+| `labels_composed` | 161 KB, 5 ms, no compare fetched again | — |
+| Gutter | 54 cells on the page, none empty | — |
 
 ## Still open
 

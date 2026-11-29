@@ -584,6 +584,16 @@ repeats only what changed. At most eight stack calls run at once, across all use
 A compare's response is read up to an eighth of `limits.archiveBytes`. One larger than that is not
 read, and its layer reads as "too large for GitHub's compare"; it is not asked for again.
 
+### Layer labels
+
+On an open layer's page every line of every changed file says which layer it came from: this
+layer, another layer, the trunk, "already merged", or "?" with the reason (a layer out of date with
+the one below, a file GitHub sent no patch for, a layer past GitHub's 300-file compare limit, and so
+on). The service composes them from the compares it already holds, once per snapshot, shared by
+every reader, without calling GitHub again unless the cache dropped some. They are drawn from
+GitHub's diff of each layer, so a line that repeats in a file (a closing brace, a blank line) is
+matched as GitHub's diff matches it, which can differ from how `git blame` walks a layer's commits.
+
 ### When the stack changes
 
 Every push to any layer changes the stack. Stack-wide requests carry the reader's snapshot, and the
@@ -609,6 +619,8 @@ left open asks once a minute while it is visible. The `stack_changed` line count
 | `stacks_enabled`, `stacks_disabled` | At start-up, with the block present: on, or off and why |
 | `stack_loaded` | A snapshot was built: layers, compares, how many were fetched, how long it took |
 | `stack_changed` | The guard found the stack had changed |
+| `labels_composed` | A snapshot's layer labels were composed: size, time, compares fetched again |
+| `cache_evicted` | The cache dropped an entry to make room: its kind and size. Many `compare`, `snapshot` or `labels` lines mean the cache needs more room for stacks |
 
 A request line on a stacked pull request carries `stack` and `layer`, and any request that read a
 commit's archive or index carries `archives` and `indexes`.

@@ -14,6 +14,8 @@
 
 Abbreviations used below: IRD = implementation-readiness, CD = codebase-details, ST = style. Code paths are relative to the repository root.
 
+> **Resolution (2026-11-29):** IR-01 to IR-17 and the plan-affecting nits IR-18 to IR-26 are applied in the design's next revision, without another review pass; IR-27's wording items are applied where the rewritten plan still uses those words.
+
 ## Verdict
 
 **Ready after the listed fixes.** There are no Blockers. Seventeen Majors remain. Each one is either a decision the plan leaves open or a behaviour that cannot be built as written. Each closes with a local edit to the plan, and none reopens the design. The IRD reviewer's own wording was "close but not ready". Stage 2 (the `catalog.View` flag, logging, the 503 path, the Compare size limit) holds most of the Majors, so S2 should not start until IR-01 to IR-08 are fixed.

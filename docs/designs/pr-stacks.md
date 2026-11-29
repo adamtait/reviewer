@@ -138,8 +138,8 @@ Each goal names a check. The Verification Plan maps each check to a test or a ha
 7.  **Hold a 50-layer stack within today's limits.** Opening a stack costs the calls given by the
     one formula under "The snapshot": 52 for a 50-layer stack whose layers are all up to date. A view
     never holds more than three repository archives and two navigation indexes, whatever the number
-    of layers. *Checked by:* `stack_loaded`'s call count, and the `archive_fetched` and
-    `index_loaded` lines carrying `stack` and `layer`, on a generated 50-layer stack.
+    of layers. *Checked by:* `stack_loaded`'s call count, and the `archives` and `indexes` fields on
+    the request lines of one page open and one reference lookup, on a generated 50-layer stack.
 8.  **Leave existing deployments and pull requests as they are.** A configuration without the new
     stack setting starts as before and shows pages as before. A pull request outside a stack looks
     and behaves as it does today, with one exception, from S5 on: an assistant excerpt that names a
@@ -149,7 +149,8 @@ Each goal names a check. The Verification Plan maps each check to a test or a ha
     configuration, which has the stack block commented out, starts with stacks off.
 9.  **Measure whether it helps.** The success measures are that reviewers answer cross-stack
     questions in the workspace, and that review time per stack falls. *Checked by:* log fields that
-    tie each page view and question to its stack and layer, and to a hash of the reader's login.
+    tie each page view and question to its stack and layer; the request line already names the
+    reader.
     Review time per stack is the time from a reader's first `pull_view` of any layer of a stack to
     their last, within one day. The baseline is the same measure from S2 onward for stacked pull
     requests opened while stack support is off. This goal has no pass mark: it informs the decisions
@@ -371,17 +372,19 @@ stacks:
 GitHub's pull request resource carries a `stack` object when the pull request belongs to a stack:
 the stack's number, its size, this pull request's position, and the trunk (sandbox §1). Pull request
 #43 added it to `ghclient.PullRequest`, and the workspace already reads that resource on every open.
-`catalog.View` changes in two ways, both only when stack support is on and GitHub sent a stack:
+`catalog.View` changes in two ways:
 
-*   **It measures from the base branch, not `base.sha`.** Today it compares `pr.Base.SHA...head`
-    (`catalog/pulls.go:79`), and `base.sha` can lag the branch it names (sandbox §2). For a stacked
-    pull request it compares `pr.Base.Ref...head`: the same one call, resolved by GitHub to the
-    branch's current tip, which is where GitHub's own diff starts (sandbox §8). An unstacked pull
-    request keeps today's call.
-*   **It returns the stack with the view**, so the handler can add `stack: {number, position, size,
-    trunk}` to the response. When stack support is off for a reason readers should see (cache too
-    small; stack longer than `maxLayers`), the response carries `stackUnavailable: {reason}`
-    instead. When the block is absent, it carries neither, as today.
+*   **It returns the stack with the view**, always: GitHub already sent it, so this costs nothing.
+    The handler adds `stack: {number, position, size, trunk}` to the response when stack support is
+    on, and `stackUnavailable: {reason}` when it is off for a reason readers should see (cache too
+    small; stack longer than `maxLayers`). When the block is absent, the response carries neither,
+    as today, but the log line still names the stack (Goal 9).
+*   **For an open stacked pull request with stack support on, it measures from the base branch, not
+    `base.sha`.** Today it compares `pr.Base.SHA...head` (`catalog/pulls.go:79`), and `base.sha` can
+    lag the branch it names (sandbox §2). It compares `pr.Base.Ref...head` instead: the same one
+    call, resolved by GitHub to the branch's current tip, which is where GitHub's own diff starts
+    (sandbox §8). A merged or closed layer keeps today's call, because its base branch may have been
+    deleted. An unstacked pull request keeps today's call.
 
 An unstacked pull request costs no extra call (CUJ 10).
 
@@ -473,11 +476,14 @@ evicted, in which case those are fetched again. Every other count in this docume
 A layer's page is today's pull request page, with a stack strip and layer labels:
 
 *   **It draws at once, as today**, from `pull_view`'s head, merge base and file list.
-*   **The snapshot is checked against it.** When the snapshot arrives, the page compares the
-    snapshot's head and layer base commit for this layer with `pull_view`'s. Both now measure from
-    the same place (`base.ref` and the comparison point name the same branch tip), so they match
-    unless GitHub moved between the two reads. Then the page shows the stack-changed notice and
-    reloads the snapshot. The code view does the same with the head it reads.
+*   **The snapshot is checked against it**, for an open, readable layer. When the snapshot arrives,
+    the page compares the snapshot's head and layer base commit for this layer with `pull_view`'s.
+    Both measure from the same place (`base.ref` and the comparison point name the same branch tip),
+    so they match unless GitHub moved between the two reads. On a mismatch the page reloads the
+    snapshot once. If they still differ, `pull_view` is the older of the two: the page shows the
+    stack-changed notice with a "reload page" action and stops checking. The code view does the same
+    with the head it reads. Merged, closed and unreadable layers have no layer base commit and are not
+    checked.
 *   **The stack strip** lists the layers bottom to top: number, title, draft or merged, up to date or
     not, "needs a rebase" where it applies, with the current layer marked. Merged layers read
     "already merged". Each entry links to that layer's page; "needs a rebase" also links to the pull
@@ -566,6 +572,7 @@ with no patch, which is right for the CLI's diff filter and wrong here.
 | `copied` | As a new file. |
 | A layer whose Compare lists 300 files (GitHub's limit) | The layer's default for files not in its list becomes "unknown" (reason: too many files), at this layer and above; files in the list are composed as usual. The page's file list still comes from `pull_view`, up to 3,000 files. |
 | A layer that was unreadable (a Compare failed twice) | The layer's default for every file becomes "unknown" (reason: GitHub did not answer), at this layer and above. |
+| A layer whose Compare was too large to read | As unreadable, with the reason "too large for GitHub's compare". |
 | Once a file is unknown | Lines that later layers add to it are still labelled with those layers: their patches say exactly which lines they added. All its other lines stay unknown. |
 
 **Output.** `GET stacks/{n}/labels?layer=N` (guarded) returns, for layer N's head: a default label for
@@ -648,8 +655,10 @@ Decision 6.
 *   **The question is still about the layer.** Its commit is the layer head. A selection must come
     from that commit, as today.
 *   **A question names its stack** with a `stack: {number, identity}` field, which the browser sets on
-    every question asked from a stack page. Such a question passes the stack guard and is offered
-    the stack tools. Without the field, the question is today's question.
+    every question asked from an open layer's page. Such a question passes the stack guard and is
+    offered the stack tools. The layer it is about is its pull request number; its commit must be
+    that layer's snapshot head. Without the field, or from a merged or closed layer's page, the
+    question is today's question.
 *   **The layer it is about comes from the snapshot.** Its title and file list come from the snapshot
     and its Compare. Its description comes from `GET /pulls/N`, accepted only if that response's head
     is the snapshot's head; otherwise the question answers "stack changed".
@@ -679,9 +688,10 @@ readers on different stacks need two views' worth, and the cache drops the entry
 when it is full. The start-up check makes sure one view's archives and indexes fit; it does not
 cover snapshots, Compares, labels, or other readers.
 
-Compares in flight are held outside the cache until they are stored. Each response is read with a
-limit of `limits.fileBytes`; a larger one is treated as a failed Compare. With at most eight in
-flight, they hold at most eight times `limits.fileBytes`.
+Compares in flight are held outside the cache until they are stored. Each Compare's pages together
+are read with a limit of one eighth of `limits.archiveBytes`, so the eight that may be in flight hold
+at most one archive's worth. A Compare over the limit is not retried: it is remembered as too large,
+like an over-large archive, and that layer's files read "unknown: too large for GitHub's compare".
 
 No store that shares file text between commits is built. If E10 shows memory pressure, the cheaper
 step is to reuse an identical file's text from a neighbouring commit of the same repository at
@@ -696,11 +706,12 @@ at most eight at once per service, created at start-up. Eight is a starting valu
 readers' calls still get through. It is a constant beside the cache's two load slots, with that
 reason in its comment, and the `stack_loaded` timings show whether it needs changing.
 
-A rate-limited response fails at once rather than waiting inside the request: the route answers `503
-github_rate_limited` with the number of seconds until GitHub's limit resets, taken from `Retry-After`,
-or from `X-RateLimit-Reset` when that is all GitHub sent. The page says when to try again. `ghclient`
-today recognises a rate-limited 403 by its message only; it gains a `RateLimitError` for 403 and 429
-that carries the wait.
+A rate-limited response fails at once rather than waiting inside the request: the stack routes and
+stack questions answer `503 github_rate_limited` with the number of seconds until GitHub's limit
+resets, taken from `Retry-After`, or from `X-RateLimit-Reset` when that is all GitHub sent. The page
+says when to try again. `pull_view`, the file routes and every other existing route keep today's
+502 for a rate limit (Goal 8). `ghclient` today recognises a rate-limited 403 by its message only; it
+gains a `RateLimitError` for 403 and 429 that carries the wait.
 
 ### When GitHub does not serve an old commit (experiment E6)
 
@@ -728,14 +739,20 @@ narrows "the commit on screen" to "the commit the result is located in".
 
 | Line or field | When | Stage |
 | --- | --- | --- |
+Named events are emitted by the `stacks` package through its own logger, as the gateway emits its
+own. Request fields are set by the handlers; the request line already logs the reader's login as
+`user`.
+
+| Line or field | When | Stage |
+| --- | --- | --- |
+| `stacks_enabled`, `stacks_disabled` (with reason) | start-up | S2 |
 | `stack_loaded` | a snapshot is built: repository, stack, layers, merged, out-of-date, left-behind and unreadable counts, GitHub calls, time | S2 |
 | `stack_changed` | the guard finds a mismatch: route, layers that moved | S2 |
-| `stack`, `layer` and a hash of the login on `pull_view` | every view of a stacked pull request, stack support on or off (Goal 9) | S2 |
-| `stack` and `layer` on `archive_fetched`, and a new `index_loaded` line with the same fields | an archive or index is loaded for a stack page (Goal 7) | S2 |
+| `stack` and `layer` (the pull request number) on the request line | every request about a stacked pull request, stack support on or off (Goal 9) | S2 |
+| `archives` and `indexes` on the request line | the archives and indexes a handler used for its answer (Goal 7) | S2 |
 | `labels_composed` | labels are composed: files, lines, unknown lines by reason, bytes cached | S3 |
-| `cache_evicted` | an entry is dropped, with its kind and size | S3 |
-| `stack` and `layer` on `question` | every question from a stack page | S5 |
-| `excerpt_withheld_no_text` | the gateway withholds a segment whose whole file it does not hold | S5 |
+| `cache_evicted` | an entry is dropped, with its kind and size; outside any request | S3 |
+| `withheld: "no_text"` on the gateway's existing `tool_use` line | the gateway withholds a segment whose whole file it does not hold | S5 |
 
 ## Alternatives Considered
 
@@ -1149,7 +1166,7 @@ and Alternatives Considered refer to them by number.
 Five stages, S1 to S5, each one pull request, stacked with `gh stack` in that order on top of this
 design's pull request, which is itself stacked on #43. A `gh stack` stack is a chain, so S4 and S5,
 which do not depend on each other's code, are still stacked one on the other. S1 starts after #43
-merges.
+merges; until then it is built on top of #43's branch.
 
 Every stage:
 
@@ -1157,9 +1174,11 @@ Every stage:
 *   leaves the service working with the `stacks` block present or absent, and an unstacked pull
     request exactly as today (S5's one named exception aside, Goal 8);
 *   adds its entry under "Unreleased" in `CHANGELOG.md`;
-*   adds a row to `TestTheRouteTableMarksWhatNeedsASession` and handler tests for every route it adds,
-    and the new types to `web/src/api/types.ts`, `client.ts` and `examples.test.ts` for every response
-    it adds;
+*   registers every route it adds with `Repo: true` whether stack support is on or off, so the
+    existing route walk (`TestNoRouteShowsARepositoryToAUserWithoutAccess`) covers it; each stack
+    handler answers "not found" when stack support is off. It adds the route's row to
+    `TestTheRouteTableMarksWhatNeedsASession`, handler tests, and the response's types to
+    `web/src/api/types.ts`, `client.ts` and `examples.test.ts`;
 *   lands each ADR with the first code that implements it. An ADR's "Implemented by" field names the
     stage until its pull request is opened, then that pull request.
 
@@ -1171,358 +1190,625 @@ S1 plumbing ─▶ S2 snapshot, strip, guard ─▶ S3 labels (E4 gate) ─▶ S
 end line is included, as `gateway.Segment` counts them. At the API, lines are counted from 0 and a
 range's end is excluded, as the API already counts. Only the handlers convert.
 
-### S1. Plumbing: GitHub calls, the cache, configuration, the pure stack package
+**The three families of stack types.** GitHub's shapes live in `ghclient` (`Stack`, added by #43, on a
+pull request; `StackResource` and `StackPull` from the stacks API; `CompareResult`). `stackmap` has
+its own plain types (`Stack`, `StackLayer`, `CompareResult`, `Snapshot`, `Layer`), because it imports
+only the standard library. `stacks/convert.go` is the one place that turns the first into the second.
+`apitypes` has the wire shapes (`StackRef`, `StackView`, `StackLayer`). Where a name repeats, the
+package says which is meant.
+
+### S1. Plumbing: GitHub calls, the cache, configuration, the pure stack package, fixtures
 
 #### 1. Experiment E8, first
 
-*   **Proposed Changes**: before `CompareFiles` is written, call GitHub's compare by hand on a sandbox
-    pair with more than 300 changed files and on one with 150, with and without `per_page` and
-    `page`. Record in the sandbox results whether files page, the page size, and where they stop.
-    `CompareFiles` is then written to what was recorded.
+*   **Type / Scope**: Measurement, done by hand before item 3.
+*   **Proposed Changes**: build a sandbox pair with more than 300 changed files (a branch that adds
+    350 small files on `stacks/trunk`) and one with 150. Call GitHub's compare on each, with and
+    without `per_page` and `page`. Record in the sandbox results whether files page, the page size,
+    and where they stop. Item 3 is written to what was recorded.
 
 #### 2. `internal/ghclient/client.go`, `client_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
 *   **Proposed Changes**:
-    *   `GetStack(ctx, repo Repo, number int) (StackResource, error)`, a method on `REST` like
-        `GetRepo`, not on the `Client` interface. `StackResource {Number int \`json:"number"\`; Open
-        bool \`json:"open"\`; Base Ref \`json:"base"\`; PullRequests []StackPull
-        \`json:"pull_requests"\`}`, `StackPull {Number int \`json:"number"\`; Title string
-        \`json:"title"\`; State string \`json:"state"\`; Draft bool \`json:"draft"\`; MergedAt
-        *time.Time \`json:"merged_at"\`; Head Ref \`json:"head"\`; Base Ref \`json:"base"\`}`.
-    *   `GetBranchTip(ctx, repo Repo, branch string) (string, error)`: `GET /repos/{o}/{r}/git/ref/heads/{branch}`,
-        with the branch's `/` characters left as path separators.
-    *   `RateLimitError {RetryAfter time.Duration}` and `ErrRateLimited`, both new. `do` returns a
-        `*RateLimitError` for a 429 and for the 403 it already recognises as a rate limit, and
-        `errors.Is(err, ErrRateLimited)` matches it. `RetryAfter` comes from `Retry-After` in seconds,
-        else `X-RateLimit-Reset` minus now, else zero. The parsing follows the existing
-        `Retry-After` handling in `internal/model/interactions.go:372`, copied rather than imported,
-        because `ghclient` must not depend on `model`. The existing message text is kept.
-    *   Tests: a stack shaped like sandbox stacks 3 and 13, with each layer's `base`; a branch tip for a
-        branch named `stacks/trunk`; `RateLimitError` from a 429 with `Retry-After`, from a 403 with
-        only `X-RateLimit-Reset`, and with neither.
+
+    ```go
+    // GetStack reads GET /repos/{o}/{r}/stacks/{n}. A method on REST, like GetRepo,
+    // not on the Client interface.
+    func (c *REST) GetStack(ctx context.Context, repo Repo, number int) (StackResource, error)
+
+    type StackResource struct {
+        Number       int         `json:"number"`
+        Open         bool        `json:"open"`
+        Base         Ref         `json:"base"` // only Ref is set
+        PullRequests []StackPull `json:"pull_requests"`
+    }
+    type StackPull struct {
+        Number   int        `json:"number"`
+        Title    string     `json:"title"`
+        State    string     `json:"state"`
+        Draft    bool       `json:"draft"`
+        MergedAt *time.Time `json:"merged_at"`
+        Head     Ref        `json:"head"`
+        Base     Ref        `json:"base"`
+    }
+
+    // GetBranchTip reads GET /repos/{o}/{r}/git/ref/heads/{branch}; a "/" in the
+    // branch name stays a path separator.
+    func (c *REST) GetBranchTip(ctx context.Context, repo Repo, branch string) (string, error)
+
+    // RateLimitError is returned for a 429, and for the 403 do already recognises
+    // as a rate limit. errors.Is(err, ErrRateLimited) matches it, in the same way
+    // statusError.Is matches its kinds (client.go:164-170).
+    type RateLimitError struct{ RetryAfter time.Duration }
+    var ErrRateLimited = errors.New("GitHub rate limit")
+    ```
+
+    `RetryAfter` comes from `Retry-After` (seconds or an HTTP date, as
+    `internal/model/interactions.go:370-390` parses it; copied, because `ghclient` must not import
+    `model`), else from `X-RateLimit-Reset` minus now, else zero. The existing message text is kept.
+    Tests: a stack shaped like stack 3 (this repository) and sandbox stack 13, with each layer's
+    `base`; the tip of a branch named `stacks/trunk`; `RateLimitError` from a 429 with
+    `Retry-After`, from a 403 with only `X-RateLimit-Reset`, and with neither.
 
 #### 3. `internal/ghclient/stream.go`, `stream_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
-*   **Proposed Changes**: `CompareFiles(ctx, repo Repo, base, head string) (CompareResult, error)`,
-    with `base` and `head` full commit hashes. `CompareResult {Status string; AheadBy, BehindBy int;
-    MergeBase string; Files []ChangedFile; Truncated bool}`, decoded from `status`, `ahead_by`,
-    `behind_by`, `merge_base_commit.sha` and `files`, paging as E8 recorded and setting `Truncated` at
-    GitHub's limit. The response is read with a limit of `limits.fileBytes`, passed in by the caller;
-    a larger one is an error. `Compare` is unchanged; its comment is corrected: `per_page=1` sends at
-    most one file and its patch. Tests beside `TestCompareReturnsTheMergeBase`: `ahead`, `identical`,
-    `diverged`, `behind`; paging; truncation; a file with no patch; the size limit.
+*   **Proposed Changes**:
+
+    ```go
+    // CompareFiles reads GET /repos/{o}/{r}/compare/{base}...{head} with files, paging as E8
+    // recorded. base and head are full commit hashes. maxBytes bounds all pages together;
+    // past it the call returns ErrCompareTooLarge (read with a limit of maxBytes+1 so that
+    // overflow is reported, as navigation/fetch.go:274-285 does).
+    func (c *REST) CompareFiles(ctx context.Context, repo Repo, base, head string, maxBytes int64) (CompareResult, error)
+
+    type CompareResult struct {
+        Status    string // "ahead", "behind", "identical", "diverged"
+        AheadBy   int
+        BehindBy  int
+        MergeBase string
+        Files     []ChangedFile
+        Truncated bool // GitHub's file limit was reached
+    }
+    var ErrCompareTooLarge = errors.New("compare response too large")
+    ```
+
+    `Compare` is unchanged; its comment is corrected: `per_page=1` sends at most one file and its
+    patch. Tests beside `TestCompareReturnsTheMergeBase`: each status; paging; truncation; a file
+    with no patch; a response one byte over `maxBytes`.
 
 #### 4. `internal/workspace/source/cache.go`, `source_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
 *   **Proposed Changes**:
-    *   `Add(key Key, value Sized)`: stores a value built elsewhere, without a load slot. If the key is
-        already held, the old entry is replaced: its size leaves `used`, it leaves the list, and the new
-        entry takes its place, so no stale entry stays counted. Then entries are evicted, used longest
-        ago first, until `used` fits.
-    *   `NewCache` takes an optional `OnEvict func(key Key, size int64)`. Evictions are collected while
-        the lock is held and `OnEvict` is called after it is released, so the callback can log without
-        deadlocking.
-    *   `Get` keeps its rule of one load in flight per key.
-    *   Tests: an added value is found by `Get` without calling its loader; adding the same key twice
-        leaves `used` equal to the second value's size; adding past the limit evicts and calls
-        `OnEvict` outside the lock (a callback that calls `Stats` does not deadlock).
+    *   `Add(key Key, value Sized)`: stores a value built elsewhere, without a load slot.
+    *   Replace-on-add lives in the private `add`, which both `Add` and `run` call: if the key is
+        already held, the old entry's size leaves `used` and it leaves the list before the new one is
+        put in, so no stale entry stays counted. Then entries are evicted, used longest ago first,
+        until `used` fits.
+    *   `OnEvict func(key Key, size int64)`: an exported field, set after `NewCache`, like
+        `Store.Observe`, so no existing caller changes. Evictions are collected while the lock is
+        held and `OnEvict` is called after it is released.
+    *   Lookups that must not load use the existing `Peek`.
+    *   Tests: an added value is found by `Peek` and by `Get` without calling its loader; adding the
+        same key twice leaves `used` equal to the second value's size; adding past the limit evicts
+        and calls `OnEvict` outside the lock (a callback that calls `Stats` does not deadlock).
 
 #### 5. `internal/workspace/stackmap/` (Create: `stackmap.go`, `input.go`, `planner.go`, `runs.go`, `compose.go`)
 
-*   **Type / Scope**: Go library, standard library only, no I/O. Its own types; it never imports
-    `ghclient`.
+*   **Type / Scope**: Go library, standard library only, no I/O; never imports `ghclient`.
 *   **Proposed Changes**:
-    *   `stackmap.go`: the package comment; `Kind` (`KindLayer`, `KindAlreadyMerged`, `KindTrunk`,
-        `KindUnknown`); `Reason` (`ReasonOutOfDate`, `ReasonNoPatch`, `ReasonTooManyFiles`,
-        `ReasonMalformedPatch`, `ReasonUnreadable`, `ReasonClosedUnmerged`); `Label {Kind; Number int;
-        Reason Reason; Layers []int}`, where `Layers` are the layer numbers the reason names.
-    *   `input.go`: `Stack {Number int; Trunk, TrunkTip string; Layers []StackLayer}`, `StackLayer
-        {Number int; Title, State, BaseRef, HeadRef, Head string; Draft, Merged bool}`; `Compare {Base,
-        Head string; FilesWanted bool}`; `CompareResult {Status string; AheadBy, BehindBy int;
-        MergeBase string; Files []FilePatch; Truncated, Failed bool}`; `FilePatch {Path, PreviousPath,
-        Status, Patch string}`. `stacks` converts `ghclient` types into these.
-    *   `planner.go`: `NewPlanner(s Stack) *Planner`; `(*Planner).Next() []Compare`, the Compares it
-        needs and has not been given, empty when done; `(*Planner).Give(c Compare, r CompareResult)`;
-        `(*Planner).Snapshot() (Snapshot, error)` once `Next` is empty. The rules are the six under
-        "The snapshot", in order. `Snapshot {Number int; Trunk, TrunkMergeBase, Tip, Identity string;
-        Layers []Layer; Compares []PlannedCompare}`, `Layer {Number int; Title, State string; Draft,
-        Merged, LeftBehind, NeedsRebase, UpToDate, Readable bool; Head, LayerBase string; ChangedFiles
-        int; MovedBelow []string}`, `PlannedCompare {Compare; Role (Own | MovedBelow | Chain |
-        Closed); Layer int}`. `Identity(s Stack) string`: hex SHA-256 of `"stack <n>\n"` and then
-        `"<number> <state> <base ref> <head>\n"` per layer in GitHub's order.
-    *   `runs.go`: a file's labels: ordered runs `{Start, End int; Label}` and a default label; applying
-        one unified-diff patch (hunk headers, context, removed and added lines); reporting a malformed
-        patch.
-    *   `compose.go`: `Compose(s Snapshot, results map[Compare]CompareResult) *Labels`, the cases of
-        the composition table. `(*Labels).ForLayer(n int) LayerLabels` with `LayerLabels {Default
-        Label; Files map[string]FileLabels}` and `FileLabels {Default Label; Runs []Run}`;
-        `(*Labels).AtTip()` the same at the tip, used by references; `(*Labels).Size() int64` for the
-        cache. Line text is never held.
 
-#### 6. `internal/workspace/stackmap/*_test.go`, `testdata/`, and `docs/designs/trials/` scripts (Create)
+    ```go
+    // stackmap.go
+    type Kind int // KindTrunk (zero), KindLayer, KindAlreadyMerged, KindUnknown
+    type Reason string
+    const (
+        ReasonOutOfDate      Reason = "out_of_date"
+        ReasonNoPatch        Reason = "no_patch"
+        ReasonTooManyFiles   Reason = "too_many_files"
+        ReasonTooLarge       Reason = "too_large"
+        ReasonMalformedPatch Reason = "malformed_patch"
+        ReasonUnreadable     Reason = "unreadable"
+        ReasonClosedUnmerged Reason = "closed_unmerged"
+        ReasonBrokenChain    Reason = "broken_chain" // a left-behind link whose merge base is not its start
+    )
+    type Label struct {
+        Kind   Kind
+        Number int    // the layer, for KindLayer and KindAlreadyMerged
+        Reason Reason // for KindUnknown
+        Layers []int  // the layers the reason names
+    }
 
-*   **Type / Scope**: Unit tests and recorded fixtures.
+    // input.go
+    type Stack struct {
+        Number   int
+        Trunk    string // branch name
+        TrunkTip string // commit
+        Layers   []StackLayer
+    }
+    type StackLayer struct {
+        Number                       int
+        Title, State, BaseRef, HeadRef, Head string
+        Draft, Merged                bool
+    }
+    type Compare struct{ Base, Head string } // both commits; every planned Compare has files
+    type CompareResult struct {
+        Status            string
+        AheadBy, BehindBy int
+        MergeBase         string
+        Files             []FilePatch
+        Truncated         bool
+        Failed, TooLarge  bool
+    }
+    type FilePatch struct{ Path, PreviousPath, Status, Patch string }
+
+    // planner.go
+    func NewPlanner(s Stack) *Planner
+    func (p *Planner) Next() []Compare                  // needed and not yet given; empty when done
+    func (p *Planner) Give(c Compare, r CompareResult)
+    func (p *Planner) Snapshot() (Snapshot, error)      // once Next is empty
+    func Identity(s Stack) string                      // hex SHA-256 of "stack <n>\n" then
+                                                       // "<number> <state> <base ref> <head>\n" per layer
+    type Snapshot struct {
+        Number                          int
+        Trunk, TrunkMergeBase, Tip, Identity string
+        Layers                          []Layer
+        Compares                        []PlannedCompare // every Compare the planner made
+    }
+    type Layer struct {
+        Number                                              int
+        Title, State                                        string
+        Draft, Merged, LeftBehind, NeedsRebase, UpToDate, Readable bool
+        Head, LayerBase                                     string
+        ChangedFiles                                        int
+        MovedBelow                                          []string
+    }
+    type Role int // RoleOwn, RoleMovedBelow, RoleProbeTrunk, RoleProbeOpen, RoleChain, RoleClosed
+    type PlannedCompare struct{ Compare; Role Role; Layer int }
+
+    // runs.go
+    type Run struct{ Start, End int; Label Label } // End included
+    type FileLabels struct{ Default Label; Runs []Run }
+
+    // compose.go
+    func Compose(s Snapshot, results map[Compare]CompareResult) *Labels
+    type LayerLabels struct{ Default Label; Files map[string]FileLabels }
+    func (l *Labels) ForLayer(n int) LayerLabels
+    func (l *Labels) AtTip() LayerLabels
+    func (l *Labels) Size() int64
+    ```
+
+    The planner's rules are the six under "The snapshot", in order; `Snapshot.Compares` lists every
+    Compare it made, probes included. `runs.go` applies one unified-diff patch (hunk headers,
+    context, removed and added lines) to a `FileLabels` and reports a malformed patch. `Compose`
+    implements the composition table. Line text is never held.
+
+#### 6. `internal/workspace/stackmap/*_test.go` (Create)
+
+*   **Type / Scope**: Unit tests on hand-built inputs.
+*   **Proposed Changes**: `planner_test.go`: every rule, with hand-built Compare results; identity
+    changes with a head, a state or a base ref and not with the trunk's tip; a failed result makes
+    that layer and those above unreadable; a too-large result is not asked for again. `runs_test.go`:
+    a patch applied to runs (added, removed, context, two hunks, a malformed patch). `compose_test.go`:
+    one layer; three layers changing one file; a rename; a delete and re-add; `copied`; no patch
+    (lines added above still labelled); a truncated layer; an out-of-date layer, including files it
+    did not touch; one and two left-behind layers; a broken chain link; a closed layer.
+
+#### 7. `internal/workspace/stacks/convert.go`, `convert_test.go`, `fixtures_test.go`, `testdata/` (Create)
+
+*   **Type / Scope**: Go package (the rest of `stacks` arrives in S2), recorded fixtures.
 *   **Proposed Changes**:
-    *   `docs/designs/trials/make-stacks.sh` builds the fixture states not yet in the sandbox, with
-        `gh stack` on `stacks/trunk`: a lower layer pushed and the layer above not restacked; three
-        layers with the bottom two merged together and the top left behind; a layer closed without
-        merging below an open one.
-    *   `docs/designs/trials/record-stack-fixtures.sh` records, with `gh api`, for each stack: `GET
-        /stacks/{n}`, the trunk's tip, every Compare the planner asks for, and GitHub's own `GET
-        /pulls/N` and `GET /pulls/N/files` for each layer. Stacks: 3, 29, 38 (this repository); 13, 16,
-        27, 30 and the three above (sandbox). The sandbox is private, so the recordings are the
-        fixtures, in `stackmap/testdata/<stack>/` as one JSON file per response.
-    *   `planner_test.go`: each fixture produces the recorded Compares in order and the expected layer
-        states; the identity changes with a head, a state or a base ref and not with the trunk's tip; a
-        Compare that fails twice makes that layer and those above unreadable.
-    *   `runs_test.go`, `compose_test.go`: one layer; three layers changing one file; a rename; a delete
-        and re-add; `copied`; no patch (lines added above still labelled); a truncated layer (its
-        default unknown); an out-of-date layer, including files it did not touch; one and two
-        left-behind layers; a closed layer; a malformed patch; and for each fixture, the labels for
-        every layer, checked by hand once and then kept as expected output.
+    *   `convert.go`: `StackInput(r ghclient.StackResource, trunkTip string) stackmap.Stack` and
+        `CompareInput(r ghclient.CompareResult, err error) stackmap.CompareResult`. The one converter,
+        used by S2's `Load`, the fixture tests, `tools/recordstack` and `tools/stacklabelcheck`.
+    *   `testdata/<owner>-<repo>-<stack>/` per stack, named:
 
-#### 7. `internal/workspace/rules_test.go` (Modify)
+        | File | Holds |
+        | --- | --- |
+        | `stack.json` | `GET /stacks/{n}` |
+        | `trunk.json` | `GET /git/ref/heads/{trunk}` |
+        | `compare/<base>...<head>.json` | each Compare the planner asked for, by commit hashes |
+        | `pulls/<n>.json`, `pulls/<n>-files.json` | GitHub's own `GET /pulls/N` and `GET /pulls/N/files` |
+        | `github-diff/<n>.json` | `GET /compare/{base.ref}...{head}` for each open layer: the call GitHub's own diff uses (sandbox §8) |
+        | `labels.json` | the expected labels for every layer, checked by hand once |
+
+    *   `fixtures_test.go`: for each fixture, runs the planner against the recorded Compares through
+        `convert.go`; checks the expected layer states; checks, for each open layer, that the file set
+        (path and status) of the planner's own Compare equals `pulls/<n>-files.json`, and that the
+        layer base commit equals `github-diff/<n>.json`'s merge base (Goal 2); and checks `Compose`
+        against `labels.json` (Goal 3).
+    *   Stacks: `adamtait-reviewer-3`, `-29`, `-38`; sandbox `13`, `16`, `27`, `30`, and the three
+        built by item 8.
+
+#### 8. `tools/recordstack/main.go` (Create); `docs/designs/trials/make-stack-states.sh`, `record-stack-fixtures.sh`, `README.md` (Create / Modify)
+
+*   **Type / Scope**: Go command and scripts, each with an SPDX header.
+*   **Proposed Changes**:
+    *   `tools/recordstack`: given a repository, a stack number and an output directory, it reads the
+        stack and the trunk's tip with `ghclient` (the token from `GH_TOKEN`), runs
+        `stackmap.NewPlanner` through `convert.go`, fetches and writes every Compare the planner asks
+        for, then the `pulls/` and `github-diff/` files. It needs the network and is not run by `make
+        check`.
+    *   `make-stack-states.sh` builds, with `gh stack` on the sandbox's `stacks/trunk`, the states not
+        yet there: a lower layer pushed and the layer above not restacked; three layers whose bottom
+        two are merged together and both left behind, so the top layer needs a rebase; a layer closed
+        without merging below an open one.
+    *   `record-stack-fixtures.sh` runs `tools/recordstack` for every fixture stack.
+    *   `docs/designs/trials/README.md` indexes the scripts and says what they need (`gh`, `gh stack`,
+        Go).
+
+#### 9. `internal/workspace/rules_test.go` (Modify)
 
 *   **Type / Scope**: Architecture test.
-*   **Proposed Changes**: `stackmap` imports only the standard library: no import whose first path
-    element contains a dot.
+*   **Proposed Changes**: `stackmap`'s non-test files import only the standard library: no import
+    whose first path element contains a dot.
 
-#### 8. `internal/workspace/wsconfig/config.go`, `config_test.go` (Modify)
+#### 10. `internal/workspace/wsconfig/config.go`, `config_test.go` (Modify)
 
 *   **Type / Scope**: Go configuration.
-*   **Proposed Changes**: `Stacks *StacksConfig \`yaml:"stacks"\``, `StacksConfig {MaxLayers int
-    \`yaml:"maxLayers"\`}`. A bare `stacks:` decodes to nil and means off. When present, `maxLayers`
-    must be greater than zero, with the existing "has no default" message. `StacksEnabled(c Config)
-    (enabled bool, reason string)`: false with an empty reason when the block is absent; false with a
-    reason when `cacheBytes < 3 × archiveBytes + 2 × indexBytes`. Tests for absent, bare, present,
-    zero, and too small a cache.
+*   **Proposed Changes**:
 
-#### 9. `internal/workspace/testgithub/testgithub.go` (Modify)
+    ```go
+    type StacksConfig struct {
+        MaxLayers int `yaml:"maxLayers"`
+    }
+    // Config gains: Stacks *StacksConfig `yaml:"stacks"`
+    func StacksEnabled(c Config) (enabled bool, reason string)
+    ```
+
+    A bare `stacks:` decodes to nil and means off. When present, `maxLayers` must be greater than
+    zero, with the existing "has no default" message. `StacksEnabled` is false with an empty reason
+    when the block is absent, and false with a reason when `cacheBytes < 3 × archiveBytes + 2 ×
+    indexBytes`. Tests: absent, bare, present, zero, too small a cache, and
+    `TestTheExampleConfigurationIsValid` gains `StacksEnabled(example) == false`.
+
+#### 11. `internal/workspace/testgithub/testgithub.go` (Modify)
 
 *   **Type / Scope**: Test fake.
-*   **Proposed Changes**: everything as recorded fixtures can drive it:
-    *   `Pull.Stack *ghclient.Stack`, sent as `stack`;
-    *   `SetStack(owner, name string, s ghclient.StackResource)`, callable again to change a stack
-        between two calls;
-    *   `SetBranchTip(owner, name, branch, sha string)`;
-    *   `SetCompare(owner, name, base, head string, c Compare)` with `Compare {Status string; AheadBy,
-        BehindBy int; MergeBase string; Files []File; FailTimes int}`, served at `base...head` by
-        commit or by branch name, paging files as E8 recorded; `FailTimes` makes it fail that many
-        times first;
-    *   `File.Patch`;
-    *   `SetRateLimited(retryAfter time.Duration)`;
-    *   `LoadFixture(owner, name, dir string)`: loads a recorded fixture directory;
-    *   every request recorded with its method and path, for the read-only walk.
+*   **Proposed Changes**: routing uses `r.URL.EscapedPath()`, so branch names with `/` (escaped or not)
+    reach the right handler.
 
-    A Compare not set still answers 404, as today.
+    ```go
+    // Pull gains: Stack *ghclient.Stack, sent as "stack".
+    func (f *Fake) SetStack(owner, name string, s ghclient.StackResource)       // callable again to change it
+    func (f *Fake) SetBranchTip(owner, name, branch, sha string)
+    func (f *Fake) SetCompare(owner, name, base, head string, c Compare)        // base and head are commits
+    func (f *Fake) SetRateLimited(retryAfter time.Duration)                     // every later call: 429 with Retry-After
+    func (f *Fake) LoadFixture(owner, name, dir string) error                   // a stacks/testdata directory
+    type Compare struct {
+        Status            string
+        AheadBy, BehindBy int
+        MergeBase         string
+        Files             []File // File gains Patch
+        FailTimes         int    // fail with 502 this many times first
+    }
+    ```
 
-#### 10. `docs/adr/0035-stack-snapshot-checked-by-the-service.md`, `0036-layer-labels-composed-from-github-patches.md` (Create); `docs/adr/README.md` (Modify)
+    A Compare set with `SetCompare` wins over the one derived from a `Pull`'s SHAs. A request by
+    branch name is resolved through `SetBranchTip` and then looked up by commits. A pair set by
+    neither answers 404. Requests are already recorded and exposed through `Calls()`.
+
+#### 12. `docs/adr/0035-stack-snapshot-checked-by-the-service.md`, `0036-layer-labels-composed-from-github-patches.md` (Create); `docs/adr/README.md` (Modify)
 
 *   **Type / Scope**: ADRs, Proposed, landing with `stackmap`'s planner and composer.
 *   **Proposed Changes**: ADR-0035: the snapshot held by the browser and cached by the service; the
     comparison point from `base.ref` and the layer base commit (sandbox §8); the planner's rules; the
-    service's check with a 15-second copy; the optional `stacks` block. ADR-0036: labels composed from
-    the snapshot's Compares, exact by chaining checked from commit hashes, "unknown" in the cases set
-    out, never guessed; quotes and narrows `review-workspace.md`'s "The service computes no diff."
-    Index rows added.
+    stack guard; the optional `stacks` block. ADR-0036: labels composed from the snapshot's Compares,
+    exact by chaining checked from commit hashes, "unknown" in the cases set out, never guessed;
+    quotes and narrows `review-workspace.md`'s "The service computes no diff." Index rows added.
 
-#### 11. `docs/architecture.md` (Modify)
+#### 13. `docs/architecture.md` (Modify)
 
-*   **Proposed Changes**: the package table gains `stackmap`, in the table's short-name style.
+*   **Type / Scope**: Documentation.
+*   **Proposed Changes**: the package table gains `stackmap` and `stacks`, in the table's short-name
+    style.
 
 ### S2. `pull_view`, the snapshot, the stack strip and the guard
 
 #### 1. `internal/workspace/catalog/pulls.go`, `catalog_test.go` (Modify)
 
 *   **Type / Scope**: Go service.
-*   **Proposed Changes**: `View(ctx, gh, repo, number, webBase string, stacks bool) (apitypes.PullView,
-    *ghclient.Stack, error)`. When `stacks` is true and GitHub sent a stack, the merge base comes from
-    `Compare(pr.Base.Ref, pr.Head.SHA)` instead of `Compare(pr.Base.SHA, pr.Head.SHA)`, and the stack
-    is returned. Otherwise the calls are today's and the stack is nil. Callers: `viewPull` and the
-    assistant handler. `ghclient.Compare` escapes the branch name as it does today: GitHub resolved
-    `stacks/trunk` both escaped (`stacks%2Ftrunk`) and not, in the sandbox on 2026-11-29. Tests: an
-    unstacked pull request makes today's two calls; a stacked one whose `base.sha` lags gets the merge
-    base of its base branch's tip; a base branch whose name contains `/`.
+*   **Proposed Changes**:
 
-#### 2. `internal/workspace/stacks/` (Create: `stacks.go`, `guard.go`, `calls.go`, tests)
+    ```go
+    func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBase string,
+        measureFromBaseRef bool) (apitypes.PullView, *ghclient.Stack, error)
+    ```
+
+    `View` always returns `pr.Stack` (nil outside a stack). The merge base comes from
+    `Compare(pr.Base.Ref, pr.Head.SHA)` when `measureFromBaseRef` is true, `pr.Stack` is not nil and
+    `pr.State` is `"open"`; otherwise from today's `Compare(pr.Base.SHA, pr.Head.SHA)`. Today's three
+    calls (`GetPullRequest`, `Compare`, `ListFiles`) are unchanged in number. `ghclient.Compare`
+    escapes the branch name as it does today: GitHub resolved `stacks/trunk` both escaped and not
+    (sandbox, 2026-11-29). Tests: an unstacked pull request makes today's calls; an open stacked one
+    whose `base.sha` lags gets the merge base of its base branch's tip; a base branch named with a
+    `/`; a merged stacked layer whose base branch is gone (the fake answers 404 for it) still opens,
+    through today's call.
+
+#### 2. `internal/workspace/stacks/` (Create: `stacks.go`, `guard.go`, `calls.go`, `labelsflight.go` placeholder for S3, tests)
 
 *   **Type / Scope**: Go service package.
 *   **Proposed Changes**:
-    *   `calls.go`: `Calls`, a bound of eight concurrent GitHub calls, created once in `serve.go`.
-    *   `stacks.go`: `NewService(cache *source.Cache, calls *Calls, maxLayers int, fileBytes int64)
-        *Service`. `GitHub` is the interface of `GetStack`, `GetBranchTip` and `CompareFiles`.
-        `(*Service).Load(ctx, gh GitHub, repo ghclient.Repo, number int) (stackmap.Snapshot, error)`:
-        reads the stack and refuses more than `maxLayers` layers (`ErrTooLong`); reads the trunk's tip;
-        builds a `stackmap.Planner`; loops `Next`, fetching each Compare through `Calls` (first looking
-        it up in the cache by repository and commit pair, `NewKey(owner, repo, base+"..."+head,
-        "compare")`, else fetching, retrying once on failure, and storing it with `Add`) and `Give`;
-        takes the snapshot; stores it under `NewKey(owner, repo, identity, "snapshot")` unless a layer
-        was unreadable. It logs `stack_loaded`. Cached values wrap the results in types with a `Size()`
-        method (the patch bytes plus a fixed amount per file).
-    *   `guard.go`: `(*Service).Check(ctx, gh, repo, number int, identity string) (stackmap.Snapshot,
-        error)`. Reads the stack, or uses the copy for that repository and stack read in the last 15
-        seconds (a map with a mutex; entries older than 15 seconds dropped on access), and computes the
-        identity. On a mismatch it returns `*Changed {Layers []stackmap.StackLayer}` and logs
-        `stack_changed`. On a match it returns the cached snapshot, or calls `Load` with that stack
-        read.
-    *   Tests with the fake and every recorded fixture: the snapshot's layers; a 15-second copy reused
-        and then re-read; a mismatch returns the current layers; an evicted snapshot rebuilt without
-        re-fetching cached Compares; a Compare failing once then succeeding; failing twice making the
-        layer unreadable and the snapshot uncached; a rate limit surfacing as `RateLimitError`.
+
+    ```go
+    // calls.go: a bound on concurrent GitHub calls for stacks, created once in serve.go.
+    type Calls struct{ /* a buffered channel of size MaxCalls */ }
+    const MaxCalls = 8
+
+    // stacks.go
+    type GitHub interface {
+        GetStack(ctx context.Context, repo ghclient.Repo, number int) (ghclient.StackResource, error)
+        GetBranchTip(ctx context.Context, repo ghclient.Repo, branch string) (string, error)
+        CompareFiles(ctx context.Context, repo ghclient.Repo, base, head string, maxBytes int64) (ghclient.CompareResult, error)
+    }
+    func NewService(cache *source.Cache, calls *Calls, maxLayers int, compareBytes int64, log *obs.Logger) *Service
+    func (s *Service) MaxLayers() int
+    func (s *Service) Load(ctx context.Context, gh GitHub, repo ghclient.Repo, number int) (stackmap.Snapshot, error)
+    func (s *Service) load(ctx context.Context, gh GitHub, repo ghclient.Repo, stack ghclient.StackResource) (stackmap.Snapshot, error)
+
+    // guard.go
+    func (s *Service) Check(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, identity string) (stackmap.Snapshot, error)
+    type Changed struct{ Layers []stackmap.StackLayer }      // returned as an error
+    var ErrTooLong = errors.New("stack has more layers than maxLayers")
+    ```
+
+    `compareBytes` is `limits.archiveBytes / 8`. `Load` reads the stack and calls `load`, which
+    refuses more than `maxLayers` layers (`ErrTooLong`), reads the trunk's tip, builds a planner, and
+    loops `Next`. Each Compare is looked up with `Cache.Peek` under `NewKey(owner, repo,
+    base+"..."+head, "compare")`; otherwise it is fetched through `Calls`, with one fetch in flight per
+    key (a small single-flight map in `stacks`, so two concurrent loads fetch it once), retried once
+    on failure but not on `ErrCompareTooLarge`, and stored with `Add` (a too-large result is stored
+    too, as a failure, so it is not fetched again). The snapshot is stored under `NewKey(owner, repo,
+    identity, "snapshot")` unless a layer was unreadable. Cached values are wrappers with a `Size()`
+    of their patch bytes plus 256 bytes per file. `load` emits `stack_loaded`. `Check` uses a
+    15-second copy per repository and stack (a map with a mutex, swept of old entries on each insert);
+    on a stack longer than `maxLayers` it returns `ErrTooLong` before comparing identities; on a
+    mismatch it returns `*Changed` and emits `stack_changed`; on a match it returns the cached
+    snapshot or calls `load` with the stack it read.
+*   **Tests** (`stacks_test.go`, `guard_test.go`, `calls_test.go`), with the fake and every recorded
+    fixture: the snapshot's layers; a 15-second copy reused, then re-read, and swept; a mismatch
+    returns the current layers; a too-long stack; an evicted snapshot rebuilt without re-fetching
+    cached Compares; two concurrent loads fetch a Compare once; a Compare failing once, then
+    succeeding; failing twice (layer unreadable, snapshot uncached); a too-large Compare not retried;
+    a rate limit surfacing as `RateLimitError`; no more than eight calls in flight.
 
 #### 3. `internal/workspace/api/apitypes/types.go` (Modify)
 
-*   **Type / Scope**: API types, JSON in the existing camelCase style; every new optional field
-    `omitempty`, so existing recorded examples are unchanged.
+*   **Type / Scope**: API types; every new optional field `omitempty`, so existing recorded examples
+    are unchanged.
 *   **Proposed Changes**:
-    *   `PullView.Stack *StackRef \`json:"stack,omitempty"\``, `StackRef {Number int
-        \`json:"number"\`; Position int \`json:"position"\`; Size int \`json:"size"\`; Trunk string
-        \`json:"trunk"\`}`; `PullView.StackUnavailable *StackUnavailable
-        \`json:"stackUnavailable,omitempty"\``, `StackUnavailable {Reason string \`json:"reason"\`}`.
-    *   `StackView {Number int; Trunk, TrunkMergeBase, Tip, Identity string; Layers []StackLayer}`
-        (`trunkMergeBase`, `tip` omitted when there is no open layer); `StackLayer {Number int; Title,
-        State string; Draft, Merged, LeftBehind, NeedsRebase, UpToDate, Readable bool; HeadSHA,
-        LayerBaseSHA string; ChangedFiles int}` (`headSha`, `layerBaseSha`, `leftBehind`,
-        `needsRebase`, `upToDate`, `changedFiles`).
-    *   `StackChanged {Number int; Layers []StackLayerState}`, `StackLayerState {Number int; State,
-        BaseRef, HeadSHA string}`; error codes `stack_changed`, `stack_too_long`,
-        `github_rate_limited`.
 
-**The HTTP contract for the stack routes and stack questions:**
+    ```go
+    // PullView gains:
+    Stack            *StackRef         `json:"stack,omitempty"`
+    StackUnavailable *StackUnavailable `json:"stackUnavailable,omitempty"`
 
-| Case | Status | `error.code` | Added beside `error` |
-| --- | --- | --- | --- |
-| Stack support off, or no such stack | 404 | `not_found` | — |
-| `X-Workspace-Stack` (or a question's `stack` field) missing or malformed, or its stack number not the path's; `?layer=` missing or not an open layer of the stack | 400 | `bad_request` | — |
-| The stack has more layers than `maxLayers` | 422 | `stack_too_long` | — |
-| The identity does not match GitHub's stack | 409 | `stack_changed` | `"stack": StackChanged` |
-| GitHub's rate limit | 503 | `github_rate_limited` | `"retryAfterSeconds": n` |
-| GitHub failed or timed out | 502 / 504 | today's codes | — |
-| `stack_check`, identity matches | 200 | — | body `{"current": true}` |
+    type StackRef struct {
+        Number   int    `json:"number"`
+        Position int    `json:"position"`
+        Size     int    `json:"size"`
+        Trunk    string `json:"trunk"`
+    }
+    type StackUnavailable struct{ Reason string `json:"reason"` }
+    type StackView struct {
+        Number         int          `json:"number"`
+        Trunk          string       `json:"trunk"`
+        TrunkMergeBase string       `json:"trunkMergeBase,omitempty"`
+        Tip            string       `json:"tip,omitempty"`
+        Identity       string       `json:"identity"`
+        Layers         []StackLayer `json:"layers"`
+    }
+    type StackLayer struct {
+        Number       int    `json:"number"`
+        Title        string `json:"title"`
+        State        string `json:"state"`
+        Draft        bool   `json:"draft"`
+        Merged       bool   `json:"merged"`
+        LeftBehind   bool   `json:"leftBehind"`
+        NeedsRebase  bool   `json:"needsRebase"`
+        UpToDate     bool   `json:"upToDate"`
+        Readable     bool   `json:"readable"`
+        HeadSHA      string `json:"headSha"`
+        LayerBaseSHA string `json:"layerBaseSha,omitempty"`
+        ChangedFiles int    `json:"changedFiles"`
+    }
+    type StackLayerState struct {
+        Number  int    `json:"number"`
+        State   string `json:"state"`
+        BaseRef string `json:"baseRef"`
+        HeadSHA string `json:"headSha"`
+    }
+    type StackChanged struct {
+        Number int               `json:"number"`
+        Layers []StackLayerState `json:"layers"`
+    }
+    type StackChangedError struct {
+        Error ErrorBody    `json:"error"`
+        Stack StackChanged `json:"stack"`
+    }
+    type RateLimitedError struct {
+        Error             ErrorBody `json:"error"`
+        RetryAfterSeconds int       `json:"retryAfterSeconds"`
+    }
+    type StackCheck struct{ Current bool `json:"current"` }
+    const (
+        CodeStackChanged      = "stack_changed"
+        CodeStackTooLong      = "stack_too_long"
+        CodeGitHubRateLimited = "github_rate_limited"
+    )
+    ```
 
-A question's 409 and 503 are sent as these JSON responses before the event stream starts, as the
-question route already sends its other refusals.
+#### 4. The HTTP contract for stack routes and stack questions
 
-#### 4. `internal/workspace/api/router.go`, `pulls.go`, `stacks.go` (Modify / Create)
+*   **Type / Scope**: Contract, implemented by `failStack` (item 5).
+*   **Proposed Changes**:
+
+    | Case | Status | Body |
+    | --- | --- | --- |
+    | Stack support off, or no such stack | 404 | today's `not_found` error |
+    | `X-Workspace-Stack` (or a question's `stack` field) missing or malformed, or its stack number not the path's; `?layer=` missing or not an open layer of the stack; a question whose commit is not its layer's snapshot head | 400 | `bad_request` error |
+    | The stack has more layers than `maxLayers` | 422 | `stack_too_long` error |
+    | The identity does not match GitHub's stack | 409 | `StackChangedError` |
+    | GitHub's rate limit | 503 | `RateLimitedError` |
+    | GitHub failed or timed out | 502 / 504 | today's codes |
+
+    Success bodies: `stack_view` a `StackView`; `stack_check` a `StackCheck` (`{"current": true}`). A
+    question's errors are sent as these JSON responses before its event stream starts, as the question
+    route already sends its other refusals. `pull_view` and every other existing route keep today's
+    errors (Goal 8).
+
+#### 5. `internal/workspace/api/router.go`, `pulls.go`, `stacks.go`, `assistant.go` (Modify / Create)
 
 *   **Type / Scope**: HTTP handlers.
 *   **Proposed Changes**:
     *   `router.go`: `Deps.Stacks *stacks.Service` (nil when off) and `Deps.StacksOff string` (the
-        reason, when off for one readers should see); routes `stack_view` (`GET .../stacks/{n}`) and
-        `stack_check` (`GET .../stacks/{n}/check`); a `guarded` wrapper that parses the header, runs
-        `Check`, and writes the contract above. `stack_check` goes through `guarded`; `stack_view`
-        does not.
-    *   `pulls.go`: `viewPull` calls `catalog.View` with `stacks` set when `Deps.Stacks` is not nil.
-        With a stack returned: if its size is above `maxLayers`, it sets `StackUnavailable` ("this stack
-        has more layers than the workspace shows"); otherwise `Stack`. With no `Deps.Stacks` and a
-        non-empty `Deps.StacksOff`, and GitHub sent a stack, it sets `StackUnavailable` with that
-        reason. It adds `stack`, `layer` and the login hash to the log fields whenever GitHub sent a
-        stack, on or off; for the off case that needs the stack, so `catalog.View` is called with
-        `stacks` set to read it but the merge base stays today's.
-    *   `stacks.go`: the two handlers.
+        reason when off for one readers should see). Routes, always registered with `Repo: true`:
+        `stack_view` (`GET /api/v1/repos/{owner}/{repo}/stacks/{n}`) and `stack_check` (`GET
+        .../stacks/{n}/check`). A `guarded` wrapper parses the header and runs `Check`; `stack_check`
+        goes through it, `stack_view` does not.
+    *   `stacks.go` (Create): the two handlers, and `failStack`, which maps `*stacks.Changed`,
+        `stacks.ErrTooLong` and `ghclient.ErrRateLimited` to the contract and otherwise calls
+        today's `fail`. Used by `stack_view`, `stack_check`, `guarded`, and stack questions.
+    *   `pulls.go`: `viewPull` calls `catalog.View` with `measureFromBaseRef` set to `Deps.Stacks !=
+        nil`. With a stack returned: if stack support is on and its size is above
+        `Deps.Stacks.MaxLayers()`, it sets `StackUnavailable` ("this stack has more layers than the
+        workspace shows"); if on, `Stack`; if off with a non-empty `Deps.StacksOff`,
+        `StackUnavailable` with that reason; if off without one, neither. Whenever a stack is
+        returned, it sets the request's `stack` and `layer` fields.
+    *   `assistant.go`: calls `catalog.View` with `measureFromBaseRef` set to `Deps.Stacks != nil`,
+        the same as `viewPull`.
 
-#### 5. `internal/workspace/obs/log.go`, `log_test.go`; `cmd/workspace/serve.go`, `main_test.go` (Modify)
+#### 6. `internal/workspace/obs/log.go`, `log_test.go`; `cmd/workspace/serve.go` (Modify)
 
 *   **Type / Scope**: Logging and wiring.
-*   **Proposed Changes**: `Fields.SetStack(number, layer int)` and `Fields.SetReader(hash string)` (a
-    SHA-256 of the login, cut to 16 hex characters); the `stack_loaded` and `stack_changed` lines;
-    `stack` and `layer` on `archive_fetched`; a new `index_loaded` line with the same fields, logged by
-    the navigation service. `serve.go` builds `stacks.Service` when `wsconfig.StacksEnabled` is true
-    and logs `stacks_enabled` or `stacks_disabled` with the reason. Test: the shipped example
-    configuration starts with stacks off.
+*   **Proposed Changes**: `obs/log.go` gains only `Fields.SetStack(number, layer int)` and
+    `Fields.SetLoads(archives, indexes int)`, written on the request line. Handlers that read a
+    commit's archive or index count them and call `SetLoads`. `serve.go` builds `stacks.Service`
+    (with the logger) when `wsconfig.StacksEnabled` is true, sets `Deps.StacksOff` from the reason,
+    and logs `stacks_enabled` or `stacks_disabled`. `archive_fetched` is unchanged: it is logged
+    outside any request.
 
-#### 6. `internal/workspace/api/api_test.go`, `stacks_test.go`, `testdata/examples/` (Modify / Create)
+#### 7. `internal/workspace/api/api_test.go`, `stacks_test.go`, `catalog` and `testdata/examples/` (Modify / Create)
 
 *   **Type / Scope**: Handler tests and recorded examples.
 *   **Proposed Changes**:
-    *   `stacks_test.go` (Create): for every fixture, the stack view, and each layer's page file list
-        and `layerBaseSha` against GitHub's recorded `/pulls/N/files` and merge base (Goal 2); every row
-        of the HTTP contract; a remembered stack copy is not served before the access check; a merged
-        layer's `pull_view` carries the stack.
-    *   `api_test.go`: new rows in `TestNoRouteShowsARepositoryToAUserWithoutAccess` and
-        `TestTheRouteTableMarksWhatNeedsASession`; no existing assertion changes. `TestEveryRouteIsReadOnly`
-        (Create): with stack support on, every route is called and the fake recorded only GETs.
-    *   Examples (Create): `stack_view.json`, `stack_changed.json`, `pull_view_stacked.json`;
-        `pull_view.json` is unchanged.
+    *   `stacks_test.go` (Create): for every fixture, the stack view; every row of the HTTP contract; a
+        remembered stack copy is not served before the access check; `pull_view` for each case of
+        `stack` and `stackUnavailable` (on; too long; off with a reason; block absent, neither); the
+        request line carries `stack` and `layer` with stacks on and off (Goal 9); a merged layer's
+        `pull_view` carries the stack.
+    *   `api_test.go`: new rows in `TestTheRouteTableMarksWhatNeedsASession`; the access walk covers
+        the new routes once registered. `TestEveryRouteIsReadOnly` (Create): with stack support on,
+        every route is called and the fake's `Calls()` holds only GETs.
+    *   Examples (Create): `stack_view.json`, `stack_check.json`, `error_stack_changed.json`,
+        `error_rate_limited.json`, `pull_view_stacked.json`. `pull_view.json` is unchanged.
 
-#### 7. `web/src/api/types.ts`, `client.ts`, `examples.test.ts` (Modify)
+#### 8. `web/src/api/types.ts`, `client.ts`, `examples.test.ts` (Modify)
 
 *   **Type / Scope**: Web API layer.
-*   **Proposed Changes**: the new types; a client that sends `X-Workspace-Stack` on guarded calls and
-    returns typed results for `409 stack_changed` (with the current layers) and `503
-    github_rate_limited` (with the seconds); the new examples in the two-way check.
+*   **Proposed Changes**: the new types and error codes; a client that sends `X-Workspace-Stack` on
+    guarded calls; two `ApiFailure` subclasses, `StackChanged` (carrying the current layers) and
+    `RateLimited` (carrying the seconds), thrown as `ApiFailure` is today; the new examples in the
+    two-way check.
 
-#### 8. `web/src/nav/stack.ts`, `stack.test.ts` (Create)
+#### 9. `web/src/nav/stack.ts`, `stack.test.ts` (Create)
 
 *   **Type / Scope**: Web state.
-*   **Proposed Changes**: the tab's snapshots in `sessionStorage`, keyed by owner, repository and stack
-    number; take, reuse, replace; the 60-second check while the tab is visible, paused when hidden;
-    which layers moved, from a 409's current layers; "a commit of this snapshot was not found" read as
-    "stack changed".
+*   **Proposed Changes**: the tab's snapshots in `sessionStorage`, keyed by owner, repository and
+    stack number, and looked up by pull request number; take, reuse, replace; the 60-second check while
+    the tab is visible, paused when hidden; which layers moved, from a `StackChanged`'s layers; a
+    commit of this snapshot not found read as "stack changed"; the page check (once, then stop).
 
-#### 9. `web/src/components/StackStrip.tsx`, `StackStrip.test.tsx` (Create); `web/src/views/PullView.tsx`, `CodeView.tsx` (Modify)
+#### 10. `web/src/components/StackStrip.tsx`, `StackStrip.test.tsx` (Create); `web/src/views/PullView.tsx`, `web/src/views/CodeView.tsx` (Modify)
 
 *   **Type / Scope**: Web UI.
-*   **Proposed Changes**: the strip; the stack-changed notice with a reload button; the rate-limit
-    notice; the "no stack view because..." line. `PullView` draws from `pull_view` at once, then
-    compares the snapshot's head and layer base commit for this layer with `pull_view`'s and shows the
-    notice and reloads on a difference; a merged or closed layer shows the strip and no labels.
-    `CodeView` does the same check for its head, finding its stack through the `pull` parameter it
-    already carries and the tab's snapshots.
+*   **Proposed Changes**: the strip; the stack-changed notice with "reload stack" and, after a second
+    mismatch, "reload page"; the rate-limit notice with its seconds; the "no stack view because..."
+    line. `PullView` draws from `pull_view` at once; for an open, readable layer it compares the
+    snapshot's head and layer base commit with `pull_view`'s, reloads the snapshot once on a
+    difference, then shows the notice and stops. A merged or closed layer shows the strip and no
+    labels. `CodeView` does the same check for its head, finding its stack through the `pull`
+    parameter it already carries. Tests: match; one mismatch then match; two mismatches (notice, no
+    third reload); a merged layer not checked.
 
-#### 10. `web/e2e/journeys.spec.ts`, `web/e2e/fake-api.ts` (Modify)
+#### 11. `web/e2e/journeys.spec.ts`, `web/e2e/fake-api.ts` (Modify)
 
 *   **Type / Scope**: Browser tests.
 *   **Proposed Changes**: CUJ 1 (open a middle layer, move to the next from the strip), CUJ 4 (the
     notice after a 409; reload keeps the page), CUJ 8 (a merged layer's page), CUJ 10 (no strip), and
     the strip at 390 points wide without horizontal page scrolling.
 
-#### 11. `docs/workspace.md`, `examples/workspace.config.yaml` (Modify)
+#### 12. `docs/workspace.md`, `examples/workspace.config.yaml` (Modify)
 
-*   **Proposed Changes**: the `stacks` block; what it costs (the formula) and in memory; the start-up
-    check and the headroom recommendation; the rollback note; the example has the block commented out
-    with that explanation.
+*   **Type / Scope**: Operating guide and example.
+*   **Proposed Changes**: the `stacks` block; its cost (the formula) and memory; the start-up check and
+    the headroom recommendation; the rollback note; the example has the block commented out with that
+    explanation.
 
-#### 12. Experiments E6 and E7
+#### 13. Experiments E6 and E7
 
+*   **Type / Scope**: Measurements, recorded in the sandbox results.
 *   **Proposed Changes**: E6: in a deployed workspace, open sandbox #26, amend #25 again, and ask for
     the archive of a replaced commit (a59f31a, 018f960); record whether it is served, and confirm the
     page shows "stack changed" if not. E7: the author creates a token with exactly the four
-    permissions; `GET /stacks/{n}` and the `stack` field must be readable. Both recorded in the
-    sandbox results.
+    permissions; `GET /stacks/{n}` and the `stack` field must be readable. If E7 fails, the sign-in
+    page (`web/src/views/SignIn.tsx`) and `docs/workspace.md` name the extra permission.
 
 ### S3. Layer labels
 
 #### 1. `internal/workspace/stacks/labels.go`, `labels_test.go` (Create)
 
 *   **Type / Scope**: Go service.
-*   **Proposed Changes**: `(*Service).Labels(ctx, gh, repo, snapshot) (*stackmap.Labels, error)`:
-    looks up the labels under `NewKey(owner, repo, identity, "labels")`; otherwise gathers the
-    snapshot's `Compares` from the cache (fetching any evicted ones through `Calls`), runs
-    `stackmap.Compose` outside `Calls`, and stores the result with `Add`. At most one composition runs
-    per identity: later callers wait for it. Logs `labels_composed`. Tests: every fixture's labels
-    equal its expected output; two concurrent callers compose once.
+*   **Proposed Changes**:
 
-#### 2. `internal/workspace/api/stacks.go`, `api_test.go`, `stacks_test.go`, `apitypes/types.go`, `testdata/examples/labels.json` (Modify / Create)
+    ```go
+    func (s *Service) Labels(ctx context.Context, gh GitHub, repo ghclient.Repo, snap stackmap.Snapshot) (*stackmap.Labels, error)
+    ```
+
+    It looks the labels up with `Peek` under `NewKey(owner, repo, identity, "labels")`. Otherwise it
+    joins the single composition in flight for that identity (a small single-flight map in
+    `stacks`), or starts one: gather the snapshot's `Compares` with `Peek`, fetch any evicted ones
+    through `Calls`, then run `stackmap.Compose` with no slot held, and store the result with `Add`.
+    `Cache.Get` is not used, because its loader would hold one of the two archive load slots while
+    waiting on GitHub. Emits `labels_composed`. Tests: every fixture's labels equal its `labels.json`;
+    two concurrent callers compose once.
+
+#### 2. `internal/workspace/api/stacks.go`, `api_test.go`, `stacks_test.go`, `internal/workspace/api/apitypes/types.go`, `testdata/examples/stack_labels.json` (Modify / Create)
 
 *   **Type / Scope**: HTTP handler and types.
-*   **Proposed Changes**: guarded route `stack_labels` (`GET .../stacks/{n}/labels?layer=N`) with its
-    route-table row and handler tests. `LayerLabels {Default LabelValue \`json:"default"\`; Files
-    []FileLabels \`json:"files"\`}`, `FileLabels {Path string; Default LabelValue; Runs []LabelRun}`,
-    `LabelRun {StartLine, EndLine int; Label LabelValue}`, `LabelValue {Kind string; Number int
-    \`json:"number,omitempty"\`; Reason string \`json:"reason,omitempty"\`; Layers []int
-    \`json:"layers,omitempty"\`}`. `Kind` is `"layer"`, `"already_merged"`, `"trunk"` or
-    `"unknown"`; `Reason` is `"out_of_date"`, `"no_patch"`, `"too_many_files"`, `"malformed_patch"`,
-    `"unreadable"` or `"closed_unmerged"`.
+*   **Proposed Changes**: guarded route `stack_labels` (`GET .../stacks/{n}/labels?layer=N`).
+
+    ```go
+    type LayerLabels struct {
+        Default LabelValue   `json:"default"`
+        Files   []FileLabels `json:"files"` // sorted by path
+    }
+    type FileLabels struct {
+        Path    string     `json:"path"`
+        Default LabelValue `json:"default"`
+        Runs    []LabelRun `json:"runs"`
+    }
+    type LabelRun struct {
+        StartLine int        `json:"startLine"`
+        EndLine   int        `json:"endLine"` // excluded
+        Label     LabelValue `json:"label"`
+    }
+    type LabelValue struct {
+        Kind   string `json:"kind"` // "layer", "already_merged", "trunk", "unknown"
+        Number int    `json:"number,omitempty"`
+        Reason string `json:"reason,omitempty"` // a stackmap.Reason
+        Layers []int  `json:"layers,omitempty"`
+    }
+    ```
 
 #### 3. `web/src/api/types.ts`, `client.ts`, `examples.test.ts` (Modify)
 
+*   **Type / Scope**: Web API layer.
 *   **Proposed Changes**: the label types and route.
 
-#### 4. `web/src/components/DiffView.tsx`, `DiffView.test.tsx`, `CodePane.tsx` (Modify); `CodePane.test.tsx` (Create)
+#### 4. `web/src/components/DiffView.tsx`, `DiffView.test.tsx`, `web/src/components/CodePane.tsx` (Modify); `CodePane.test.tsx` (Create)
 
 *   **Type / Scope**: Web UI.
 *   **Proposed Changes**: a label gutter on the head side, showing a line's run label, else its file's
@@ -1532,86 +1818,128 @@ question route already sends its other refusals.
     | --- | --- | --- |
     | The current layer | `#N` | plain |
     | Another layer | `#N` | highlighted |
-    | Already merged | `merged #N` | muted; a file whose lines are all already merged collapses under the "needs a rebase" notice |
+    | Already merged | `already merged #N` | muted; a file whose lines are all already merged collapses under the "needs a rebase" notice |
     | Trunk | `trunk` | muted |
     | Unknown | `?` | the reason as a sentence on hover and on focus, built from its code and layers ("#26 is out of date with #25") |
-    | Labels not yet arrived | `…` | "labels loading" on hover |
+    | Labels not yet arrived | `labels loading` | muted |
 
     No gutter cell is empty once labels arrive.
 
-#### 5. `cmd/workspace/serve.go`, `internal/workspace/obs/log.go` (Modify)
+#### 5. `cmd/workspace/serve.go` (Modify)
 
-*   **Proposed Changes**: `labels_composed`; `cache_evicted` from the cache's `OnEvict`, with the
-    entry's kind (the last part of its key) and size.
+*   **Type / Scope**: Wiring.
+*   **Proposed Changes**: sets the cache's `OnEvict` to log `cache_evicted` with the entry's kind (the
+    last part of its key) and size.
 
-#### 6. `tools/stacklabelcheck/main.go`, `main_test.go` (Create), and experiment E4
+#### 6. `tools/stacklabelcheck/main.go`, `main_test.go` (Create), `docs/designs/trials/make-long-stack.sh` (Create), and experiment E4
 
-*   **Type / Scope**: Go command and measurement.
-*   **Proposed Changes**: given a recorded fixture directory and a local clone, it runs
-    `stackmap.NewPlanner` and `stackmap.Compose` on the recorded responses (the same code the service
-    runs), and compares every labelled line with `git blame <trunk merge base>..<layer head> --
-    <file>`. Each blamed commit maps to the layer whose own Compare range (from its comparison point
-    to its head) contains it; boundary (`^`) lines map to trunk. Lines in files an out-of-date layer
-    inherited from an older version of the layer below pass only as "unknown", as Goal 3 says. It
-    prints right, wrong and unknown counts per stack and state. E4 runs it on every fixture and on a
-    50-layer stack generated in the sandbox by `docs/designs/trials/make-stack.sh` (Create;
-    overlapping edits to shared files in most layers). Pass mark: Goal 3's. Results recorded in the
-    sandbox results; S4 starts only after E4 passes.
+*   **Type / Scope**: Go command, script, and measurement.
+*   **Proposed Changes**: `stacklabelcheck`, given a fixture directory and a local clone, runs
+    `stackmap.NewPlanner` and `stackmap.Compose` on the recorded responses through `convert.go`, and
+    compares every labelled line with `git blame <trunk merge base>..<layer head> -- <file>`. Each
+    blamed commit maps to the layer whose own Compare range (comparison point to head) contains it;
+    boundary (`^`) lines map to trunk; a line blamed to a left-behind layer M is right if it reads
+    "already merged (#M)". Lines in files an out-of-date layer inherited from an older version of the
+    layer below pass only as "unknown". It prints right, wrong and unknown counts per stack and state.
+    `main_test.go` runs it on a small repository the test builds with git, as
+    `navigation_test.go` builds its SCIP fixtures, so `make check` needs no network. E4 runs it on
+    every fixture and on a 50-layer stack that `make-long-stack.sh` generates in the sandbox
+    (overlapping edits to shared files in most layers). Pass mark: Goal 3's. Results recorded in the
+    sandbox results.
 
-#### 7. Goal 7 hand check
+#### 7. If E4 fails
 
+*   **Type / Scope**: Conditional change before S3 merges.
+*   **Proposed Changes**: a wrong label that cannot be fixed before S4 is due switches `Compose` to
+    file-level labels: each file's default is its layer (or "unknown"), with no runs. The API and the
+    gutter are unchanged, because they already show defaults. ADR-0036 is amended (it is Proposed)
+    before S3 merges, and this design's Goal 3 is restated.
+
+#### 8. Goal 7 hand check
+
+*   **Type / Scope**: Measurement.
 *   **Proposed Changes**: on the generated 50-layer stack, record `stack_loaded`'s call count and the
-    `archive_fetched` and `index_loaded` lines for one page open and one reference lookup; pass at 52
-    calls for an up-to-date stack and at most three archives and two indexes per view.
+    `archives` and `indexes` fields on the request lines of one page open and one reference lookup;
+    pass at 52 calls for an up-to-date stack and at most three archives and two indexes.
 
 ### S4. References across the stack
 
 #### 1. Experiment E5, first
 
+*   **Type / Scope**: Measurement, before item 2.
 *   **Proposed Changes**: a sandbox stack whose second layer bumps `package.json`'s version and whose
-    third layer uses a function from the first; record whether the exact symbol lookup at the tip
-    finds the use. Item 2's version-free map is built only if it does not.
+    third layer uses a function from the first. Build both layers' indexes with the repository's
+    index workflow, download the two `index.scip` artifacts, and look the function's symbol up in the
+    tip's index with a scratch Go test over `navigation.Build`. Record whether the exact symbol is
+    found. Item 2's version-free map is built only if it is not.
 
 #### 2. `internal/workspace/navigation/load.go`, `query.go`, `navigation_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
-*   **Proposed Changes**: `GlobalSymbolsAt(ix *Index, path string, line, character int) []string`
-    (local symbols excluded); `UsesOf(ix *Index, commit *source.Commit, symbols []string, word string)
-    []Location`: uses by exact symbol, each kept only if the text at the use equals `word`, at most
-    `MaxReferences`. If E5 requires it, `Build` also fills a map from each global symbol without its
-    version to the symbols that share it, and `UsesOf` falls back to it. Tests: a symbol found across
-    two indexes; a local symbol never joined; a use whose text differs dropped; and, if built, a
-    version bump found through the map.
+*   **Proposed Changes**:
 
-#### 3. `internal/workspace/api/stacks.go`, `nav.go`, `api_test.go`, `stacks_test.go`, `apitypes/types.go`, `testdata/examples/stack_references.json` (Modify / Create)
+    ```go
+    // GlobalSymbolsAt returns the global symbols at a position; local symbols are excluded.
+    func GlobalSymbolsAt(ix *Index, path string, line, character int) []string
+    // UsesOf returns uses of the symbols in another index, each kept only if the text at the use
+    // equals the word at (path, line, character) in from, at most MaxReferences; truncated says
+    // it stopped.
+    func UsesOf(from *source.Commit, path string, line, character int, ix *Index, commit *source.Commit,
+        symbols []string) (uses []Location, truncated bool)
+    ```
+
+    If E5 requires it, `Build` also fills a map from each global symbol without its version to the
+    symbols that share it, and `UsesOf` falls back to it. Index fixtures are built by
+    `scip-typescript` in the test, as `navigation_test.go:244` does today, from two small source
+    trees in `testdata/`. Tests: a symbol found across two indexes; a local symbol never joined; a
+    use whose text differs dropped; truncation; and, if built, a version bump found through the map.
+
+#### 3. `internal/workspace/api/stacks.go`, `nav.go`, `api_test.go`, `stacks_test.go`, `internal/workspace/api/apitypes/types.go`, `testdata/examples/stack_references.json` (Modify / Create)
 
 *   **Type / Scope**: HTTP handler and types.
-*   **Proposed Changes**: guarded route `stack_references` with its route-table row and handler tests.
-    `apitypes.Location` gains `SHA string \`json:"sha,omitempty"\`` and `Layer *LabelValue
-    \`json:"layer,omitempty"\``, so `references.json` is unchanged. The response is
-    `apitypes.StackReferences {AtLayer apitypes.References \`json:"atLayer"\`; Above []LayerGroup
-    \`json:"above"\`; AboveFrom string \`json:"aboveFrom"\`; OutOfDateAbove []int
-    \`json:"outOfDateAbove,omitempty"\`}`, `LayerGroup {Number int \`json:"number"\`; References
-    []apitypes.Location \`json:"references"\`}`, with `AboveFrom` one of `"index"`,
-    `"index_without_version"`, `"text_search"`, `"no_index_yet"`, `"local_symbol"`. Group 2 keeps a use
-    whose tip label (from `Labels.AtTip`) is a layer above N, or unknown. The tip's archive and index
-    load through the existing source store and navigation service.
+*   **Proposed Changes**: guarded route `stack_references`
+    (`GET .../stacks/{n}/references?layer=N&path&line&character`). `apitypes.Location` gains `SHA
+    string` (`json:"sha,omitempty"`) and `Layer *LabelValue` (`json:"layer,omitempty"`), so
+    `references.json` is unchanged.
 
-#### 4. `web/src/api/types.ts`, `client.ts`, `examples.test.ts`; `web/src/nav/navigation.ts`, `navigation.test.ts`; `components/References.tsx` (Modify); `References.test.tsx` (Create); `views/CodeView.tsx` (Modify)
+    ```go
+    type StackReferences struct {
+        AtLayer        References    `json:"atLayer"`
+        Above          []LayerGroup  `json:"above"`
+        AboveMatches   []SearchMatch `json:"aboveMatches,omitempty"` // text matches at the tip, for "text_search" and "no_index_yet"
+        AboveFrom      string        `json:"aboveFrom"`
+        AboveTruncated bool          `json:"aboveTruncated,omitempty"`
+        OutOfDateAbove []int         `json:"outOfDateAbove,omitempty"`
+    }
+    type LayerGroup struct {
+        Number     int        `json:"number"` // 0 means the label is unknown
+        References []Location `json:"references"`
+    }
+    ```
+
+    `AboveFrom`: `"local_symbol"` when the clicked symbol is local (group 2 not offered);
+    `"no_index_yet"` when the tip has no index (text matches given); `"index"` when the exact lookup
+    found uses; `"index_without_version"` when only the version-free map did (if built);
+    `"text_search"` when the tip has an index and neither found any (text matches given). A use is
+    kept if its tip label (from `Labels.AtTip`) is a layer above N, or unknown.
+
+#### 4. `web/src/api/types.ts`, `client.ts`, `examples.test.ts`, `web/src/nav/navigation.ts`, `navigation.test.ts`, `web/src/components/References.tsx`, `web/src/views/CodeView.tsx` (Modify); `web/src/components/References.test.tsx` (Create)
 
 *   **Type / Scope**: Web UI.
 *   **Proposed Changes**: a result opens at its own commit when it has one; references in two groups
-    with counts per layer, the source of group 2, and the out-of-date note; the code view names its
-    commit ("stack tip, head of #107") and shows the line's label.
+    with counts per layer, the source of the second group, and the out-of-date note; the code view
+    names its commit ("stack tip, head of #107") and shows the line's label.
 
 #### 5. `docs/adr/0037-navigation-answers-from-another-commit.md` (Create), `docs/adr/README.md` (Modify)
 
+*   **Type / Scope**: ADR, Proposed.
 *   **Proposed Changes**: references from the tip's index on a layer's page, checked against the tip's
     text; local symbols excluded; the text fallback; the trust table's new rows; quotes and narrows
     `review-workspace.md`'s "for the commit on screen" to "for the commit the result is located in".
 
 #### 6. Experiment E10, after S4
 
+*   **Type / Scope**: Measurement.
 *   **Proposed Changes**: on a ~50 MB repository, record heap use against the charged sizes with a
     view's three archives and two indexes loaded. If heap use exceeds 1.5 times the charged size,
     plan the reuse of identical file text between neighbouring commits.
@@ -1621,65 +1949,93 @@ question route already sends its other refusals.
 #### 1. `internal/workspace/gateway/gateway.go`, `gateway_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
-*   **Proposed Changes**: `Segment.SHA`; `Call.File func(sha, path string) (text string, ok bool)`,
-    which the handler builds over the commits the question holds and which never fetches; `Excerpt.SHA`;
-    scanning and excerpt events use the segment's commit, defaulting to the question's; withheld items
-    keyed by commit and path. A segment or selection that names a path for which `File` returns false
-    is withheld with the reason "the whole file is not available to scan for secrets" and logged as
-    `excerpt_withheld_no_text`; a segment with no path is unaffected. Tests: an excerpt from another
-    commit is scanned against that commit's file; a credential present only there is withheld; a
-    segment naming a file held only as a mark is withheld; a segment with no path and a segment
-    without `SHA` behave as today.
+*   **Proposed Changes**: `Segment.SHA` (empty meaning the question's commit); `Call.File func(sha, path
+    string) (text string, ok bool)`; `Excerpt.SHA`, left empty when the segment has none, so
+    `gateway_test.go`'s existing excerpt assertions are unchanged; scanning uses the segment's commit;
+    withheld items are keyed by commit and path. A tool segment that names a path for which `File`
+    returns false is withheld, with the reason "the whole file is not available to scan for secrets",
+    and appears as `withheld: "no_text"` on the existing `tool_use` line. Selections are not affected:
+    selections of non-text files are already refused (`assistant/assistant.go:140-144`). The test
+    helper at `gateway_test.go:59` takes the new `File` signature. Tests: an excerpt from another
+    commit is scanned against that commit's file; a credential present only there is withheld; a tool
+    segment naming a file held only as a mark is withheld; segments with no path, and segments without
+    `SHA`, behave as today.
 
 #### 2. `internal/workspace/assistant/assistant.go`, `tools.go`, `assistant_test.go` (Modify)
 
 *   **Type / Scope**: Go library.
-*   **Proposed Changes**: `Subject.Stack *StackSubject {Snapshot stackmap.Snapshot; Labels
-    *stackmap.Labels; Tip func(ctx context.Context) (*source.Commit, *navigation.Index, error)}`.
-    `where()` says which layer the reader is on and that excerpts name their commit; the embedded
-    system prompt is unchanged. When `Stack` is set: the four reading tools gain `layer` (`{"type":
-    "string", "enum": ["this", "tip"]}`, default `"this"`); `stack_outline` and `layer_of` are added.
-    When it is not, the six tools and their schemas are exactly today's, so
-    `TestThereAreSixToolsAndEachSaysWhatItTakes` is unchanged, and a new test covers the stack set.
+*   **Proposed Changes**:
 
-#### 3. `internal/workspace/api/assistant.go`, `assistant_test.go`, `apitypes/types.go`, `testdata/examples/` (Modify)
+    ```go
+    type StackSubject struct {
+        Snapshot stackmap.Snapshot
+        Labels   *stackmap.Labels
+        Tip      func(ctx context.Context) (*source.Commit, *navigation.Index, error) // loads once, then cached
+    }
+    // Subject gains: Stack *StackSubject
+    ```
+
+    `assistant.Call` builds `File` from `Subject.Commit` and, when loaded, the tip that `Tip` cached;
+    it never fetches. `where()` says which layer the reader is on and that excerpts name their commit;
+    the embedded system prompt is unchanged. When `Stack` is set:
+    *   `read_file`, `search_text`, `find_references` and `list_changed_files` gain `layer`, a string,
+        `"this"` (default) or `"tip"`. `list_changed_files` with `"tip"` lists the top open layer's
+        own change.
+    *   `stack_outline` takes no arguments and returns one line per layer: `#N <title> — <state>[,
+        draft][, out of date][, needs a rebase] — <changed files> files`.
+    *   `layer_of` takes `{path, startLine, endLine, layer}` (`layer` as above) and returns one line
+        per run: `lines A-B: #N` / `already merged #N` / `trunk` / `unknown (<reason sentence>)`.
+
+    When `Stack` is not set, the six tools and their schemas are exactly today's, so
+    `TestThereAreSixToolsAndEachSaysWhatItTakes` is unchanged, and a new test checks the stack set and
+    both new tools' output.
+
+#### 3. `internal/workspace/api/assistant.go`, `internal/workspace/api/assistant_test.go`, `internal/workspace/api/apitypes/types.go`, `testdata/examples/` (Modify)
 
 *   **Type / Scope**: HTTP handler.
-*   **Proposed Changes**: `Ask.Stack *AskStack \`json:"stack,omitempty"\``, `AskStack {Number int;
-    Identity string}`. A question with it passes the guard (409 and 503 as in the HTTP contract); its
-    layer's title and files come from the snapshot and its Compare; its description from
-    `GetPullRequest`, accepted only if the head is the snapshot's, else `409 stack_changed`. `File` is
-    built over the layer's commit and, once loaded, the tip's. `apitypes.Excerpt` carries the segment's
-    commit. The `question` log line gains `stack`, `layer` and the login hash.
+*   **Proposed Changes**: `Ask.Stack *AskStack` (`json:"stack,omitempty"`), `AskStack {Number int;
+    Identity string}`. A question with it passes the guard; its layer is `body.PullNumber`, and its
+    commit must be that layer's snapshot head (else 400). A merged or closed layer's question is
+    today's question, without stack tools. The layer's title and files come from the snapshot and its
+    Compare; its description from `GetPullRequest`, accepted only if its head is the snapshot's, else
+    `409` with a `StackChangedError`. `apitypes.Excerpt.SHA` (it already exists) is filled from
+    `gateway.Excerpt.SHA`, defaulting to the question's commit. The request line carries `stack` and
+    `layer`. Tests: a stack question answered; 409 from the guard and from a head mismatch; 503; 400 for
+    a commit that is not the layer's head; a merged layer's question without stack tools; the request
+    line's fields (Goal 9).
 
-#### 4. `web/src/api/stream.ts`, `types.ts`, `examples.test.ts`; `web/src/App.tsx`, `nav/conversation.ts`, `nav/excerpts.ts`, `components/AssistantPanel.tsx` (Modify); `AssistantPanel.test.tsx`, `conversation.test.ts` (Create)
+#### 4. `web/src/api/stream.ts`, `stream.test.ts`, `types.ts`, `examples.test.ts`, `web/src/App.tsx`, `web/src/nav/conversation.ts`, `web/src/views/PullView.tsx`, `web/src/views/CodeView.tsx`, `web/src/components/AssistantPanel.tsx` (Modify); `AssistantPanel.test.tsx`, `conversation.test.ts` (Create)
 
 *   **Type / Scope**: Web UI.
-*   **Proposed Changes**: `stream.ts` sends the `stack` field and reads the 409 and 503 before the
-    stream; the conversation store moves up to `App.tsx`, keyed by stack (or by pull request outside a
-    stack), so it survives layer moves and snapshot reloads in the tab and is still lost on a page
-    reload, as `conversation.ts` says today; each excerpt shows its layer and commit and opens there;
-    the panel says questions are paused after a 409.
+*   **Proposed Changes**: `stream.ts` sends the `stack` field and reads the 409, 400 and 503 before the
+    stream. The conversation store moves from `PullView` and `CodeView`, which call `useConversation`
+    today, up to `App.tsx`, keyed by stack (or by pull request outside a stack); `App` finds the stack
+    key through `nav/stack.ts` by pull request number, and both views take the conversation as a prop.
+    It survives layer moves and snapshot reloads in the tab, and is still lost on a page reload, as
+    `conversation.ts` says today. Each excerpt shows its layer and commit; `nav/excerpts.ts`, which
+    already keys on commit and path, is unchanged. The panel says questions are paused after a 409.
 
-#### 5. `docs/adr/0038-excerpts-carry-their-commit.md` (Create), `docs/adr/README.md` (Modify)
+#### 5. `docs/adr/0038-excerpts-carry-their-commit.md` (Create), `docs/adr/README.md`, `docs/architecture.md` (Modify)
 
-*   **Proposed Changes**: per-excerpt commits; the whole file scanned at that commit, or the segment
-    withheld; quotes `review-workspace.md`'s "act on the commit the question is about" and ADR-0031's
-    "the whole file is scanned behind any lines quoted from it", and narrows the first.
+*   **Type / Scope**: ADR, Proposed; documentation.
+*   **Proposed Changes**: ADR-0038: per-excerpt commits; the whole file scanned at that commit, or the
+    tool segment withheld; quotes `review-workspace.md`'s "act on the commit the question is about"
+    and ADR-0031's "the whole file is scanned behind any lines quoted from it", and narrows the first.
+    `docs/architecture.md`: the assistant's tool row names the two new tools.
 
-### Verification Plan
+## Verification Plan
 
 | Goal | Check | Created in |
 | --- | --- | --- |
-| 1. See the stack | Stack view for every fixture state; strip rendering, including merged and "needs a rebase" | S2 `stacks_test.go` (api and service), `StackStrip.test.tsx`, browser journeys |
-| 2. Each layer's diff | Page file list and `layerBaseSha` against GitHub's recorded diff for every fixture layer, including a lagging `base.sha` | S2 `catalog_test.go`, api `stacks_test.go` |
-| 3. Line labels | `stackmap` table and fixture tests; E4 with `tools/stacklabelcheck` against `git blame` | S1 `compose_test.go`, `planner_test.go`; S3 E4 |
-| 4. References across | A function added in layer 1, called only in layer 3, found from layer 1, labelled #3, opening at the tip; a local symbol not joined | S4 api `stacks_test.go`, `navigation_test.go` |
-| 5. Assistant across | A scripted model reaches a tip excerpt; it is scanned against the tip's file; a tip-only credential is withheld; a segment naming a file with no text is withheld | S5 `gateway_test.go`, `assistant_test.go` |
+| 1. See the stack | Stack view for every fixture state; strip rendering, including merged and "needs a rebase" | S2 `stacks/stacks_test.go`, `api/stacks_test.go`, `StackStrip.test.tsx`, browser journeys |
+| 2. Each layer's diff | The planner's file sets against GitHub's recorded `/pulls/N/files`, and layer base commits against GitHub's recorded `compare/{base.ref}...{head}`, for every fixture layer; a lagging `base.sha`; a merged layer whose base branch is gone | S1 `stacks/fixtures_test.go`; S2 `catalog_test.go` |
+| 3. Line labels | Unit tests on hand-built inputs; every fixture against `labels.json`; E4 with `tools/stacklabelcheck` against `git blame` | S1 `runs_test.go`, `compose_test.go`, `fixtures_test.go`; S3 E4 |
+| 4. References across | A function added in layer 1, called only in layer 3, found from layer 1, labelled #3, opening at the tip; a local symbol not joined | S4 `api/stacks_test.go`, `navigation_test.go` |
+| 5. Assistant across | A scripted model reaches a tip excerpt; it is scanned against the tip's file; a tip-only credential is withheld; a tool segment naming a file with no text is withheld | S5 `gateway_test.go`, `assistant/assistant_test.go`, `api/assistant_test.go` |
 | 6. (Deferred) | — | — |
-| 7. 50 layers within limits | 52 calls for an up-to-date 50-layer stack; at most three archives and two indexes per view | S3 Goal 7 hand check |
-| 8. Existing behaviour | Every existing test case passes with no change to its assertions; the shipped example configuration starts with stacks off; an unstacked pull request makes today's calls; `pull_view.json` and `references.json` unchanged | Every stage; S2 `main_test.go`, `catalog_test.go` |
-| 9. Measure | `pull_view` and `question` log lines carry `stack`, `layer` and the login hash, with stacks on and off | S2 `log_test.go`, S5 `assistant_test.go` |
+| 7. 50 layers within limits | 52 calls for an up-to-date 50-layer stack; at most three archives and two indexes; at most eight calls in flight | S2 `calls_test.go`; S3 Goal 7 hand check |
+| 8. Existing behaviour | Every existing test case passes with no change to its assertions; the example configuration has stacks off; an unstacked pull request makes today's calls; `pull_view.json` and `references.json` unchanged; existing routes keep today's rate-limit errors | Every stage; S1 `config_test.go`; S2 `catalog_test.go`, `api/stacks_test.go` |
+| 9. Measure | The request lines of `pull_view` and `question` carry `stack` and `layer`, with stacks on and off | S2 `api/stacks_test.go`; S5 `api/assistant_test.go` |
 
 *   **Build**: `make web build` (the web assets first, because the binary embeds them).
 *   **Gate for every stage**: `make check web-test`.

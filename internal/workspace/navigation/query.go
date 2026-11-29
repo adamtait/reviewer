@@ -227,6 +227,74 @@ func FindReferences(ix *Index, commit *source.Commit, path string, line, charact
 	return out
 }
 
+// GlobalSymbolsAt returns the global symbols at a position: those of the
+// smallest occurrences there, without local ones. A local symbol is numbered
+// per document and per index run, so it names nothing in another index.
+func GlobalSymbolsAt(ix *Index, path string, line, character int) []string {
+	var out []string
+	for _, o := range ix.at(path, line, character) {
+		if !strings.HasPrefix(o.symbol, "local ") {
+			out = append(out, o.symbol)
+		}
+	}
+	return out
+}
+
+// Uses is where symbols are used in an index of another commit.
+type Uses struct {
+	Locations []Location
+	// Truncated says more uses than MaxReferences were found.
+	Truncated bool
+	// WithoutVersion says the symbols were found only with their package's
+	// version left out: the other commit changed the version.
+	WithoutVersion bool
+}
+
+// UsesOf looks up, in ix (the index of commit), the uses of symbols that were
+// found at (path, line, character) in another commit, from. A use is kept only
+// if the text there is the word at that position in from, as a definition's
+// target is checked. When no symbol is found as it is, it is looked up without
+// its package version.
+func UsesOf(from *source.Commit, path string, line, character int, ix *Index, commit *source.Commit, symbols []string) Uses {
+	asked := wordAt(from, path, line, character)
+	if ix == nil || asked == "" || len(symbols) == 0 {
+		return Uses{}
+	}
+	collect := func(names []string) Uses {
+		var out Uses
+		seen := map[Location]bool{}
+		for _, name := range names {
+			for _, use := range ix.uses[symbolKey{symbol: name}] {
+				if seen[use] {
+					continue
+				}
+				seen[use] = true
+				if text, ok := textAt(commit, use); !ok || text != asked {
+					continue
+				}
+				if len(out.Locations) == MaxReferences {
+					out.Truncated = true
+					return out
+				}
+				out.Locations = append(out.Locations, use)
+			}
+		}
+		return out
+	}
+	if out := collect(symbols); len(out.Locations) > 0 {
+		return out
+	}
+	var shared []string
+	for _, symbol := range symbols {
+		if bare, ok := scip.WithoutVersion(symbol); ok {
+			shared = append(shared, ix.unversioned[bare]...)
+		}
+	}
+	out := collect(shared)
+	out.WithoutVersion = len(out.Locations) > 0
+	return out
+}
+
 // searchFor is the fall-back: lines of the commit that contain the word.
 func searchFor(commit *source.Commit, w string) Definition {
 	if w == "" {

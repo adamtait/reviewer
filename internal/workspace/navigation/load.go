@@ -60,8 +60,12 @@ type Index struct {
 	defs map[symbolKey][]Location
 	// own holds the names of the repository's own packages, from every
 	// package.json in the commit.
-	own  map[string]bool
-	size int64
+	own map[string]bool
+	// unversioned maps each global symbol without its version to the symbols
+	// of this index that share it, for a lookup from an index of another
+	// commit made before a version change (UsesOf).
+	unversioned map[string][]string
+	size        int64
 }
 
 // Dropped counts what was removed from an index while it was checked against
@@ -100,6 +104,7 @@ func Build(decoded *scip.Index, commit *source.Commit) *Index {
 		uses:        map[symbolKey][]Location{},
 		defs:        map[symbolKey][]Location{},
 		own:         ownPackages(commit),
+		unversioned: map[string][]string{},
 	}
 	// One copy of each symbol's text, however many times it occurs.
 	interned := map[string]string{}
@@ -154,6 +159,15 @@ func Build(decoded *scip.Index, commit *source.Commit) *Index {
 			if o.definition {
 				ix.defs[key] = append(ix.defs[key], at)
 			}
+		}
+	}
+	for key := range ix.uses {
+		if key.path != "" {
+			continue // local
+		}
+		if bare, ok := scip.WithoutVersion(key.symbol); ok {
+			ix.unversioned[bare] = append(ix.unversioned[bare], key.symbol)
+			ix.size += int64(len(bare)) + 16
 		}
 	}
 	return ix

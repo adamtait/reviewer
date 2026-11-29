@@ -19,6 +19,15 @@ type Labels struct {
 	size   int64
 }
 
+// NewLabels holds labels made elsewhere: each open layer's, by number, and the
+// tip's. Compose is how the service makes them; this is for a caller that
+// already has them, such as a test.
+func NewLabels(layers map[int]LayerLabels, tip LayerLabels) *Labels {
+	l := &Labels{layers: layers, tip: tip}
+	l.size = sizeOf(l)
+	return l
+}
+
 // ForLayer returns the labels at an open layer's head, for the files its own
 // change touches. ok is false for a layer that is not open.
 func (l *Labels) ForLayer(number int) (LayerLabels, bool) {

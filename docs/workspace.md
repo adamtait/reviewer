@@ -440,6 +440,7 @@ file is scanned behind any lines quoted from it.
 | The name of the file the reader has open | Nothing is sent. The reader is told why. |
 | A file, or lines of files, a tool returned | That file is withheld. The model is told it was withheld, the answer goes on without it, and the reader is told which file. |
 | The pull request's title and description | Withheld in the same way. |
+| Lines a tool quoted from a file the question does not hold as text (over the size limit, or not text) | Withheld unscanned, because the whole file cannot be scanned. The reader is told which file. |
 | The scanner cannot run | Nothing is sent. |
 
 Content cannot switch the scan off. The scanner is run with its inline exemption comment disabled,
@@ -604,6 +605,16 @@ index yet, or the lookup finds nothing, the second group is a text search at the
 above changed, labelled as such. A result opens at the commit it is in, and the page says which: "the
 stack tip, the head of #107". The tip's archive and index are the third archive and second index the
 start-up check allows for.
+
+### Questions across the stack
+
+A question asked from an open layer's page is about that layer, and its tools can also read the
+stack's tip (ADR-0038): `read_file`, `search_text`, `find_references` and `list_changed_files` take
+`layer: "tip"`, `stack_outline` lists the layers, and `layer_of` says which layer a range of lines came
+from. Every excerpt names its commit, and the whole file behind it is scanned at that commit. A tool
+result that quotes a file the question does not hold as text, such as one over `limits.fileBytes`, is
+withheld, and the reader is told so; its log line says `withheld: no_text`. The conversation is kept
+for the stack while the reader moves between its layers in one tab.
 
 ### When the stack changes
 

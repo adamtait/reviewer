@@ -55,6 +55,17 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- Questions across a stack in the review workspace (`docs/designs/pr-stacks.md`,
+  stage S5): from a layer's page the assistant can read the stack's tip and
+  list the stack's layers and which layer a line came from; every excerpt
+  names the commit it was quoted from and is scanned for secrets there
+  (ADR-0038). The conversation is kept for the stack across its layers' pages.
+
+### Changed
+
+- The assistant withholds a tool result that quotes a file the question does
+  not hold as text (over the size limit, or not text), where before it scanned
+  and sent the quoted lines alone. The reader is told why.
 - References across a stack in the review workspace
   (`docs/designs/pr-stacks.md`, stage S4): on a layer's page, find-references
   also lists the uses that layers above add or change, found at the stack's

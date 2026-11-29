@@ -337,7 +337,7 @@ func TestCallBuildsTheQuestion(t *testing.T) {
 	if call.Selection == nil || call.Selection.Path != "src/money.ts" || call.Selection.StartLine != 13 || call.Selection.EndLine != 15 || call.Selection.Text != want {
 		t.Errorf("selection = %+v", call.Selection)
 	}
-	if text, ok := call.File("src/tax.ts"); !ok || !strings.Contains(text, "withTax") {
+	if text, ok := call.File("", "src/tax.ts"); !ok || !strings.Contains(text, "withTax") {
 		t.Error("the call cannot reach the commit's files for the scan")
 	}
 }

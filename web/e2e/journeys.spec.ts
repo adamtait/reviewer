@@ -1186,9 +1186,14 @@ test.describe('stacks: journey 4, the author pushes during the review', () => {
       layers: stackView.layers.map((l) => (l.number === 21 ? { ...l, headSha: 'f'.repeat(40) } : l)),
     };
     if (world.stack) world.stack.moved = pushed;
-    await page.clock.fastForward(61_000);
     const notice = page.getByRole('status').filter({ hasText: 'This stack changed on GitHub' });
-    await expect(notice).toContainText('#21 moved');
+    // The page starts its minute timer once its snapshot is in; under load
+    // that can be after a first jump of the clock, so keep the clock moving
+    // until the check has run.
+    await expect(async () => {
+      await page.clock.fastForward(61_000);
+      await expect(notice).toContainText('#21 moved', { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
 
     await notice.getByRole('button', { name: 'Reload stack' }).click();
     await expect(notice).toHaveCount(0);

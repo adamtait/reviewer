@@ -121,3 +121,20 @@ func (s *Service) compose(ctx context.Context, gh GitHub, repo ghclient.Repo, sn
 type labelsEntry struct{ labels *stackmap.Labels }
 
 func (e labelsEntry) Size() int64 { return 256 + e.labels.Size() }
+
+// LayerFiles returns an open layer's own change, from the snapshot's compare
+// for it: from the cache, or fetched again if the cache dropped it. A layer
+// whose compare GitHub did not answer has none.
+func (s *Service) LayerFiles(ctx context.Context, gh GitHub, repo ghclient.Repo, snap stackmap.Snapshot, number int) ([]stackmap.FilePatch, error) {
+	for _, pc := range snap.Compares {
+		if pc.Role != stackmap.RoleOwn || pc.Layer != number {
+			continue
+		}
+		r, _, err := s.compare(ctx, gh, repo, pc.Compare)
+		if err != nil {
+			return nil, err
+		}
+		return r.Files, nil
+	}
+	return nil, nil
+}

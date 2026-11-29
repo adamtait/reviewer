@@ -69,7 +69,7 @@ func run(api, repo string, number int, out string) error {
 		client: &http.Client{Timeout: time.Minute}}
 	ctx := context.Background()
 
-	raw, err := r.fetch(ctx, fmt.Sprintf("/stacks/%d", number), stacks.FixtureStack)
+	raw, err := r.fetchTrimmed(ctx, fmt.Sprintf("/stacks/%d", number), stacks.FixtureStack, trimStack)
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func run(api, repo string, number int, out string) error {
 		if sp.State != "open" {
 			continue // only an open layer's diff is checked against GitHub's
 		}
-		if _, err := r.fetch(ctx, fmt.Sprintf("/pulls/%d", sp.Number), stacks.FixturePull(sp.Number)); err != nil {
+		if _, err := r.fetchTrimmed(ctx, fmt.Sprintf("/pulls/%d", sp.Number), stacks.FixturePull(sp.Number), trimPull); err != nil {
 			return err
 		}
 		if err := r.fetchPages(ctx, fmt.Sprintf("/pulls/%d/files?per_page=100", sp.Number), stacks.FixturePullFiles(sp.Number)); err != nil {
@@ -164,11 +164,87 @@ func (r *recorder) fetch(ctx context.Context, path, rel string) ([]byte, error) 
 
 // The fields kept. A compare keeps what ghclient.CompareFiles reads, plus the
 // commit counts a person checking the fixture wants; a file keeps its name,
-// status and counts, and its patch only where asked.
+// status and counts, and its patch only where asked. A pull request and a
+// stack keep what ghclient and the stand-in GitHub read: GitHub's own objects
+// embed the whole repository twice, about 19 KB a pull request.
 var (
 	compareFields = []string{"status", "ahead_by", "behind_by", "total_commits", "merge_base_commit", "base_commit", "files"}
 	fileFields    = []string{"filename", "previous_filename", "status", "additions", "deletions", "changes"}
+	pullFields    = []string{"number", "title", "state", "draft", "merged", "merged_at", "head", "base", "stack",
+		"changed_files", "user", "body", "html_url", "created_at", "updated_at"}
+	stackFields     = []string{"number", "open", "base", "pull_requests"}
+	stackPullFields = []string{"number", "title", "state", "draft", "merged_at", "head", "base"}
+	refFields       = []string{"ref", "sha"}
 )
+
+// keep returns raw with only the named fields, and those of its refs (head,
+// base) trimmed to ref and sha.
+func keep(raw json.RawMessage, fields []string) (map[string]json.RawMessage, error) {
+	var in map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return nil, err
+	}
+	out := map[string]json.RawMessage{}
+	for _, k := range fields {
+		v, ok := in[k]
+		if !ok {
+			continue
+		}
+		if k == "head" || k == "base" {
+			ref, err := keep(v, refFields)
+			if err != nil {
+				return nil, err
+			}
+			if v, err = json.Marshal(ref); err != nil {
+				return nil, err
+			}
+		}
+		if k == "user" {
+			user, err := keep(v, []string{"login"})
+			if err != nil {
+				return nil, err
+			}
+			if v, err = json.Marshal(user); err != nil {
+				return nil, err
+			}
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
+// trimStack keeps a stack's fields and each of its pull requests'.
+func trimStack(raw []byte) ([]byte, error) {
+	stack, err := keep(raw, stackFields)
+	if err != nil {
+		return nil, err
+	}
+	var pulls []json.RawMessage
+	if err := json.Unmarshal(stack["pull_requests"], &pulls); err != nil {
+		return nil, err
+	}
+	kept := make([]map[string]json.RawMessage, 0, len(pulls))
+	for _, p := range pulls {
+		k, err := keep(p, stackPullFields)
+		if err != nil {
+			return nil, err
+		}
+		kept = append(kept, k)
+	}
+	if stack["pull_requests"], err = json.Marshal(kept); err != nil {
+		return nil, err
+	}
+	return json.Marshal(stack)
+}
+
+// trimPull keeps a pull request's fields.
+func trimPull(raw []byte) ([]byte, error) {
+	pull, err := keep(raw, pullFields)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(pull)
+}
 
 func trimCompare(raw []byte, patches bool) ([]byte, error) {
 	var in map[string]json.RawMessage
@@ -223,6 +299,20 @@ func trimFiles(raw []byte, patches bool) ([]map[string]json.RawMessage, error) {
 		out = append(out, t)
 	}
 	return out, nil
+}
+
+// fetchTrimmed GETs a path under the repository and writes the response,
+// trimmed, to rel. It returns the response as GitHub sent it.
+func (r *recorder) fetchTrimmed(ctx context.Context, path, rel string, trim func([]byte) ([]byte, error)) ([]byte, error) {
+	raw, _, err := r.get(ctx, r.api+"/repos/"+r.repo+path)
+	if err != nil {
+		return nil, err
+	}
+	trimmed, err := trim(raw)
+	if err != nil {
+		return nil, err
+	}
+	return raw, r.write(rel, trimmed)
 }
 
 // fetchPages GETs every page of a file list and writes them, trimmed, as one

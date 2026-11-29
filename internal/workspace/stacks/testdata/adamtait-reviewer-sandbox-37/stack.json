@@ -1,162 +1,53 @@
 {
-  "id": 4288601,
   "number": 37,
-  "node_id": "PRS_kwDOV94nDM4AQXBZ",
-  "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/stacks/37",
+  "open": true,
   "base": {
     "ref": "stacks/trunk"
   },
-  "open": true,
-  "created_at": "2026-11-29T06:09:18Z",
   "pull_requests": [
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/pulls/34",
-      "id": 5548153283,
       "number": 34,
-      "head": {
-        "ref": "stacks/h1-base",
-        "sha": "6ccf020aaab19afcea1de252651116a92a01d238",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
-      },
-      "base": {
-        "ref": "stacks/trunk",
-        "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
-      },
-      "node_id": "PR_kwDOV94nDM8AAAABSrIZww",
       "title": "h1-base: add its file",
       "state": "closed",
+      "draft": false,
       "merged_at": "2026-11-29T06:09:32Z",
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/34",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/pulls/35",
-      "id": 5548153475,
-      "number": 35,
       "head": {
-        "ref": "stacks/h2-middle",
-        "sha": "3194dab964d025ed25c843e4d0ee3464b14ca83d",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
-      },
-      "base": {
         "ref": "stacks/h1-base",
-        "sha": "6ccf020aaab19afcea1de252651116a92a01d238",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
-      },
-      "node_id": "PR_kwDOV94nDM8AAAABSrIagw",
-      "title": "h2-middle: add its file",
-      "state": "closed",
-      "merged_at": "2026-11-29T06:09:33Z",
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/35",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/pulls/36",
-      "id": 5548153663,
-      "number": 36,
-      "head": {
-        "ref": "stacks/h3-top",
-        "sha": "50d270d92594f1ef1bc1a31d4e383fb46a4bf41d",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
+        "sha": "6ccf020aaab19afcea1de252651116a92a01d238"
       },
       "base": {
         "ref": "stacks/trunk",
-        "sha": "e73cde894b0a5a00344270f65d39044dfbf48037",
-        "repo": {
-          "id": 1474176780,
-          "url": "https://api.github.com/repos/adamtait/reviewer-sandbox",
-          "name": "reviewer-sandbox"
-        }
+        "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+      }
+    },
+    {
+      "number": 35,
+      "title": "h2-middle: add its file",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-11-29T06:09:33Z",
+      "head": {
+        "ref": "stacks/h2-middle",
+        "sha": "3194dab964d025ed25c843e4d0ee3464b14ca83d"
       },
-      "node_id": "PR_kwDOV94nDM8AAAABSrIbPw",
+      "base": {
+        "ref": "stacks/h1-base",
+        "sha": "6ccf020aaab19afcea1de252651116a92a01d238"
+      }
+    },
+    {
+      "number": 36,
       "title": "h3-top: add its file",
       "state": "open",
-      "merged_at": null,
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/36",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/h3-top",
+        "sha": "50d270d92594f1ef1bc1a31d4e383fb46a4bf41d"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
       }
     }
   ]

@@ -1,0 +1,13 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "daa48058cdbf2375b4715191813cd7ed630c4a43"
+  },
+  "behind_by": 0,
+  "files": [],
+  "merge_base_commit": {
+    "sha": "daa48058cdbf2375b4715191813cd7ed630c4a43"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

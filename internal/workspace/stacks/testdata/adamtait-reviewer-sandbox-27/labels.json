@@ -1,0 +1,62 @@
+{
+  "states": {
+    "25": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2",
+      "changed_files": 1
+    },
+    "26": {
+      "state": "open",
+      "up_to_date": false,
+      "readable": true,
+      "layer_base": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2",
+      "changed_files": 2,
+      "moved_below": [
+        "src/e1.ts"
+      ]
+    }
+  },
+  "layers": {
+    "25": {
+      "default": "trunk",
+      "files": {
+        "src/e1.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-2 layer 25"
+          ]
+        }
+      }
+    },
+    "26": {
+      "default": "trunk",
+      "files": {
+        "src/e1.ts": {
+          "default": "unknown out_of_date 26 25"
+        },
+        "src/e2.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-2 layer 26"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "src/e1.ts": {
+        "default": "unknown out_of_date 26 25"
+      },
+      "src/e2.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-2 layer 26"
+        ]
+      }
+    }
+  }
+}

@@ -46,6 +46,11 @@ func TestTheExampleConfigurationIsValid(t *testing.T) {
 	if len(problems) != 0 {
 		t.Errorf("want no secret problems with both variables set, got %v", problems)
 	}
+	// The example ships its stacks block commented out (Goal 8 of
+	// docs/designs/pr-stacks.md): a copied example starts with stacks off.
+	if on, reason := StacksEnabled(c); on || reason != "" {
+		t.Errorf("the example turns stack support on (%v, %q); it should ship it commented out", on, reason)
+	}
 }
 
 // Nothing that costs money or bounds memory has a default. An empty file must
@@ -215,5 +220,50 @@ func TestTheTwoSettingsAreReadFromTheFile(t *testing.T) {
 	}
 	if len(c.AllowedLogins) != 2 || !c.Repositories[0].AllowPublic {
 		t.Errorf("config = %+v", c)
+	}
+}
+
+func TestTheStacksBlock(t *testing.T) {
+	parse := func(t *testing.T, yaml string) Config {
+		t.Helper()
+		c, err := Parse([]byte(yaml))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	if c := parse(t, "listen: \":8080\"\n"); c.Stacks != nil {
+		t.Error("an absent block must mean off")
+	}
+	if c := parse(t, "stacks:\n"); c.Stacks != nil {
+		t.Error("a bare stacks: key must mean off, not a block with no bound")
+	}
+	if c := parse(t, "stacks:\n  maxLayers: 50\n"); c.Stacks == nil || c.Stacks.MaxLayers != 50 {
+		t.Errorf("stacks = %+v", c.Stacks)
+	}
+
+	c := valid()
+	c.Stacks = &StacksConfig{}
+	if !mentions(c.Problems(), "stacks.maxLayers must be greater than zero") {
+		t.Errorf("want a missing maxLayers reported, got %v", c.Problems())
+	}
+	c.Stacks.MaxLayers = 50
+	if problems := c.Problems(); len(problems) != 0 {
+		t.Errorf("a valid block has problems: %v", problems)
+	}
+}
+
+func TestStacksEnabled(t *testing.T) {
+	c := valid() // archiveBytes 100, indexBytes 100, cacheBytes 1000
+	if on, reason := StacksEnabled(c); on || reason != "" {
+		t.Errorf("absent block: %v, %q; want off with no reason", on, reason)
+	}
+	c.Stacks = &StacksConfig{MaxLayers: 50}
+	if on, reason := StacksEnabled(c); !on || reason != "" {
+		t.Errorf("a cache of 1000 holds 3 x 100 + 2 x 100: got %v, %q", on, reason)
+	}
+	c.Limits.CacheBytes = 499
+	if on, reason := StacksEnabled(c); on || !strings.Contains(reason, "cacheBytes") {
+		t.Errorf("a cache of 499 cannot hold a stack view: got %v, %q", on, reason)
 	}
 }

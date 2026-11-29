@@ -1,0 +1,38 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "3194dab964d025ed25c843e4d0ee3464b14ca83d"
+  },
+  "behind_by": 2,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h1-base.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"h1-base\";",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h2-middle.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"h2-middle\";",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h3-top.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"conflicts with h3-top\";",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+  },
+  "status": "diverged",
+  "total_commits": 3
+}

@@ -55,6 +55,15 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- The groundwork for reviewing GitHub stacks of pull requests in the workspace
+  (`docs/designs/pr-stacks.md`, stage S1). Nothing a user sees changes yet, and
+  stack support stays off unless the configuration has a `stacks` block. The
+  GitHub client reads a stack, a branch's tip and a compare with its patches,
+  and reports how long a rate limit asks it to wait; `stackmap` plans a stack's
+  compares and labels each changed line with the layer that changed it, or
+  "unknown" with a reason (ADR-0035, ADR-0036); `tools/recordstack` records a
+  live stack as a test fixture, and ten recorded stacks check the labels
+  against GitHub's own diffs.
 - `deploy/gcp`: Terraform and a script that deploy the review workspace to
   Cloud Run in any Google Cloud project, with its image repository, a runtime
   service account and its secrets in Secret Manager. No key passes through

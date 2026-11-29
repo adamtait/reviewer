@@ -1,0 +1,70 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 200,
+      "changes": 200,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/comprehension_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 242,
+      "changes": 242,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/consolidated_review_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 477,
+      "changes": 477,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/critic_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 423,
+      "changes": 423,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/goldfish_review_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 482,
+      "changes": 482,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/implementation_readiness_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 257,
+      "changes": 257,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/intermediate_zoom_out_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 351,
+      "changes": 351,
+      "deletions": 0,
+      "filename": "docs/designs/reviews/risk-gated-merge/zoom_out_report.md",
+      "status": "added"
+    },
+    {
+      "additions": 1312,
+      "changes": 1312,
+      "deletions": 0,
+      "filename": "docs/designs/risk-gated-merge.md",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+  },
+  "status": "ahead",
+  "total_commits": 3
+}

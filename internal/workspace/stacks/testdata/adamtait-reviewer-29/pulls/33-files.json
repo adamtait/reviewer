@@ -1,0 +1,104 @@
+[
+  {
+    "additions": 1,
+    "changes": 2,
+    "deletions": 1,
+    "filename": "docs/architecture.md",
+    "status": "modified"
+  },
+  {
+    "additions": 0,
+    "changes": 0,
+    "deletions": 0,
+    "filename": "internal/scip/decode.go",
+    "previous_filename": "internal/workspace/navigation/scip/decode.go",
+    "status": "renamed"
+  },
+  {
+    "additions": 0,
+    "changes": 0,
+    "deletions": 0,
+    "filename": "internal/scip/decode_test.go",
+    "previous_filename": "internal/workspace/navigation/scip/decode_test.go",
+    "status": "renamed"
+  },
+  {
+    "additions": 0,
+    "changes": 0,
+    "deletions": 0,
+    "filename": "internal/scip/symbol.go",
+    "previous_filename": "internal/workspace/navigation/scip/symbol.go",
+    "status": "renamed"
+  },
+  {
+    "additions": 0,
+    "changes": 0,
+    "deletions": 0,
+    "filename": "internal/scip/symbol_test.go",
+    "previous_filename": "internal/workspace/navigation/scip/symbol_test.go",
+    "status": "renamed"
+  },
+  {
+    "additions": 118,
+    "changes": 118,
+    "deletions": 0,
+    "filename": "internal/scipfetch/scipfetch.go",
+    "status": "added"
+  },
+  {
+    "additions": 114,
+    "changes": 114,
+    "deletions": 0,
+    "filename": "internal/scipfetch/scipfetch_test.go",
+    "status": "added"
+  },
+  {
+    "additions": 1,
+    "changes": 2,
+    "deletions": 1,
+    "filename": "internal/workspace/assistant/assistant_test.go",
+    "status": "modified"
+  },
+  {
+    "additions": 12,
+    "changes": 107,
+    "deletions": 95,
+    "filename": "internal/workspace/navigation/fetch.go",
+    "status": "modified"
+  },
+  {
+    "additions": 0,
+    "changes": 38,
+    "deletions": 38,
+    "filename": "internal/workspace/navigation/fetch_test.go",
+    "status": "modified"
+  },
+  {
+    "additions": 1,
+    "changes": 2,
+    "deletions": 1,
+    "filename": "internal/workspace/navigation/load.go",
+    "status": "modified"
+  },
+  {
+    "additions": 1,
+    "changes": 2,
+    "deletions": 1,
+    "filename": "internal/workspace/navigation/navigation_test.go",
+    "status": "modified"
+  },
+  {
+    "additions": 1,
+    "changes": 2,
+    "deletions": 1,
+    "filename": "internal/workspace/navigation/query.go",
+    "status": "modified"
+  },
+  {
+    "additions": 10,
+    "changes": 12,
+    "deletions": 2,
+    "filename": "internal/workspace/rules_test.go",
+    "status": "modified"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "f192db2b73679c421e5201f94c504b798a8aabdd"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 9,
+      "changes": 9,
+      "deletions": 0,
+      "filename": "src/feature.ts",
+      "patch": "@@ -0,0 +1,9 @@\n+import { taxRate } from \"./config\";\n+\n+export function gross(net: number): number {\n+  return net * (1 + taxRate);\n+}\n+\n+export function net(gross: number): number {\n+  return gross / 1.2;\n+}",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "f192db2b73679c421e5201f94c504b798a8aabdd"
+  },
+  "status": "ahead",
+  "total_commits": 2
+}

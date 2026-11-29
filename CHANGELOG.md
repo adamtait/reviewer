@@ -55,6 +55,12 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- References across a stack in the review workspace
+  (`docs/designs/pr-stacks.md`, stage S4): on a layer's page, find-references
+  also lists the uses that layers above add or change, found at the stack's
+  tip and grouped by layer, each opening at the tip (ADR-0037). New route:
+  `GET .../stacks/{n}/references`. A layer that changes the package version no
+  longer hides uses: the lookup falls back to symbols without the version.
 - Layer labels in the review workspace (`docs/designs/pr-stacks.md`, stage
   S3): on a layer's page, every line of every changed file says which layer of
   the stack it came from, or "?" with the reason when that cannot be known.

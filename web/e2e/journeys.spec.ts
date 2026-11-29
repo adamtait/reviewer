@@ -1266,3 +1266,61 @@ test.describe('stacks: layer labels', () => {
     for (const text of await gutter.allTextContents()) expect(text.trim()).not.toBe('');
   });
 });
+
+test.describe('stacks: journey 2, follow a type into the layers that use it', () => {
+  test('find-references on a lower layer lists the uses above it by layer, and opens one at the tip', async ({ page }) => {
+    test.skip(narrow(page), 'a keyboard');
+    const [bottom, top] = stackView.layers;
+    if (!bottom || !top) throw new Error('the recorded stack has two layers');
+    const order = 'export type Order = {};\n';
+    const pricingText = 'import type { Order } from "./order";\n\nexport const tax = (o: Order) => 0.2;\n';
+    const world = stackWorld();
+    const lower = world.pulls[21];
+    if (lower) world.pulls[21] = { ...lower, files: [{ path: 'src/order.ts', previousPath: '', status: 'added' }] };
+    const fake = await fakeApi(page, {
+      stack: {
+        ...world,
+        files: {
+          [bottom.headSha]: { 'src/order.ts': { path: 'src/order.ts', kind: 'text', text: order } },
+          [top.headSha]: {
+            'src/order.ts': { path: 'src/order.ts', kind: 'text', text: order },
+            'src/pricing.ts': { path: 'src/pricing.ts', kind: 'text', text: pricingText },
+          },
+        },
+        labels: { 21: { default: { kind: 'trunk' }, files: [{ path: 'src/order.ts', default: { kind: 'trunk' }, runs: [{ startLine: 0, endLine: 1, label: { kind: 'layer', number: 21 } }] }] } },
+        references: {
+          21: {
+            atLayer: { label: 'index', references: [{ path: 'src/order.ts', line: 0, character: 12, endLine: 0, endCharacter: 17 }], truncated: false, matches: [], matchesTruncated: false },
+            above: [
+              {
+                number: 22,
+                references: [
+                  { path: 'src/pricing.ts', line: 0, character: 14, endLine: 0, endCharacter: 19, sha: top.headSha, layer: { kind: 'layer', number: 22 } },
+                  { path: 'src/pricing.ts', line: 2, character: 23, endLine: 2, endCharacter: 28, sha: top.headSha, layer: { kind: 'layer', number: 22 } },
+                ],
+              },
+            ],
+            aboveFrom: 'index',
+          },
+        },
+      },
+    });
+    await page.goto('/example/alpha/pull/21');
+    const editor = '[data-path="src/order.ts"]';
+    await page.locator(`${editor} .cm-layer-labels`).waitFor();
+    await pressWord(page, editor, 1, 'Order');
+    await page.keyboard.press('g');
+    await page.keyboard.press('r');
+
+    const panel = page.getByRole('region', { name: 'References' });
+    await expect(panel.getByRole('region', { name: 'At #21' })).toBeVisible();
+    const above = panel.getByRole('region', { name: 'Above this layer' });
+    await expect(above).toContainText('2 places in 1 layer.');
+    expect(fake.lookups).toEqual([expect.objectContaining({ kind: 'stack_references', path: 'src/order.ts', line: 0 })]);
+
+    await above.getByRole('region', { name: '#22' }).getByRole('link', { name: /src\/pricing\.ts:3/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/blob/${top.headSha}/src/pricing\\.ts\\?pull=21#L3$`));
+    await expect(page.getByText(/At the stack tip, the head of #22, commit/)).toBeVisible();
+    await expect(page.getByTestId('arrival-layer')).toContainText('This line: #22');
+  });
+});

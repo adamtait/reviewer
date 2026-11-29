@@ -524,7 +524,7 @@ func TestTheRouteTableMarksWhatNeedsASession(t *testing.T) {
 		"health": false, "sign_in": false, "sign_out": false, "me": true,
 		"pull_list": true, "pull_view": true, "tree": true, "file": true, "search": true,
 		"index_state": true, "definition": true, "references": true, "navigation_report": true,
-		"question": true, "stack_view": true, "stack_check": true, "stack_labels": true,
+		"question": true, "stack_view": true, "stack_check": true, "stack_labels": true, "stack_references": true,
 	}
 	for _, route := range w.server.Routes() {
 		needs, known := want[route.Name]

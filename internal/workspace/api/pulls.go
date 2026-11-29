@@ -99,11 +99,17 @@ func (s *Server) viewPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	obs.From(r.Context()).SetPull(number)
-	view, _, err := catalog.View(r.Context(), client, repo, number, s.WebBaseURL, s.Stacks != nil)
+	view, stack, err := catalog.View(r.Context(), client, repo, number, s.WebBaseURL, s.Stacks != nil)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	obs.From(r.Context()).SetSHA(view.HeadSHA)
+	if stack != nil {
+		// Logged whether or not stack support is on, so the log shows how much
+		// review happens in stacks before anyone turns it on.
+		obs.From(r.Context()).SetStack(stack.Number, number)
+	}
+	view.Stack, view.StackUnavailable = s.stackRef(stack)
 	WriteJSON(w, http.StatusOK, view)
 }

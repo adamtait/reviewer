@@ -78,6 +78,9 @@ func (s *Server) question(w http.ResponseWriter, r *http.Request) {
 	// it: the lookup tools fall back to text search and say so.
 	if index, _, err := s.Navigation.Lookup(r.Context(), client, repo.Owner, repo.Name, sha); err == nil {
 		subject.Index = index
+		if index != nil {
+			fields.AddLoads(0, 1)
+		}
 	}
 	if body.PullNumber > 0 {
 		fields.SetPull(body.PullNumber)

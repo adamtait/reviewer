@@ -115,3 +115,27 @@ func TestEveryStringTheLoggerWritesIsRedacted(t *testing.T) {
 func TestFromWithoutARequest(t *testing.T) {
 	From(context.Background()).SetUser("nobody")
 }
+
+// The stack, the layer, and the archives and indexes read are on the request
+// line when set, and absent when not (docs/designs/pr-stacks.md, Goal 9).
+func TestTheRequestLineCarriesTheStackAndWhatWasLoaded(t *testing.T) {
+	var buf bytes.Buffer
+	log := New(&buf, NewRedactor())
+	ctx, fields := WithFields(context.Background())
+	fields.SetStack(5, 22)
+	fields.AddLoads(1, 0)
+	fields.AddLoads(1, 1)
+	log.Request(ctx, "r1", "pull_view", "GET", 200, time.Millisecond)
+	line := decode(t, strings.TrimSpace(buf.String()))
+	if line["stack"] != float64(5) || line["layer"] != float64(22) || line["archives"] != float64(2) || line["indexes"] != float64(1) {
+		t.Errorf("line = %v", line)
+	}
+	buf.Reset()
+	ctx, _ = WithFields(context.Background())
+	log.Request(ctx, "r2", "health", "GET", 200, time.Millisecond)
+	for _, key := range []string{"stack", "layer", "archives", "indexes"} {
+		if strings.Contains(buf.String(), `"`+key+`"`) {
+			t.Errorf("%s written when not set: %s", key, buf.String())
+		}
+	}
+}

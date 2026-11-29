@@ -38,6 +38,13 @@ const (
 	CodeNoRepository   = "no_repository"
 	// CodeNotListed: the workspace admits listed accounts only.
 	CodeNotListed = "not_listed"
+
+	// The stack routes' own refusals (docs/designs/pr-stacks.md, S2).
+	// CodeStackChanged comes with a StackChangedError body, and
+	// CodeGitHubRateLimited with a RateLimitedError body.
+	CodeStackChanged      = "stack_changed"
+	CodeStackTooLong      = "stack_too_long"
+	CodeGitHubRateLimited = "github_rate_limited"
 )
 
 // TokenRequest is the body of a sign-in.
@@ -124,6 +131,95 @@ type PullView struct {
 	FilesTruncated bool `json:"filesTruncated"`
 	// WebURL is the pull request on GitHub.
 	WebURL string `json:"webUrl"`
+	// Stack is the pull request's place in a GitHub stack, when it is in one
+	// and stack support is on.
+	Stack *StackRef `json:"stack,omitempty"`
+	// StackUnavailable says why a pull request in a stack gets no stack view,
+	// when that is something the reader should see.
+	StackUnavailable *StackUnavailable `json:"stackUnavailable,omitempty"`
+}
+
+// StackRef is a pull request's place in a stack: the stack's number, this pull
+// request's position counted from 1 at the bottom, how many it holds, and the
+// trunk the stack merges into.
+type StackRef struct {
+	Number   int    `json:"number"`
+	Position int    `json:"position"`
+	Size     int    `json:"size"`
+	Trunk    string `json:"trunk"`
+}
+
+// StackUnavailable is why there is no stack view, in words for the reader.
+type StackUnavailable struct {
+	Reason string `json:"reason"`
+}
+
+// StackView is a stack's snapshot: every layer bottom to top, and the
+// identity the stack-wide routes are asked with. The trunk's tip is not in
+// it: it can move without the identity changing.
+type StackView struct {
+	Number int    `json:"number"`
+	Trunk  string `json:"trunk"`
+	// TrunkMergeBase is the bottom open layer's base commit, and Tip the top
+	// open layer's head. Both are absent when no layer is open.
+	TrunkMergeBase string       `json:"trunkMergeBase,omitempty"`
+	Tip            string       `json:"tip,omitempty"`
+	Identity       string       `json:"identity"`
+	Layers         []StackLayer `json:"layers"`
+}
+
+// StackLayer is one layer of a snapshot.
+type StackLayer struct {
+	Number int    `json:"number"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
+	Draft  bool   `json:"draft"`
+	Merged bool   `json:"merged"`
+	// LeftBehind marks a merged layer whose changes did not reach the trunk;
+	// the open layer above it has NeedsRebase.
+	LeftBehind  bool `json:"leftBehind"`
+	NeedsRebase bool `json:"needsRebase"`
+	// UpToDate: the layer contains the head of the layer below, or the trunk.
+	UpToDate bool `json:"upToDate"`
+	// Readable: GitHub answered for this layer and every layer below it.
+	Readable bool   `json:"readable"`
+	HeadSHA  string `json:"headSha"`
+	// LayerBaseSHA is where the layer's own diff starts; absent for a merged,
+	// closed or unreadable layer.
+	LayerBaseSHA string `json:"layerBaseSha,omitempty"`
+	ChangedFiles int    `json:"changedFiles"`
+}
+
+// StackLayerState is a layer as GitHub has it now, in a StackChanged.
+type StackLayerState struct {
+	Number  int    `json:"number"`
+	State   string `json:"state"`
+	BaseRef string `json:"baseRef"`
+	HeadSHA string `json:"headSha"`
+}
+
+// StackChanged is GitHub's current stack, for the browser to compare with its
+// snapshot and name the layers that moved.
+type StackChanged struct {
+	Number int               `json:"number"`
+	Layers []StackLayerState `json:"layers"`
+}
+
+// StackChangedError is the body of a 409 stack_changed.
+type StackChangedError struct {
+	Error ErrorBody    `json:"error"`
+	Stack StackChanged `json:"stack"`
+}
+
+// RateLimitedError is the body of a 503 github_rate_limited.
+type RateLimitedError struct {
+	Error             ErrorBody `json:"error"`
+	RetryAfterSeconds int       `json:"retryAfterSeconds"`
+}
+
+// StackCheck is the guard's answer when the reader's snapshot is current.
+type StackCheck struct {
+	Current bool `json:"current"`
 }
 
 // The kinds of entry in a commit.

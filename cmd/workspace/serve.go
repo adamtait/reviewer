@@ -24,6 +24,7 @@ import (
 	"github.com/adamtait/reviewer/internal/workspace/obs"
 	"github.com/adamtait/reviewer/internal/workspace/scan"
 	"github.com/adamtait/reviewer/internal/workspace/source"
+	"github.com/adamtait/reviewer/internal/workspace/stacks"
 	"github.com/adamtait/reviewer/internal/workspace/web"
 	"github.com/adamtait/reviewer/internal/workspace/wsconfig"
 )
@@ -163,6 +164,18 @@ func newHandler(ctx context.Context, cfg wsconfig.Config, keys wsconfig.Keys, lo
 		return nil, err
 	}
 
+	// Stack support, off unless the configuration has a stacks block, and off
+	// with a reason readers are shown when the cache is too small for it.
+	var stackService *stacks.Service
+	stacksOn, stacksOff := wsconfig.StacksEnabled(cfg)
+	switch {
+	case stacksOn:
+		stackService = stacks.NewService(cache, stacks.NewCalls(), cfg.Stacks.MaxLayers, limits.ArchiveBytes/8, log)
+		log.Event(ctx, slog.LevelInfo, "stacks_enabled", slog.Int("max_layers", cfg.Stacks.MaxLayers))
+	case stacksOff != "":
+		log.Event(ctx, slog.LevelWarn, "stacks_disabled", slog.String("reason", stacksOff))
+	}
+
 	return api.New(api.Deps{
 		Log:     log,
 		Version: version,
@@ -182,6 +195,8 @@ func newHandler(ctx context.Context, cfg wsconfig.Config, keys wsconfig.Keys, lo
 			ArtifactName: cfg.IndexArtifactName,
 			IndexBytes:   limits.IndexBytes,
 		}, cache, store),
+		Stacks:     stackService,
+		StacksOff:  stacksOff,
 		WebBaseURL: cfg.GitHub.WebBaseURL,
 		Web:        web.Handler(),
 	}).Handler(), nil

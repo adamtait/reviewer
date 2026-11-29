@@ -95,6 +95,10 @@ func New(deps Deps) *Server {
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/commits/{sha}/references", Name: "references", Repo: true, Handler: s.references})
 	s.Add(Route{Method: http.MethodPost, Pattern: repo + "/navigation/reports", Name: "navigation_report", Repo: true, Handler: s.report})
 	s.Add(Route{Method: http.MethodPost, Pattern: repo + "/commits/{sha}/questions", Name: "question", Repo: true, Handler: s.question})
+	// Stack routes. Always registered, so the access walk covers them; with
+	// stack support off they answer "not found".
+	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}", Name: "stack_view", Repo: true, Handler: s.viewStack})
+	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/check", Name: "stack_check", Repo: true, Handler: s.guarded(s.checkStack)})
 	return s
 }
 

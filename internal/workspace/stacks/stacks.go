@@ -40,6 +40,7 @@ type Service struct {
 	mu      sync.Mutex
 	flights map[source.Key]*compareFlight
 	copies  map[copyKey]stackCopy
+	labels  labelsFlights
 }
 
 // NewService returns a Service. compareBytes bounds one compare's response;

@@ -217,6 +217,38 @@ type RateLimitedError struct {
 	RetryAfterSeconds int       `json:"retryAfterSeconds"`
 }
 
+// LayerLabels is, for one open layer's head, which layer each changed line
+// came from. A line takes its run's label, else its file's default, else the
+// layer's default.
+type LayerLabels struct {
+	Default LabelValue   `json:"default"`
+	Files   []FileLabels `json:"files"`
+}
+
+// FileLabels is one file's labels: a default and runs, in order.
+type FileLabels struct {
+	Path    string     `json:"path"`
+	Default LabelValue `json:"default"`
+	Runs    []LabelRun `json:"runs"`
+}
+
+// LabelRun is lines StartLine to EndLine, counted from 0, EndLine excluded.
+type LabelRun struct {
+	StartLine int        `json:"startLine"`
+	EndLine   int        `json:"endLine"`
+	Label     LabelValue `json:"label"`
+}
+
+// LabelValue is one label: "layer" or "already_merged" with the layer's
+// Number, "trunk", or "unknown" with a Reason (a stackmap.Reason) and the
+// Layers it concerns.
+type LabelValue struct {
+	Kind   string `json:"kind"`
+	Number int    `json:"number,omitempty"`
+	Reason string `json:"reason,omitempty"`
+	Layers []int  `json:"layers,omitempty"`
+}
+
 // StackCheck is the guard's answer when the reader's snapshot is current.
 type StackCheck struct {
 	Current bool `json:"current"`

@@ -99,6 +99,7 @@ func New(deps Deps) *Server {
 	// stack support off they answer "not found".
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}", Name: "stack_view", Repo: true, Handler: s.viewStack})
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/check", Name: "stack_check", Repo: true, Handler: s.guarded(s.checkStack)})
+	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/labels", Name: "stack_labels", Repo: true, Handler: s.guarded(s.stackLabels)})
 	return s
 }
 

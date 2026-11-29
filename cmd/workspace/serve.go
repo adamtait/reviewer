@@ -141,6 +141,11 @@ func newHandler(ctx context.Context, cfg wsconfig.Config, keys wsconfig.Keys, lo
 	// The navigation index will share it.
 	limits := cfg.Limits
 	cache := source.NewCache(limits.CacheBytes, time.Duration(limits.FetchSeconds)*time.Second)
+	cache.OnEvict = func(key source.Key, size int64) {
+		// What the cache gives up to make room, by kind (files, index, compare,
+		// snapshot, labels): the measure for sizing it. It names no user.
+		log.Event(ctx, slog.LevelInfo, "cache_evicted", slog.String("kind", key.What), slog.Int64("bytes", size))
+	}
 	store := source.NewStore(cache, source.Limits{ArchiveBytes: limits.ArchiveBytes, FileBytes: limits.FileBytes})
 	store.Observe = func(f source.Fetch) {
 		// The only record of what a first open costs. It runs outside any

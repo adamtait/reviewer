@@ -62,6 +62,47 @@ func (s *Server) checkStack(w http.ResponseWriter, _ *http.Request, _ guardedReq
 	WriteJSON(w, http.StatusOK, apitypes.StackCheck{Current: true})
 }
 
+// stackLabels returns the labels of one open layer of the reader's snapshot.
+func (s *Server) stackLabels(w http.ResponseWriter, r *http.Request, g guardedRequest) {
+	raw := r.URL.Query().Get("layer")
+	layer, err := strconv.Atoi(raw)
+	if err != nil || strconv.Itoa(layer) != raw {
+		WriteError(w, http.StatusBadRequest, apitypes.CodeBadRequest, "name the layer: ?layer=<pull request number>")
+		return
+	}
+	obs.From(r.Context()).SetStack(g.snapshot.Number, layer)
+	labels, err := s.Stacks.Labels(r.Context(), g.client, g.repo, g.snapshot)
+	if err != nil {
+		s.failStack(w, r, err)
+		return
+	}
+	ll, ok := labels.ForLayer(layer)
+	if !ok {
+		WriteError(w, http.StatusBadRequest, apitypes.CodeBadRequest, "that is not an open layer of this stack")
+		return
+	}
+	WriteJSON(w, http.StatusOK, layerLabels(ll))
+}
+
+// layerLabels is a layer's labels as the API sends them: lines from 0, the
+// end excluded, files in path order.
+func layerLabels(ll stackmap.LayerLabels) apitypes.LayerLabels {
+	out := apitypes.LayerLabels{Default: labelValue(ll.Default), Files: make([]apitypes.FileLabels, 0, len(ll.Files))}
+	for _, path := range ll.Paths() {
+		fl := ll.Files[path]
+		f := apitypes.FileLabels{Path: path, Default: labelValue(fl.Default), Runs: make([]apitypes.LabelRun, 0, len(fl.Runs))}
+		for _, run := range fl.Runs {
+			f.Runs = append(f.Runs, apitypes.LabelRun{StartLine: run.Start - 1, EndLine: run.End, Label: labelValue(run.Label)})
+		}
+		out.Files = append(out.Files, f)
+	}
+	return out
+}
+
+func labelValue(l stackmap.Label) apitypes.LabelValue {
+	return apitypes.LabelValue{Kind: stacks.KindName(l.Kind), Number: l.Number, Reason: string(l.Reason), Layers: l.Layers}
+}
+
 // guardedRequest is what a guarded handler is given: the repository, a client
 // acting as the user, and the reader's snapshot, checked against GitHub.
 type guardedRequest struct {

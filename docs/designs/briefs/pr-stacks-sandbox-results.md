@@ -49,6 +49,7 @@ out of test 3's probe logs.
 | 6 | CLI after a squash merge | **Answered.** A successful cascade is reviewed correctly. A failed cascade leaves the PR retargeted, unrebased and conflicted, and GitHub runs no `pull_request` workflow until the conflict is resolved. |
 | 7 | `github.base_ref` on stacked PRs | **New, and a defect in reviewer today.** For a PR in a stack, the event's `base_ref` is the stack's trunk, not the parent branch. reviewer's Action passes it as `--base`, so every upper layer is reviewed together with every layer below it. Of three candidate fixes, only diffing against the test merge commit's first parent (`HEAD^1`) was correct (7a). |
 | 8 | A lower layer amended, the layer above not restacked | **Answered.** GitHub's diff for the layer above starts at merge-base(current lower head, head) and then includes the lower layer's earlier version. `Compare(current lower head...head)` returns exactly GitHub's diff. |
+| 10 | E8: how compare returns files | **Answered.** Files do not page; one call returns up to 300 files whatever `per_page` says, and 300 is the only sign of truncation. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
@@ -336,6 +337,27 @@ the layer above **and** of the trunk, even though GitHub rebased the layer above
 neighbour's head is an ancestor of this layer" therefore does not mean "left behind". It means left
 behind only when that head is not also an ancestor of the trunk merge base. Here it is, so #28's
 lines are part of the trunk.
+
+## 10. Experiment E8: how compare returns files (2026-11-29)
+
+Two plain branches off `stacks/trunk`, each adding small files in one commit: `stacks/e8-350` (350
+files) and `stacks/e8-150` (150 files). `GET /compare/<trunk>...<branch>` with different query strings:
+
+| Query | 350-file branch | 150-file branch |
+| --- | --- | --- |
+| none | 300 files, no `Link` header | 150 files, no `Link` header |
+| `per_page=100` | 300 files, `Link: rel="first"` | 150 files |
+| `per_page=100&page=2` | 0 files, 0 commits | 0 files, 0 commits |
+| `per_page=300` | 300 files | 150 files |
+| `per_page=1` | 300 files | 150 files |
+
+**What this settles.** Compare does not page its files. `per_page` and `page` page the commit list
+only; every request's first page carries all the files GitHub will send, up to 300, and later pages
+carry none. Nothing in the response says the list was cut: 300 files is the only sign. So
+`CompareFiles` makes one call, with `per_page=1` to keep the commit list short, and treats exactly 300
+files as truncated. The existing comment on `ghclient.Compare` ("per_page=1: only the merge base is
+wanted, and without it GitHub sends up to 300 files") is wrong: `per_page=1` still sends every file
+and its patch.
 
 ## Still open
 

@@ -18,7 +18,10 @@
 //     (given with -inherited), which must read "unknown".
 //
 // A label is right if it is that, wrong if it names something else, and
-// "unknown" is counted apart. It prints right, wrong and unknown per view and
+// "unknown" is counted apart. A line that disagrees and whose text appears
+// more than once in its file is counted as "repeated", not wrong: which copy
+// of a repeated line is "the same" line is a diff's matching, and the labels
+// follow the layer's whole diff, as Goal 3 says (decision D7). It prints right, wrong and unknown per view and
 // per stack, lists the first wrong lines, and exits 1 if any line is wrong.
 //
 // With -oracle layers, for a stack whose layers are all open and up to date,
@@ -188,6 +191,12 @@ func (g gitRepo) mergeBase(a, b string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// show is a file's text at a commit.
+func (g gitRepo) show(head, path string) (string, error) {
+	out, err := g.run("show", head+":"+path)
+	return string(out), err
+}
+
 // commitTree makes a commit of head's tree on parent, unreferenced.
 func (g gitRepo) commitTree(head, parent, message string) (string, error) {
 	out, err := g.run("commit-tree", head+"^{tree}", "-p", parent, "-m", message)
@@ -200,6 +209,7 @@ type repo interface {
 	blame(base, head, path string) ([]blamed, error)
 	mergeBase(a, b string) (string, error)
 	commitTree(head, parent, message string) (string, error)
+	show(head, path string) (string, error)
 }
 
 // expect is what a commit's lines should read.
@@ -209,16 +219,17 @@ type expect struct {
 	closed    bool // any unknown is right
 }
 
-type counts struct{ right, wrong, unknown, unmapped int }
+type counts struct{ right, wrong, repeated, unknown, unmapped int }
 
 func (c *counts) add(o counts) {
 	c.right += o.right
 	c.wrong += o.wrong
+	c.repeated += o.repeated
 	c.unknown += o.unknown
 	c.unmapped += o.unmapped
 }
 
-func (c counts) lines() int { return c.right + c.wrong + c.unknown + c.unmapped }
+func (c counts) lines() int { return c.right + c.wrong + c.repeated + c.unknown + c.unmapped }
 
 type viewReport struct {
 	name   string
@@ -247,8 +258,8 @@ func (c counts) String() string {
 	if n := c.lines(); n > 0 {
 		pct = 100 * float64(c.unknown) / float64(n)
 	}
-	return fmt.Sprintf("lines %6d  right %6d  wrong %4d  unknown %5d (%.2f%%)  unmapped %d",
-		c.lines(), c.right, c.wrong, c.unknown, pct, c.unmapped)
+	return fmt.Sprintf("lines %6d  right %6d  wrong %4d  repeated %4d  unknown %5d (%.2f%%)  unmapped %d",
+		c.lines(), c.right, c.wrong, c.repeated, c.unknown, pct, c.unmapped)
 }
 
 // maxWrongShown bounds the wrong lines listed.
@@ -316,6 +327,26 @@ func compare(g repo, snap stackmap.Snapshot, results map[stackmap.Compare]stackm
 				return fmt.Errorf("%s %s: %w", name, path, err)
 			}
 			fl := ll.Files[path]
+			var text []string // the file at the view's head, read only if a line disagrees
+			repeats := func(n int) bool {
+				if text == nil {
+					raw, err := g.show(heads[head], path)
+					if err != nil {
+						return false
+					}
+					text = strings.Split(raw, "\n")
+				}
+				if n >= len(text) {
+					return false
+				}
+				seen := 0
+				for _, t := range text {
+					if t == text[n] {
+						seen++
+					}
+				}
+				return seen > 1
+			}
 			for i, b := range lines {
 				got := fl.At(i + 1)
 				var want expect
@@ -335,6 +366,8 @@ func compare(g repo, snap stackmap.Snapshot, results map[stackmap.Compare]stackm
 					} else {
 						c.unknown++
 					}
+				case !want.inherited && !want.closed && !got.Equal(want.label) && repeats(i):
+					c.repeated++
 				case want.inherited || want.closed || !got.Equal(want.label):
 					c.wrong++
 					if len(out.wrong) < maxWrongShown {

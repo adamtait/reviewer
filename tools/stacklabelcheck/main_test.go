@@ -177,3 +177,49 @@ func TestParseInherited(t *testing.T) {
 		}
 	}
 }
+
+// otherBlame is the test repository with blame crediting one layer's commits
+// to another's, as blame over several commits can for a line that repeats.
+type otherBlame struct {
+	gitRepo
+	from map[string]bool
+	to   string
+}
+
+func (o otherBlame) blame(base, head, path string) ([]blamed, error) {
+	lines, err := o.gitRepo.blame(base, head, path)
+	for i := range lines {
+		if o.from[lines[i].commit] {
+			lines[i].commit = o.to
+		}
+	}
+	return lines, err
+}
+
+// A disagreement on a line whose text repeats in the file is reported as
+// repeated, not wrong (decision D7); one on a unique line is wrong.
+func TestARepeatedLineIsNotCountedWrong(t *testing.T) {
+	r, stack := threeLayers(t)
+	snap, results := r.plan(stack)
+	three, err := r.g.revList(stack.Layers[1].Head, stack.Layers[2].Head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := map[string]bool{}
+	for _, c := range three {
+		from[c] = true
+	}
+	got, err := check(otherBlame{r.g, from, stack.Layers[1].Head}, snap, results, nil, stack.TrunkTip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// #3 adds "X3", "Y3" (unique) and a "}" (repeated) to shared.ts.
+	if got.total.repeated == 0 || got.total.wrong == 0 {
+		t.Errorf("want both repeated and wrong lines: %s %v", got.total, got.wrong)
+	}
+	for _, w := range got.wrong {
+		if !strings.Contains(w, "shared.ts") {
+			t.Errorf("unexpected wrong line: %s", w)
+		}
+	}
+}

@@ -449,7 +449,8 @@ walks them one by one; GitHub's patch for the layer, which the composer replays,
 whole layer, and git's own diff of the whole layer adds exactly the same 685 lines as GitHub's. Both
 are valid ways to match identical lines; they disagree about which `}` is "the same" `}`. No line of
 another layer's text, and no trunk line, is involved; the layers oracle, which blames each layer as
-one change, finds no wrong line in 85,289.
+one change, finds no wrong line in 85,289. Re-run with the checker counting a disagreement on a
+repeated line apart (D7), stack 29 reads 0 wrong and 228 repeated.
 
 **What this changes.** Under Goal 3 as first written ("compared line by line with `git blame`;
 pass: no wrong labels"), E4 did not pass on stack 29. On 2026-11-29 the design owner restated Goal 3

@@ -249,6 +249,44 @@ type LabelValue struct {
 	Layers []int  `json:"layers,omitempty"`
 }
 
+// Where the uses above a layer came from (StackReferences.AboveFrom).
+const (
+	// AboveLocalSymbol: the symbol is local to its file; no lookup above.
+	AboveLocalSymbol = "local_symbol"
+	// AboveNoIndexYet: the tip has no index yet; text matches at the tip.
+	AboveNoIndexYet = "no_index_yet"
+	// AboveIndex: the tip's index, by symbol.
+	AboveIndex = "index"
+	// AboveIndexWithoutVersion: the tip's index, by symbol with its
+	// package version left out, because a layer changed the version.
+	AboveIndexWithoutVersion = "index_without_version"
+	// AboveTextSearch: the tip's index found none; text matches at the tip.
+	AboveTextSearch = "text_search"
+)
+
+// StackReferences is find-references on a layer's page: the uses at the
+// layer's head, and the uses that layers above it add or change, found at the
+// stack's tip and grouped by layer.
+type StackReferences struct {
+	AtLayer References   `json:"atLayer"`
+	Above   []LayerGroup `json:"above"`
+	// AboveMatches are text matches at the tip on lines layers above changed,
+	// given when AboveFrom is "no_index_yet" or "text_search".
+	AboveMatches   []Match `json:"aboveMatches,omitempty"`
+	AboveFrom      string  `json:"aboveFrom"`
+	AboveTruncated bool    `json:"aboveTruncated,omitempty"`
+	// OutOfDateAbove lists layers above that are out of date with the layer
+	// below them: the tip may lack their newest version of the code.
+	OutOfDateAbove []int `json:"outOfDateAbove,omitempty"`
+}
+
+// LayerGroup is the uses one layer above added or changed. Number 0 groups
+// uses on lines whose layer is unknown.
+type LayerGroup struct {
+	Number     int        `json:"number"`
+	References []Location `json:"references"`
+}
+
 // StackCheck is the guard's answer when the reader's snapshot is current.
 type StackCheck struct {
 	Current bool `json:"current"`
@@ -332,6 +370,12 @@ type Location struct {
 	Character    int    `json:"character"`
 	EndLine      int    `json:"endLine"`
 	EndCharacter int    `json:"endCharacter"`
+	// SHA is the commit the location is in, when it is not the one asked
+	// about: a use found at a stack's tip. The page opens it there.
+	SHA string `json:"sha,omitempty"`
+	// Layer is the layer label of the location's line, for a use found at a
+	// stack's tip.
+	Layer *LabelValue `json:"layer,omitempty"`
 }
 
 // Where a navigation result came from. A label names the source. It does not

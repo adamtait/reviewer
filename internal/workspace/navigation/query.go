@@ -240,6 +240,23 @@ func GlobalSymbolsAt(ix *Index, path string, line, character int) []string {
 	return out
 }
 
+// OnlyLocalAt reports whether every symbol at a position is local: there is
+// something there, and none of it can be looked up in another index.
+func OnlyLocalAt(ix *Index, path string, line, character int) bool {
+	tied := ix.at(path, line, character)
+	for _, o := range tied {
+		if !strings.HasPrefix(o.symbol, "local ") {
+			return false
+		}
+	}
+	return len(tied) > 0
+}
+
+// WordAt is the identifier at a position in a commit's file, or "".
+func WordAt(commit *source.Commit, path string, line, character int) string {
+	return word(wordAt(commit, path, line, character))
+}
+
 // Uses is where symbols are used in an index of another commit.
 type Uses struct {
 	Locations []Location

@@ -100,6 +100,7 @@ func New(deps Deps) *Server {
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}", Name: "stack_view", Repo: true, Handler: s.viewStack})
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/check", Name: "stack_check", Repo: true, Handler: s.guarded(s.checkStack)})
 	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/labels", Name: "stack_labels", Repo: true, Handler: s.guarded(s.stackLabels)})
+	s.Add(Route{Method: http.MethodGet, Pattern: repo + "/stacks/{n}/references", Name: "stack_references", Repo: true, Handler: s.guarded(s.stackReferences)})
 	return s
 }
 

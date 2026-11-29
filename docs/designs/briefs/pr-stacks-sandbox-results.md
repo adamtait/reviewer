@@ -48,6 +48,8 @@ out of test 3's probe logs.
 | 5 | Compare limits | **Answered, and worse than assumed for combined ranges.** No adjacent-layer compare lost a patch. The combined compare of a 9-layer stack lost about 100 of 232. |
 | 6 | CLI after a squash merge | **Answered.** A successful cascade is reviewed correctly. A failed cascade leaves the PR retargeted, unrebased and conflicted, and GitHub runs no `pull_request` workflow until the conflict is resolved. |
 | 7 | `github.base_ref` on stacked PRs | **New, and a defect in reviewer today.** For a PR in a stack, the event's `base_ref` is the stack's trunk, not the parent branch. reviewer's Action passes it as `--base`, so every upper layer is reviewed together with every layer below it. Of three candidate fixes, only diffing against the test merge commit's first parent (`HEAD^1`) was correct (7a). |
+| 8 | A lower layer amended, the layer above not restacked | **Answered.** GitHub's diff for the layer above starts at merge-base(current lower head, head) and then includes the lower layer's earlier version. `Compare(current lower head...head)` returns exactly GitHub's diff. |
+| 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
 
@@ -290,6 +292,51 @@ behind, the review picks up trunk changes. It is also mechanically broken:
 check and `--base`. The checkout also needs the parent commits (`fetch-depth` of at least 2 for
 `HEAD^1`).
 
+## 8. A lower layer amended and force-pushed, the layer above not restacked
+
+Stack 27: #25 `stacks/e1-amend` (adds `src/e1.ts`) → #26 `stacks/e2-above` (adds `src/e2.ts`, using
+`e1`). #25's only commit was amended (a59f31a → 2c6fe9f, changing `e1.ts`) and force-pushed. #26
+was not touched (head a1e9465, still built on a59f31a).
+
+| Question | Answer |
+| --- | --- |
+| #26's `base.sha` | 2c6fe9f: it followed the branch below at once this time (compare §2, where a plain push did not move it) |
+| GitHub's own diff for #26 (`/pulls/26/files`) | `src/e1.ts` (added, #25's **old** version) and `src/e2.ts` |
+| `Compare(2c6fe9f...a1e9465)`, the current lower head | `diverged` 2/1, merge base 2ca3013 (the trunk), files `e1.ts`, `e2.ts`: the same as GitHub's diff |
+| `Compare(a59f31a...a1e9465)`, the old lower head | `ahead` 1/0, merge base a59f31a, files `e2.ts` only |
+| #26's merge state | `dirty`: GitHub cannot merge it, so it runs no `pull_request` workflow (§6) |
+
+**What this settles.** GitHub draws a layer's diff from merge-base(current head of the branch below,
+layer head). After a lower layer is rewritten, that is an older commit, and GitHub's diff for the
+layer above includes the lower layer's earlier version as if it were this layer's change.
+`Compare(current lower head...layer head)` returns exactly GitHub's diff, so the snapshot's per-layer
+Compare gives both the layer base commit and the file list, with no use of `base.sha`. Lines that
+come from the earlier version of the layer below belong to no current layer.
+
+## 9. A layer merged with a merge commit
+
+Stack 30: #28 `stacks/f1-mergecommit` → #29 `stacks/f2-above`. #28 merged with `gh stack merge 28
+--merge` (merge commit 5d2da24).
+
+| Time | Event |
+| --- | --- |
+| 03:17:28 | #28 merged with a merge commit |
+| 03:17:30 | #29 `automatic_base_change_succeeded` (retargeted to `stacks/trunk`) |
+| 03:17:32 | #29 `head_ref_force_pushed`: GitHub rebased it (61b09c5 → 44a4bc3), as after a squash |
+
+| Question | Answer |
+| --- | --- |
+| GitHub's diff for #29 | `src/f2.ts` only |
+| #28's recorded head daa4805 vs the trunk | the trunk is `ahead` of it: it is in the trunk |
+| #28's recorded head vs #29's head | #29 is `ahead` of it: it is also an ancestor of #29 |
+| `Compare(trunk...#29)` | `ahead`, merge base 5d2da24 (the trunk tip), files `f2.ts` |
+
+**What this settles.** After a merge-commit merge, the merged layer's recorded head is an ancestor of
+the layer above **and** of the trunk, even though GitHub rebased the layer above. "The merged
+neighbour's head is an ancestor of this layer" therefore does not mean "left behind". It means left
+behind only when that head is not also an ancestor of the trunk merge base. Here it is, so #28's
+lines are part of the trunk.
+
 ## Still open
 
 - Whether `reviewer watch` would review a lower layer's lines on a PR left retargeted by a failed
@@ -309,6 +356,7 @@ check and `--base`. The checkout also needs the parent commits (`fetch-depth` of
 ## Sandbox state
 
 Left in place for inspection in `adamtait/reviewer-sandbox`: stack 13 (#10 merged, #11 and #12
-open) and stack 16 (#14 merged, #15 open and conflicted), with branches `stacks/trunk`,
-`stacks/a1-order`, `stacks/a2-pricing`, `stacks/a3-api`, `stacks/b1-config`, `stacks/b2-feature`.
+open), stack 16 (#14 merged, #15 open and conflicted), stack 27 (#25 amended, #26 open and
+conflicted), stack 30 (#28 merged with a merge commit, #29 open), and unstacked control #24, with
+branches `stacks/trunk`, `stacks/control`, and `stacks/a1-order` to `stacks/f2-above`.
 The other session's `main` and `q1*`/`e2e-risk` branches were not touched.

@@ -1,0 +1,38 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "931b77c4602144c7f4777f2aac1bc1dea60f4840"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-25.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 25;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-a.ts",
+      "patch": "@@ -1,6 +1,10 @@\n export function a0(x: number): number {\n   if (x \u003e 0) {\n   }\n+  // layer 25 step 2\n+  }\n+  // layer 25 step 1\n+  }\n   // layer 18 step 1\n     return x + 0;\n     return x * 20;  // layer 20\n@@ -32,8 +36,8 @@ export function a4(x: number): number {\n     return x + 4;\n   }\n   // layer 10 step 1\n-  // layer 3 step 1\n-  }\n+    return x * 25;  // layer 25\n+    return x * 25;  // layer 25\n   return 0;\n     return x * 23;  // layer 23\n export function a5(x: number): number {\n@@ -47,9 +51,7 @@ export function a5(x: number): number {\n   // layer 15 step 1\n   }\n   // layer 15 step 2\n-    return x * 15;  // layer 15\n   if (x \u003e 0) {\n-}\n     return x * 5;  // layer 5\n   if (x \u003e 0) {\n     return x + 7;",
+      "status": "modified"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-b.ts",
+      "patch": "@@ -18,6 +18,10 @@ export function b3(x: number): number {\n   if (x \u003e 0) {\n     return x * 11;  // layer 11\n   }\n+  }\n+  // layer 25 step 2\n+  }\n+  // layer 25 step 1\n   // layer 6 step 1\n     return x * 20;  // layer 20\n   return 0;\n@@ -47,17 +51,15 @@ export function b7(x: number): number {\n   if (x \u003e 0) {\n     return x + 7;\n   }\n-  }\n-  // layer 16 step 1\n+    return x * 25;  // layer 25\n+    return x * 25;  // layer 25\n     return x * 16;  // layer 16\n   // layer 10 step 2\n   // layer 10 step 1\n     return x * 6;  // layer 6\n   return 0;\n }\n-    return x * 15;  // layer 15\n   return 0;\n-    return x * 5;  // layer 5\n export function b9(x: number): number {\n   if (x \u003e 0) {\n     return x * 15;  // layer 15",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "931b77c4602144c7f4777f2aac1bc1dea60f4840"
+  },
+  "status": "ahead",
+  "total_commits": 2
+}

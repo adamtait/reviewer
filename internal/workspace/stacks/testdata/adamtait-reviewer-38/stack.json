@@ -1,212 +1,68 @@
 {
-  "id": 4230424,
   "number": 38,
-  "node_id": "PRS_kwDOUYgp7s4AQI0Y",
-  "url": "https://api.github.com/repos/adamtait/reviewer/stacks/38",
+  "open": true,
   "base": {
     "ref": "main"
   },
-  "open": true,
-  "created_at": "2026-11-27T08:40:22Z",
   "pull_requests": [
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/31",
-      "id": 5523416945,
       "number": 31,
+      "title": "web: draw a Markdown file, with a switch to its text",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
       "head": {
         "ref": "web/markdown-preview",
-        "sha": "7fc55571803e2e1490a934f70421d147794abf52",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "sha": "7fc55571803e2e1490a934f70421d147794abf52"
       },
       "base": {
         "ref": "main",
-        "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABSTincQ",
-      "title": "web: draw a Markdown file, with a switch to its text",
-      "state": "open",
-      "merged_at": null,
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/31",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+        "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
       }
     },
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/36",
-      "id": 5523699329,
       "number": 36,
+      "title": "web: a switch on a Markdown file's bar in the diff to draw it",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
       "head": {
         "ref": "web/markdown-diff-toggle",
-        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
       },
       "base": {
         "ref": "web/markdown-preview",
-        "sha": "7fc55571803e2e1490a934f70421d147794abf52",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABSTz2gQ",
-      "title": "web: a switch on a Markdown file's bar in the diff to draw it",
-      "state": "open",
-      "merged_at": null,
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/36",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+        "sha": "7fc55571803e2e1490a934f70421d147794abf52"
       }
     },
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/37",
-      "id": 5523699789,
       "number": 37,
+      "title": "web: draw a changed Markdown file with its changes marked by block",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
       "head": {
         "ref": "web/markdown-rendered-diff",
-        "sha": "31320ffeef80f555a822042af3a425ff58db044d",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "sha": "31320ffeef80f555a822042af3a425ff58db044d"
       },
       "base": {
         "ref": "web/markdown-diff-toggle",
-        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABSTz4TQ",
-      "title": "web: draw a changed Markdown file with its changes marked by block",
-      "state": "open",
-      "merged_at": null,
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/37",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
       }
     },
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/42",
-      "id": 5529947864,
       "number": 42,
+      "title": "web: m draws a Markdown file, or shows its text",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
       "head": {
         "ref": "web/markdown-shortcut",
-        "sha": "597a8289d99dd548c7d8de351bc037b5e28114bb",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "sha": "597a8289d99dd548c7d8de351bc037b5e28114bb"
       },
       "base": {
         "ref": "web/markdown-rendered-diff",
-        "sha": "31320ffeef80f555a822042af3a425ff58db044d",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABSZxO2A",
-      "title": "web: m draws a Markdown file, or shows its text",
-      "state": "open",
-      "merged_at": null,
-      "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/42",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+        "sha": "31320ffeef80f555a822042af3a425ff58db044d"
       }
     }
   ]

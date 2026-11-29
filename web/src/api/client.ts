@@ -2,6 +2,7 @@
 
 import type {
   ApiError,
+  LayerLabels,
   Definition,
   File,
   IndexState,
@@ -177,6 +178,10 @@ export const api = {
 
   stack: (owner: string, name: string, number: number, signal?: AbortSignal) =>
     call<StackView>('GET', `${repo(owner, name)}/stacks/${String(number)}`, undefined, signal),
+
+  /** One open layer's labels in the snapshot. Throws StackChanged when the snapshot is no longer GitHub's stack. */
+  stackLabels: (owner: string, name: string, stack: StackHandle, layer: number, signal?: AbortSignal) =>
+    call<LayerLabels>('GET', `${repo(owner, name)}/stacks/${String(stack.number)}/labels?layer=${String(layer)}`, undefined, signal, stack),
 
   /** Whether the snapshot is still GitHub's stack. Throws StackChanged when it is not. */
   stackCheck: (owner: string, name: string, stack: StackHandle, signal?: AbortSignal) =>

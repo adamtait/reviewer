@@ -46,8 +46,11 @@ line.
   A wrong layer is never shown: where the label cannot be known, the page says so and why.
 - **Negative:** lines in out-of-date layers that a lower layer has since changed read "unknown" until
   the author restacks, even where a guess would usually be right. Very large layers may read "unknown"
-  for files past GitHub's limits. The labels are only as right as GitHub's patches, which a planned
-  check against `git blame` (experiment E4) tests.
+  for files past GitHub's limits. A layer's lines are those its whole diff adds: where a line's text
+  repeats in a file, a layer of several commits can be matched differently from `git blame` walking
+  those commits (experiment E4 found 76 such lines, all `}`, blank lines and the like, in one layer of
+  one stack; none in another layer's text or the trunk's). The composer never holds text, so it
+  cannot tell a repeated line from a unique one.
 - **Neutral:** the composer is a second reader of unified diffs beside `internal/diff`, which counts
   context lines as changed and drops files with no patch, both right for the CLI and wrong here.
 
@@ -67,6 +70,7 @@ line.
 
 ## Revisit when
 
-Experiment E4 finds labels that disagree with `git blame` and cannot be fixed in the composer; or
+Blame over one commit per layer (`stacklabelcheck -oracle layers`) finds a wrong label, or blame
+over the real commits disagrees on a line whose text does not repeat in its file; or
 GitHub's compare starts paging files or marking dropped patches, which would remove two of the
 "unknown" cases.

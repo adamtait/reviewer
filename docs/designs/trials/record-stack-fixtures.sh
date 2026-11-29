@@ -26,6 +26,8 @@ STACKS=(
 	adamtait/reviewer-sandbox:33
 	adamtait/reviewer-sandbox:37
 	adamtait/reviewer-sandbox:40
+	# Built by make-long-stack.sh: 50 layers, for E4 and Goal 7.
+	adamtait/reviewer-sandbox:91
 )
 if [ $# -gt 0 ]; then
 	STACKS=("$@")

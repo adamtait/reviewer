@@ -7,12 +7,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
+	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 	"github.com/adamtait/reviewer/internal/workspace/stacks"
 	"github.com/adamtait/reviewer/internal/workspace/testgithub"
 )
@@ -412,5 +414,82 @@ func TestEveryRouteIsReadOnly(t *testing.T) {
 		if method != http.MethodGet && method != "DOWNLOAD" {
 			t.Errorf("a call that is not a read: %s", c)
 		}
+	}
+}
+
+func TestStackLabels(t *testing.T) {
+	w := newWorld(t)
+	w.stacksOn(50)
+	w.withStack()
+	view, alice := w.viewStack()
+	rec := w.get("/api/v1/repos/example/alpha/stacks/5/labels?layer=22", alice, stackHeader(5, view.Identity))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	example(t, "stack_labels", rec)
+	labels := decodeBody[apitypes.LayerLabels](t, rec)
+	if len(labels.Files) != 1 || labels.Files[0].Path != "src/pricing.ts" ||
+		len(labels.Files[0].Runs) != 1 || !reflect.DeepEqual(labels.Files[0].Runs[0], apitypes.LabelRun{StartLine: 0, EndLine: 1, Label: apitypes.LabelValue{Kind: "layer", Number: 22}}) {
+		t.Errorf("labels = %+v", labels)
+	}
+	lines := logLines(t, w.log)
+	if last := lines[len(lines)-1]; last["route"] != "stack_labels" || last["stack"] != float64(5) || last["layer"] != float64(22) {
+		t.Errorf("log line = %v", last)
+	}
+
+	// A layer that is not an open layer of the stack, or none named.
+	for _, q := range []string{"?layer=99", "?layer=x", ""} {
+		rec := w.get("/api/v1/repos/example/alpha/stacks/5/labels"+q, alice, stackHeader(5, view.Identity))
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%q: %d %s", q, rec.Code, rec.Body.String())
+		}
+	}
+	// Guarded: an old snapshot gets 409.
+	w.gh.SetStack("example", "alpha", ghclient.StackResource{Number: 5, Open: true, Base: ghclient.Ref{Ref: "main"},
+		PullRequests: stackPulls("a300000000000000000000000000000000000000")})
+	w.expireStackCopies()
+	if rec := w.get("/api/v1/repos/example/alpha/stacks/5/labels?layer=22", alice, stackHeader(5, view.Identity)); rec.Code != http.StatusConflict {
+		t.Errorf("an old snapshot: %d", rec.Code)
+	}
+}
+
+// The labels of every recorded stack's layers come back as the composer
+// makes them, lines counted from 0.
+func TestStackLabelsOfEveryRecordedStack(t *testing.T) {
+	dirs, _ := filepath.Glob(filepath.Join("..", "stacks", "testdata", "*"))
+	for _, dir := range dirs {
+		t.Run(filepath.Base(dir), func(t *testing.T) {
+			f, err := stacks.ReadFixture(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			snap, results, err := f.Plan()
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := stackmap.Compose(snap, results)
+			w := newWorld(t)
+			w.stacksOn(60)
+			if err := w.gh.LoadFixture("example", "alpha", dir); err != nil {
+				t.Fatal(err)
+			}
+			alice := w.signIn("alice")
+			path := "/api/v1/repos/example/alpha/stacks/" + itoa(f.Stack.Number)
+			view := decodeBody[apitypes.StackView](t, w.get(path, alice, nil))
+			for _, l := range snap.Layers {
+				ll, open := want.ForLayer(l.Number)
+				if !open {
+					continue
+				}
+				rec := w.get(path+"/labels?layer="+itoa(l.Number), alice, stackHeader(f.Stack.Number, view.Identity))
+				if rec.Code != http.StatusOK {
+					t.Fatalf("#%d: %d %s", l.Number, rec.Code, rec.Body.String())
+				}
+				wantJSON, _ := json.Marshal(layerLabels(ll))
+				if got := strings.TrimSpace(rec.Body.String()); got != string(wantJSON) {
+					t.Errorf("#%d differs", l.Number)
+				}
+			}
+		})
 	}
 }

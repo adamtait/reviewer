@@ -1,0 +1,38 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "a703a0ff79d014f30b861a98478d467b0fde3de2"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-18.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 18;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-a.ts",
+      "patch": "@@ -1,10 +1,12 @@\n export function a0(x: number): number {\n   if (x \u003e 0) {\n+  }\n+  // layer 18 step 1\n     return x + 0;\n   }\n   return 0;\n }\n-export function a1(x: number): number {\n+    return x * 18;  // layer 18\n   if (x \u003e 0) {\n     return x + 1;\n   }\n@@ -60,7 +62,6 @@ export function a8(x: number): number {\n   // layer 13 step 1\n   if (x \u003e 0) {\n     return x + 8;\n-  }\n   return 0;\n }\n export function a9(x: number): number {",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-d.ts",
+      "patch": "@@ -54,13 +54,14 @@ export function d7(x: number): number {\n export function d8(x: number): number {\n     return x + 8;\n   }\n+  // layer 18 step 1\n+  }\n   return 0;\n }\n export function d9(x: number): number {\n   }\n   // layer 14 step 1\n   if (x \u003e 0) {\n     return x + 9;\n-  }\n   return 0;\n-    return x * 8;  // layer 8\n+    return x * 18;  // layer 18",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "a703a0ff79d014f30b861a98478d467b0fde3de2"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

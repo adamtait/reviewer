@@ -55,6 +55,11 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- Layer labels in the review workspace (`docs/designs/pr-stacks.md`, stage
+  S3): on a layer's page, every line of every changed file says which layer of
+  the stack it came from, or "?" with the reason when that cannot be known.
+  New route: `GET .../stacks/{n}/labels?layer=N`. `tools/stacklabelcheck`
+  compares the labels with `git blame` (experiment E4).
 - Stack support in the review workspace (`docs/designs/pr-stacks.md`, stage
   S2), off unless the configuration has a `stacks` block. A pull request in a
   GitHub stack shows the stack: every layer, which are merged, out of date or

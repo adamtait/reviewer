@@ -1,0 +1,38 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "372aa8eb4c80ecd300c5e31104b47f8ae2be245f"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-35.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 35;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-a.ts",
+      "patch": "@@ -11,9 +11,9 @@ export function a0(x: number): number {\n     return x * 20;  // layer 20\n     return x + 1;\n   }\n-  return 0;\n+    return x * 35;  // layer 35\n   }\n-    return x * 33;  // layer 33\n+    return x * 35;  // layer 35\n   }\n   // layer 30 step 1\n     return x * 10;  // layer 10\n@@ -24,6 +24,10 @@ export function a2(x: number): number {\n   }\n   // layer 5 step 2\n   // layer 5 step 1\n+  }\n+  // layer 35 step 2\n+  }\n+  // layer 35 step 1\n   return 0;\n   }\n   // layer 28 step 1\n@@ -57,10 +61,8 @@ export function a5(x: number): number {\n   // layer 15 step 2\n   if (x \u003e 0) {\n     return x * 5;  // layer 5\n-  if (x \u003e 0) {\n     return x + 7;\n   }\n-  return 0;\n }\n export function a8(x: number): number {\n   }",
+      "status": "modified"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-b.ts",
+      "patch": "@@ -27,9 +27,9 @@ export function b3(x: number): number {\n   }\n   // layer 25 step 1\n     return x * 20;  // layer 20\n-  return 0;\n+    return x * 35;  // layer 35\n   if (x \u003e 0) {\n-  }\n+    return x * 35;  // layer 35\n   }\n   // layer 30 step 2\n   // layer 30 step 1\n@@ -42,6 +42,10 @@ export function b3(x: number): number {\n     return x + 5;\n   }\n   // layer 5 step 1\n+  }\n+  // layer 35 step 2\n+  }\n+  // layer 35 step 1\n     return x * 26;  // layer 26\n   // layer 11 step 1\n   }\n@@ -66,10 +70,8 @@ export function b7(x: number): number {\n   return 0;\n export function b9(x: number): number {\n   if (x \u003e 0) {\n-    return x * 15;  // layer 15\n     return x * 31;  // layer 31\n   // layer 21 step 1\n-  }\n   // layer 15 step 1\n   }\n   // layer 15 step 2",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "372aa8eb4c80ecd300c5e31104b47f8ae2be245f"
+  },
+  "status": "ahead",
+  "total_commits": 2
+}

@@ -1,462 +1,143 @@
 {
-  "id": 1081431,
   "number": 3,
-  "node_id": "PRS_kwDOUYgp7s4AEIBX",
-  "url": "https://api.github.com/repos/adamtait/reviewer/stacks/3",
+  "open": false,
   "base": {
     "ref": "main"
   },
-  "open": false,
-  "created_at": "2026-09-13T06:45:33Z",
   "pull_requests": [
     {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/1",
-      "id": 4516838865,
       "number": 1,
-      "head": {
-        "ref": "claude/code-review-impl-plan-ge2s9o",
-        "sha": "55fa8e28a8bb4628efcc05d789ee617ad0870482",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "base": {
-        "ref": "main",
-        "sha": "a255a80d7b5e7382ed052a5242667e2a420a83ca",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDTl90Q",
       "title": "Plan: 49-PR implementation sequence, ADR register, host-language decision",
       "state": "closed",
-      "merged_at": "2026-09-14T04:04:32Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/1",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/2",
-      "id": 4516840442,
-      "number": 2,
+      "merged_at": "2026-09-14T04:04:32Z",
       "head": {
-        "ref": "claude/impl-m0",
-        "sha": "d0ef7996897b8f0393675ec8617581f1968609a0",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/code-review-impl-plan-ge2s9o",
+        "sha": "55fa8e28a8bb4628efcc05d789ee617ad0870482"
       },
       "base": {
         "ref": "main",
-        "sha": "5c7c6c8c505b5b4f84dfd6df91ba976cca684539",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDTmD-g",
+        "sha": "a255a80d7b5e7382ed052a5242667e2a420a83ca"
+      }
+    },
+    {
+      "number": 2,
       "title": "M0: foundation, plugin protocol, and the open-source seam",
       "state": "closed",
-      "merged_at": "2026-09-14T04:39:04Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/2",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/4",
-      "id": 4517658338,
-      "number": 4,
+      "merged_at": "2026-09-14T04:39:04Z",
       "head": {
-        "ref": "claude/impl-m1",
-        "sha": "86ff1ffd32974c193635caee4d1aa06b28d9216c",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m0",
+        "sha": "d0ef7996897b8f0393675ec8617581f1968609a0"
       },
       "base": {
         "ref": "main",
-        "sha": "a5e39b8d520ece20f09da44ced37a6a551eb2634",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDUX-4g",
+        "sha": "5c7c6c8c505b5b4f84dfd6df91ba976cca684539"
+      }
+    },
+    {
+      "number": 4,
       "title": "M1: the deterministic lane and the secrets gate",
       "state": "closed",
-      "merged_at": "2026-09-14T05:03:14Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/4",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/5",
-      "id": 4517849111,
-      "number": 5,
+      "merged_at": "2026-09-14T05:03:14Z",
       "head": {
-        "ref": "claude/impl-m2",
-        "sha": "8e710694fd7a7b5c0d7c5a307e9bba6ef3b1dbcf",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m1",
+        "sha": "86ff1ffd32974c193635caee4d1aa06b28d9216c"
       },
       "base": {
         "ref": "main",
-        "sha": "455443bf34a89afb75dd4e4e0c2ba1e8962967e4",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDUjoFw",
+        "sha": "a5e39b8d520ece20f09da44ced37a6a551eb2634"
+      }
+    },
+    {
+      "number": 5,
       "title": "M2: the GitHub surface — dedupe, comments, and two triggers",
       "state": "closed",
-      "merged_at": "2026-09-14T05:26:16Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/5",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/6",
-      "id": 4520145631,
-      "number": 6,
+      "merged_at": "2026-09-14T05:26:16Z",
       "head": {
-        "ref": "claude/impl-m3",
-        "sha": "a50074517c49f92f841e553931dd25cfdd81cad7",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m2",
+        "sha": "8e710694fd7a7b5c0d7c5a307e9bba6ef3b1dbcf"
       },
       "base": {
         "ref": "main",
-        "sha": "14d0391645734c25b8208382645d9626136ee91a",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDWvy3w",
+        "sha": "455443bf34a89afb75dd4e4e0c2ba1e8962967e4"
+      }
+    },
+    {
+      "number": 6,
       "title": "M3: the installer — one command from clean repository to reviewing",
       "state": "closed",
-      "merged_at": "2026-09-14T05:56:15Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/6",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/8",
-      "id": 4520595221,
-      "number": 8,
+      "merged_at": "2026-09-14T05:56:15Z",
       "head": {
-        "ref": "claude/impl-m4",
-        "sha": "d8d326289036fd6b755dd6067dcec0318eaa8939",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m3",
+        "sha": "a50074517c49f92f841e553931dd25cfdd81cad7"
       },
       "base": {
         "ref": "main",
-        "sha": "2753bc99be0174886ccf69a090b51714a7844192",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDXLPFQ",
+        "sha": "14d0391645734c25b8208382645d9626136ee91a"
+      }
+    },
+    {
+      "number": 8,
       "title": "M4: convention rules and the rest of the deterministic lane",
       "state": "closed",
-      "merged_at": "2026-09-14T06:12:26Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/8",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/9",
-      "id": 4520839734,
-      "number": 9,
+      "merged_at": "2026-09-14T06:12:26Z",
       "head": {
-        "ref": "claude/impl-m5",
-        "sha": "c6bba1540704eb868c4ffa8dd7dc7d988b0874c8",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m4",
+        "sha": "d8d326289036fd6b755dd6067dcec0318eaa8939"
       },
       "base": {
         "ref": "main",
-        "sha": "df27cc20f07a5d8f5a59a288a8aecb0576874d27",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDXaKNg",
+        "sha": "2753bc99be0174886ccf69a090b51714a7844192"
+      }
+    },
+    {
+      "number": 9,
       "title": "M5: the model lane — one narrow port, six access paths, two passes",
       "state": "closed",
-      "merged_at": "2026-09-14T06:18:06Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/9",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/10",
-      "id": 4520988950,
-      "number": 10,
+      "merged_at": "2026-09-14T06:18:06Z",
       "head": {
-        "ref": "claude/impl-m6",
-        "sha": "aaa2f86fd48fcecde0a479b1627d42931dde8d6c",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m5",
+        "sha": "c6bba1540704eb868c4ffa8dd7dc7d988b0874c8"
       },
       "base": {
         "ref": "main",
-        "sha": "29d214e80b2340c1ba2a4554e5181ee5e2925c72",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDXjRFg",
+        "sha": "df27cc20f07a5d8f5a59a288a8aecb0576874d27"
+      }
+    },
+    {
+      "number": 10,
       "title": "M6: the agent skill, and measuring whether the rules earn their keep",
       "state": "closed",
-      "merged_at": "2026-09-14T06:20:52Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/10",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
-      }
-    },
-    {
-      "url": "https://api.github.com/repos/adamtait/reviewer/pulls/11",
-      "id": 4521255033,
-      "number": 11,
+      "merged_at": "2026-09-14T06:20:52Z",
       "head": {
-        "ref": "claude/impl-m7",
-        "sha": "17630aea3b2bcc6ae3e124af206efd9d663422f1",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
+        "ref": "claude/impl-m6",
+        "sha": "aaa2f86fd48fcecde0a479b1627d42931dde8d6c"
       },
       "base": {
         "ref": "main",
-        "sha": "1f27b2fdf9d9de9583d32769494d1b7e6971373b",
-        "repo": {
-          "id": 1367878126,
-          "url": "https://api.github.com/repos/adamtait/reviewer",
-          "name": "reviewer"
-        }
-      },
-      "node_id": "PR_kwDOUYgp7s8AAAABDXzgeQ",
+        "sha": "29d214e80b2340c1ba2a4554e5181ee5e2925c72"
+      }
+    },
+    {
+      "number": 11,
       "title": "M7 — Publish: documentation, CI hardening, release automation, provenance",
       "state": "closed",
-      "merged_at": "2026-09-14T06:24:27Z",
       "draft": false,
-      "html_url": "https://github.com/adamtait/reviewer/pull/11",
-      "user": {
-        "login": "adamtait",
-        "id": 400611,
-        "node_id": "MDQ6VXNlcjQwMDYxMQ==",
-        "avatar_url": "https://avatars.githubusercontent.com/u/400611?v=4",
-        "gravatar_id": "",
-        "url": "https://api.github.com/users/adamtait",
-        "html_url": "https://github.com/adamtait",
-        "followers_url": "https://api.github.com/users/adamtait/followers",
-        "following_url": "https://api.github.com/users/adamtait/following{/other_user}",
-        "gists_url": "https://api.github.com/users/adamtait/gists{/gist_id}",
-        "starred_url": "https://api.github.com/users/adamtait/starred{/owner}{/repo}",
-        "subscriptions_url": "https://api.github.com/users/adamtait/subscriptions",
-        "organizations_url": "https://api.github.com/users/adamtait/orgs",
-        "repos_url": "https://api.github.com/users/adamtait/repos",
-        "events_url": "https://api.github.com/users/adamtait/events{/privacy}",
-        "received_events_url": "https://api.github.com/users/adamtait/received_events",
-        "type": "User",
-        "user_view_type": "public",
-        "site_admin": false
+      "merged_at": "2026-09-14T06:24:27Z",
+      "head": {
+        "ref": "claude/impl-m7",
+        "sha": "17630aea3b2bcc6ae3e124af206efd9d663422f1"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "1f27b2fdf9d9de9583d32769494d1b7e6971373b"
       }
     }
   ]

@@ -20,7 +20,8 @@ import { commentUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { readClosed, writeClosed } from '../nav/closed';
-import { useStack } from '../nav/stack';
+import { allAlreadyMerged, gutterFor, loadingGutter } from '../nav/labels';
+import { useLayerLabels, useStack } from '../nav/stack';
 import { type Quoted, useConversation } from '../nav/conversation';
 import {
   type Context,
@@ -108,6 +109,17 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   // The stack this pull request is a layer of, if any. The page draws at once
   // from the pull request view; the strip follows when the snapshot arrives.
   const stack = useStack(owner, repo, pull);
+  // Which layer each line came from, for an open layer of a stack. The gutter
+  // says "labels loading" until they arrive.
+  const labels = useLayerLabels(owner, repo, stack.state, number, stack.report);
+  // One gutter per file, made once per set of labels: a new one would remake
+  // that file's gutter on every render.
+  const gutters = useMemo(() => {
+    if (labels.phase !== 'ready') return null;
+    return new Map(
+      files.map((f) => [f.path, { source: gutterFor(labels.labels, f.path, number), merged: allAlreadyMerged(labels.labels, f.path) }]),
+    );
+  }, [labels, files, number]);
 
   const scrollTo = useCallback((path: string) => {
     document.querySelector(`[data-path="${CSS.escape(path)}"]`)?.scrollIntoView({ block: 'start' });
@@ -526,6 +538,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
               onToggle={() => {
                 toggleFile(f.path);
               }}
+              labels={gutters?.get(f.path)?.source ?? (labels.phase === 'loading' ? loadingGutter : undefined)}
+              alreadyMerged={gutters?.get(f.path)?.merged ?? null}
               onSymbolAction={(target, at, intent) => {
                 setActive(i);
                 if (intent === 'definition') look('definition', target, at);

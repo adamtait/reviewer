@@ -463,6 +463,16 @@ type Ask struct {
 	// Path is the file the reader has open, or empty. The model is told its
 	// name, so that "this file" in a question means something.
 	Path string `json:"path"`
+	// Stack is the reader's stack snapshot, on a question asked from an open
+	// layer of a stack. Such a question passes the stack guard and is offered
+	// the stack tools.
+	Stack *AskStack `json:"stack,omitempty"`
+}
+
+// AskStack names a question's stack snapshot.
+type AskStack struct {
+	Number   int    `json:"number"`
+	Identity string `json:"identity"`
 }
 
 // The events of an answer's stream. Each is sent as one server-sent event

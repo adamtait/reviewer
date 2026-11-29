@@ -51,7 +51,7 @@ out of test 3's probe logs.
 | 8 | A lower layer amended, the layer above not restacked | **Answered.** GitHub's diff for the layer above starts at merge-base(current lower head, head) and then includes the lower layer's earlier version. `Compare(current lower head...head)` returns exactly GitHub's diff. |
 | 10 | E8: how compare returns files | **Answered.** Files do not page; one call returns up to 300 files whatever `per_page` says, and 300 is the only sign of truncation. |
 | 11 | E6: does GitHub serve a replaced commit? | **Answered: yes.** Archives of three replaced commits were served; the page showed "stack changed" from the guard and recovered with "reload stack". Run on a local workspace against live GitHub, not on Cloud Run. |
-| 12 | E7: a token with exactly the four permissions | **Not run.** GitHub names `pull_requests=read` for the stack read and `contents=read` for the other three calls, all within the four. A token with exactly those four is needed to confirm. |
+| 12 | E7: a token with exactly the four permissions | **Pass.** A token with only Actions, Contents, Metadata and Pull requests read-only signs in, reads the stack and the `stack` field, and every stack route answers; the sign-in page needs no fifth permission. |
 | 13 | E4: are composed labels right? | **Pass, under Goal 3 as restated (D7).** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. |
 | 14 | Goal 7: calls and memory on a 50-layer stack | **Pass.** 52 calls to open it; a page open and a reference lookup read 2 archives and 1 index. |
 | 15 | E5: does a layer head's symbol match in the tip's index? | **No, after a version bump.** scip-typescript writes the package version into every symbol; with `package.json` at 0.1.0 in the layer above, `e5helper` is `reviewer-sandbox 0.1.0 …` at the tip and `0.0.0` at its own layer. S4 builds the version-free lookup. |
@@ -395,10 +395,33 @@ public, so the local configuration set `allowPublic` with `allowedLogins`): all 
 and readable; #47's `pull_view` merge base and the snapshot's layer base were the same commit, with
 the same 43 files, so the page check matched; a second load fetched no compares.
 
-## 12. Experiment E7: a token with exactly the four permissions (not run)
+## 12. Experiment E7: a token with exactly the four permissions (2026-11-29)
 
-A fine-grained token can only be made on GitHub's settings page, so this needs the design owner. What
-GitHub names as required, from `X-Accepted-GitHub-Permissions` with the session's token:
+The design owner made a fine-grained token for `adamtait/reviewer-sandbox` alone, with Actions,
+Contents, Metadata and Pull requests read-only and nothing else, expiring in 7 days.
+
+**GitHub, called directly with it.**
+
+| Call | Answer |
+| --- | --- |
+| `GET /stacks/95` | 200, 3 layers |
+| `GET /pulls/94`, its `stack` field | 200, stack 95 |
+| `GET /git/ref/heads/stacks/trunk` | 200 |
+| `GET /compare/stacks/trunk...stacks/e5-use` | 200, `ahead` |
+| `GET /actions/workflows/review-index.yml/runs` | 200 |
+| `POST /git/refs` (a write, as a probe) | 403, needs `contents=write`: the token cannot write |
+| `GET /issues` (a fifth permission, as a probe) | 403, needs `issues=read`: the token has only the four |
+
+**Through the workspace** (the S5 build, local, only the sandbox connected, headless Chromium): sign-in
+204; `pull_view` of #94 carries `stack: {number: 95, position: 3, size: 3}`; `stack_view` reads all
+three layers, up to date and readable; `stack_check` `{"current": true}`; `stack_labels` for #94;
+`stack_references` from #92's `e5helper` finds its two uses in #94 through `index_without_version`,
+across #93's version bump, which is S4's E5 fallback working on real CI-built indexes; #94's page shows
+the strip and a label in every gutter cell.
+
+**What this changes.** Nothing: the sign-in page and `docs/workspace.md` already ask for these four.
+
+For the record, what GitHub names as required, from `X-Accepted-GitHub-Permissions`:
 
 | Call | Permission GitHub names |
 | --- | --- |
@@ -407,9 +430,7 @@ GitHub names as required, from `X-Accepted-GitHub-Permissions` with the session'
 | `GET /repos/{o}/{r}/compare/{base}...{head}` | `contents=read` |
 | `GET /repos/{o}/{r}/pulls/{n}` (with its `stack` field) | `pull_requests=read; contents=read` |
 
-All are within the workspace's four (Contents, Pull requests, Metadata, Actions, each read-only). To
-run E7: make a token with exactly those four on the sandbox, sign in to a workspace with it, open
-#26, and check that the strip appears and `GET .../stacks/27` answers 200.
+All are within the workspace's four (Contents, Pull requests, Metadata, Actions, each read-only).
 
 ## 13. Experiment E4: are composed labels right? (2026-11-29)
 

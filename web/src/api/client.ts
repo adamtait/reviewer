@@ -17,6 +17,7 @@ import type {
   StackChangedError,
   StackCheck,
   StackLayerState,
+  StackReferences,
   StackView,
   Tree,
 } from './types';
@@ -182,6 +183,25 @@ export const api = {
   /** One open layer's labels in the snapshot. Throws StackChanged when the snapshot is no longer GitHub's stack. */
   stackLabels: (owner: string, name: string, stack: StackHandle, layer: number, signal?: AbortSignal) =>
     call<LayerLabels>('GET', `${repo(owner, name)}/stacks/${String(stack.number)}/labels?layer=${String(layer)}`, undefined, signal, stack),
+
+  /** Find-references on an open layer: at its head, and above it at the stack's tip. Guarded. */
+  stackReferences: (
+    owner: string,
+    name: string,
+    stack: StackHandle,
+    layer: number,
+    path: string,
+    line: number,
+    character: number,
+    signal?: AbortSignal,
+  ) =>
+    call<StackReferences>(
+      'GET',
+      `${repo(owner, name)}/stacks/${String(stack.number)}/references?layer=${String(layer)}&${position(path, line, character)}`,
+      undefined,
+      signal,
+      stack,
+    ),
 
   /** Whether the snapshot is still GitHub's stack. Throws StackChanged when it is not. */
   stackCheck: (owner: string, name: string, stack: StackHandle, signal?: AbortSignal) =>

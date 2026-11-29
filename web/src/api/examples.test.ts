@@ -15,6 +15,7 @@ import pullView from '../../../internal/workspace/api/testdata/examples/pull_vie
 import pullViewStacked from '../../../internal/workspace/api/testdata/examples/pull_view_stacked.json';
 import stackView from '../../../internal/workspace/api/testdata/examples/stack_view.json';
 import stackLabels from '../../../internal/workspace/api/testdata/examples/stack_labels.json';
+import stackReferences from '../../../internal/workspace/api/testdata/examples/stack_references.json';
 import stackCheck from '../../../internal/workspace/api/testdata/examples/stack_check.json';
 import errorStackChanged from '../../../internal/workspace/api/testdata/examples/error_stack_changed.json';
 import errorRateLimited from '../../../internal/workspace/api/testdata/examples/error_rate_limited.json';
@@ -36,6 +37,7 @@ import type {
   SearchResult,
   StackChangedError,
   StackCheck,
+  StackReferences,
   StackView,
   Tree,
 } from './types';
@@ -187,6 +189,17 @@ describe('the recorded responses match the types', () => {
       'default', 'default.kind', 'files', 'files[].path', 'files[].default', 'files[].default.kind', 'files[].runs',
       'files[].runs[].startLine', 'files[].runs[].endLine', 'files[].runs[].label', 'files[].runs[].label.kind',
       'files[].runs[].label.number',
+    ]);
+  });
+
+  it('references across a stack', () => {
+    const typed = stackReferences as StackReferences;
+    const at = (prefix: string) => ['path', 'line', 'character', 'endLine', 'endCharacter'].map((f) => `${prefix}.${f}`);
+    exactly(typed, [
+      'atLayer', 'atLayer.label', 'atLayer.references', ...at('atLayer.references[]'), 'atLayer.truncated',
+      'atLayer.matches', 'atLayer.matches[].path', 'atLayer.matches[].line', 'atLayer.matches[].text', 'atLayer.matchesTruncated',
+      'above', 'above[].number', 'above[].references', ...at('above[].references[]'), 'above[].references[].sha',
+      'above[].references[].layer', 'above[].references[].layer.kind', 'above[].references[].layer.number', 'aboveFrom',
     ]);
   });
 });

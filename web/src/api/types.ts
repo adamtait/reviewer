@@ -235,6 +235,10 @@ export interface Location {
   character: number;
   endLine: number;
   endCharacter: number;
+  /** The commit the location is in, when it is not the one asked about: a use found at a stack's tip. */
+  sha?: string;
+  /** The layer label of the location's line, for a use found at a stack's tip. */
+  layer?: LabelValue;
 }
 
 /**
@@ -354,3 +358,24 @@ export type AnswerEvent =
   | { event: 'waiting'; data: Waiting }
   | { event: 'done'; data: Done }
   | { event: 'stopped'; data: Stopped };
+
+/** Where the uses above a layer came from. */
+export type AboveFrom = 'local_symbol' | 'no_index_yet' | 'index' | 'index_without_version' | 'text_search';
+
+/** The uses one layer above added or changed. Number 0 groups lines whose layer is unknown. */
+export interface LayerGroup {
+  number: number;
+  references: Location[];
+}
+
+/** Find-references on a layer's page: at the layer's head, and above it, at the stack's tip. */
+export interface StackReferences {
+  atLayer: References;
+  above: LayerGroup[];
+  /** Text matches at the tip on lines layers above changed, when aboveFrom is no_index_yet or text_search. */
+  aboveMatches?: Match[];
+  aboveFrom: AboveFrom;
+  aboveTruncated?: boolean;
+  /** Layers above that are out of date with the layer below them. */
+  outOfDateAbove?: number[];
+}

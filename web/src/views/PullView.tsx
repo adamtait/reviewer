@@ -29,6 +29,7 @@ import {
   definitionOutcome,
   findDefinition,
   findReferences,
+  findStackReferences,
   goTo,
   lookupCommit,
 } from '../nav/navigation';
@@ -112,6 +113,7 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   // Which layer each line came from, for an open layer of a stack. The gutter
   // says "labels loading" until they arrive.
   const labels = useLayerLabels(owner, repo, stack.state, number, stack.report);
+  const { state: stackState, report: reportStack } = stack;
   // One gutter per file, made once per set of labels: a new one would remake
   // that file's gutter on every render.
   const gutters = useMemo(() => {
@@ -217,10 +219,23 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
         character: at.character,
       };
       setNotice(kind === 'definition' ? 'Looking for the definition…' : 'Looking for references…');
+      // On an open layer of a stack, references from the head also look above
+      // this layer, at the tip, while the snapshot is current.
+      const snapshot = stackState.phase === 'ready' && stackState.notice?.kind !== 'changed' ? stackState.snapshot : null;
+      const here = snapshot?.layers.find((l) => l.number === number);
+      const acrossStack = kind === 'references' && at.side === 'new' && snapshot?.tip && here?.state === 'open' && here.readable;
       const found =
         kind === 'definition'
           ? findDefinition(context, origin).then((result): LookupResult => ({ kind, result }))
-          : findReferences(context, origin).then((result): LookupResult => ({ kind, result }));
+          : acrossStack
+            ? findStackReferences(context, { number: snapshot.number, identity: snapshot.identity }, number, origin).then(
+                (result): LookupResult => ({ kind: 'references', stack: true, result, layer: number, tip: snapshot.tip ?? '' }),
+                (error: unknown) => {
+                  reportStack(error);
+                  throw error;
+                },
+              )
+            : findReferences(context, origin).then((result): LookupResult => ({ kind, result }));
       found
         .then((lookup) => {
           setNotice('');
@@ -245,7 +260,7 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
           setNotice(error instanceof ApiFailure ? error.message : 'The lookup failed.');
         });
     },
-    [pull, owner, repo, number],
+    [pull, owner, repo, number, stackState, reportStack],
   );
 
   // Asks about lines of a changed file. Lines the pull request removes are in

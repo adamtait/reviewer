@@ -24,6 +24,7 @@ import type {
   SearchResult,
   LayerLabels,
   StackChangedError,
+  StackReferences,
   StackView,
   Tree,
 } from '../src/api/types';
@@ -139,6 +140,8 @@ export interface World {
     labels?: Record<number, LayerLabels>;
     /** Files at the layers' commits, by commit and path. */
     files?: Record<string, Record<string, File>>;
+    /** The answer to find-references across the stack, by layer. */
+    references?: Record<number, StackReferences>;
   } | null;
 }
 
@@ -275,6 +278,23 @@ export async function fakeApi(page: Page, initial: Partial<World> = {}): Promise
         return json(route, 409, { error: stackChangedRecorded.error, stack: { number: now.number, layers: [] } });
       }
       const found = stack.labels?.[Number(url.searchParams.get('layer'))];
+      return found ? json(route, 200, found) : json(route, 400, { error: { code: 'bad_request', message: 'not an open layer' } });
+    }
+    const refsRoute = /^stacks\/(\d+)\/references$/.exec(rest ?? '');
+    if (stack && refsRoute) {
+      const now = stack.moved ?? stack.view;
+      if (request.headers()['x-workspace-stack'] !== `${String(now.number)}:${now.identity}`) {
+        return json(route, 409, { error: stackChangedRecorded.error, stack: { number: now.number, layers: [] } });
+      }
+      world.lookups.push({
+        kind: 'stack_references',
+        sha: '',
+        path: url.searchParams.get('path') ?? '',
+        line: Number(url.searchParams.get('line')),
+        character: Number(url.searchParams.get('character')),
+        word: '',
+      });
+      const found = stack.references?.[Number(url.searchParams.get('layer'))];
       return found ? json(route, 200, found) : json(route, 400, { error: { code: 'bad_request', message: 'not an open layer' } });
     }
     const layerCommit = /^commits\/([0-9a-f]{40})\/(file|tree|index)$/.exec(rest ?? '');

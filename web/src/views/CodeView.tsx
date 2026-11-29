@@ -17,6 +17,7 @@ import { blobUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { type Quoted, useConversation } from '../nav/conversation';
+import { gutterLabel } from '../nav/labels';
 import { useStack } from '../nav/stack';
 import {
   type Context,
@@ -117,6 +118,13 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
   useEffect(() => {
     if (state.phase === 'notfound' && snapshot?.layers.some((l) => l.headSha === sha || l.layerBaseSha === sha)) markChanged();
   }, [state.phase, snapshot, sha, markChanged]);
+
+  // The commit this page shows, named by its place in the stack when it is a
+  // layer's head: "stack tip, head of #107", not only a hash.
+  const shownLayer = snapshot?.layers.find((l) => l.headSha === sha);
+  const commitName = shownLayer
+    ? `${sha === snapshot?.tip ? 'the stack tip, ' : ''}the head of #${String(shownLayer.number)}`
+    : null;
 
   const back = pull ? href({ view: 'pull', owner, repo, number: pull }) : null;
 
@@ -280,7 +288,7 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
           ) : null}
           <h1 className="file-path">{path}</h1>
           <p className="muted">
-            At commit <code>{sha.slice(0, 7)}</code>.
+            At {commitName ? <>{commitName}, </> : null}commit <code>{sha.slice(0, 7)}</code>.
             {inChange === false ? <span className="badge outside"> Outside this pull request’s changes</span> : null}
             {from && sha === from.mergeBaseSha ? <span className="badge"> Before the change</span> : null}
           </p>
@@ -293,6 +301,12 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
                 checked.
               </span>
               <ReportWrong context={context} how={how} />
+              {how.layer ? (
+                <p className="muted" data-testid="arrival-layer">
+                  This line: {gutterLabel(how.layer, from?.number ?? 0).text}
+                  {how.layer.kind === 'unknown' ? ` (${gutterLabel(how.layer, 0).title ?? ''})` : ''}.
+                </p>
+              ) : null}
             </div>
           ) : null}
           <IndexStatus owner={owner} repo={repo} sha={sha} />

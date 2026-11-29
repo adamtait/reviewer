@@ -49,3 +49,5 @@ precede any code land in PR-00.
 | [0032](0032-identity-behind-one-interface.md) | Sign users in with their own GitHub token, sealed in the session cookie | Proposed | PR-49 |
 | [0033](0033-conversation-interface-beside-provider.md) | A conversation interface beside `Provider` | Proposed | PR-53 |
 | [0034](0034-scip-index-built-on-push.md) | Build a SCIP navigation index in CI on every push | Proposed | PR-47 |
+| [0035](0035-stack-snapshot-checked-by-the-service.md) | Review a stack from one snapshot, which the service checks against GitHub before every stack-wide answer | Proposed | S1 of `docs/designs/pr-stacks.md` |
+| [0036](0036-layer-labels-composed-from-github-patches.md) | Label each changed line with its layer by composing GitHub's patches, and say "unknown" rather than guess | Proposed | S1 of `docs/designs/pr-stacks.md` |

@@ -31,6 +31,7 @@ if [ $# -gt 0 ]; then
 	STACKS=("$@")
 fi
 
+export GITHUB_API_URL=${GITHUB_API_URL:-https://api.github.com}
 out=internal/workspace/stacks/testdata
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

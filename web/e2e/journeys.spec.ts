@@ -2,7 +2,8 @@
 
 import { type Page, expect, test } from '@playwright/test';
 
-import { fakeApi, indexReady, pullView, recordedRefusal, stream } from './fake-api';
+import type { PullView, StackLayer, StackView } from '../src/api/types';
+import { fakeApi, indexReady, pullView, pullViewStacked, recordedRefusal, stackView, stream } from './fake-api';
 
 // The journeys the design names for the first version of the web application,
 // each run at a desktop size and at 390 points wide (see playwright.config.ts).
@@ -1115,5 +1116,118 @@ test.describe('shortcuts', () => {
     await page.keyboard.press('k');
     await expect(active).toContainText('docs/old.md');
     await expect(cart.getByTestId('merge-pane')).toHaveCount(0);
+  });
+});
+
+// The stack journeys (docs/designs/pr-stacks.md, S2). The recorded stack 5 has
+// #21 at the bottom and #22 on top; #22's pull request view is recorded too.
+
+/** A layer's pull request view, made from the recorded #22 for another layer of the stack. */
+function layerPull(view: StackView, number: number): PullView {
+  const at = view.layers.findIndex((l) => l.number === number);
+  const layer = view.layers[at];
+  if (!layer) throw new Error(`no layer ${String(number)}`);
+  return {
+    ...pullViewStacked,
+    number,
+    title: layer.title,
+    state: layer.state,
+    headSha: layer.headSha,
+    mergeBaseSha: layer.layerBaseSha ?? pullViewStacked.mergeBaseSha,
+    webUrl: pullViewStacked.webUrl.replace(/\d+$/, String(number)),
+    stack: { number: view.number, position: at + 1, size: view.layers.length, trunk: view.trunk },
+  };
+}
+
+function stackWorld(view: StackView = stackView) {
+  const pulls = Object.fromEntries(view.layers.map((l) => [l.number, l.number === 22 ? pullViewStacked : layerPull(view, l.number)]));
+  return { view, pulls };
+}
+
+const strip = (page: Page) => page.getByRole('navigation', { name: /^Stack 5/ });
+
+test.describe('stacks: journey 1, open a layer and move along the stack', () => {
+  test('the strip lists the layers with this one marked, and leads to the next', async ({ page }) => {
+    await fakeApi(page, { stack: stackWorld() });
+    await page.goto('/example/alpha/pull/22');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Price an order');
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
+
+    await strip(page).getByRole('link', { name: /#21/ }).click();
+    await expect(page).toHaveURL('/example/alpha/pull/21');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Add the order type');
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#21');
+  });
+
+  test('a long stack scrolls inside the strip, never the page', async ({ page }) => {
+    const layers: StackLayer[] = Array.from({ length: 30 }, (_, i) => ({
+      ...(stackView.layers[1] as StackLayer),
+      number: i === 29 ? 22 : 100 + i,
+      title: `Layer ${String(i + 1)} with a long title that would not fit on a phone`,
+    }));
+    await fakeApi(page, { stack: stackWorld({ ...stackView, layers }) });
+    await page.goto('/example/alpha/pull/22');
+    await expect(strip(page).locator('li')).toHaveCount(30);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('stacks: journey 4, the author pushes during the review', () => {
+  test('the minute check says which layer moved, and reloading the stack keeps the page', async ({ page }) => {
+    await page.clock.install();
+    const world = await fakeApi(page, { stack: stackWorld() });
+    await page.goto('/example/alpha/pull/22');
+    await expect(strip(page)).toBeVisible();
+
+    const pushed = {
+      ...stackView,
+      identity: 'f'.repeat(64),
+      layers: stackView.layers.map((l) => (l.number === 21 ? { ...l, headSha: 'f'.repeat(40) } : l)),
+    };
+    if (world.stack) world.stack.moved = pushed;
+    await page.clock.fastForward(61_000);
+    const notice = page.getByRole('status').filter({ hasText: 'This stack changed on GitHub' });
+    await expect(notice).toContainText('#21 moved');
+
+    await notice.getByRole('button', { name: 'Reload stack' }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page).toHaveURL('/example/alpha/pull/22');
+    expect(world.requests.filter((r) => r === 'GET /api/v1/repos/example/alpha/stacks/5').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+test.describe('stacks: journey 8, a merged layer’s page', () => {
+  test('shows the strip with its own entry marked as already merged', async ({ page }) => {
+    const merged: StackLayer = {
+      ...(stackView.layers[0] as StackLayer),
+      number: 20,
+      title: 'Set up the shop',
+      state: 'closed',
+      merged: true,
+      readable: false,
+      upToDate: false,
+      headSha: '9'.repeat(40),
+      changedFiles: 0,
+    };
+    delete merged.layerBaseSha;
+    const view = { ...stackView, layers: [merged, ...stackView.layers] };
+    const world = stackWorld(view);
+    world.pulls[20] = { ...layerPull(view, 20), state: 'closed' };
+    await fakeApi(page, { stack: world });
+    await page.goto('/example/alpha/pull/20');
+    const here = strip(page).locator('li', { has: page.locator('[aria-current="page"]') });
+    await expect(here).toContainText('#20');
+    await expect(here).toContainText('Already merged');
+  });
+});
+
+test.describe('stacks: journey 10, a pull request outside any stack', () => {
+  test('has no strip and asks for no stack', async ({ page }) => {
+    const world = await fakeApi(page, { stack: stackWorld() });
+    await page.goto(pull);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Rename total to sum');
+    await expect(page.getByRole('navigation', { name: /^Stack/ })).toHaveCount(0);
+    expect(world.requests.filter((r) => r.includes('/stacks/'))).toEqual([]);
   });
 });

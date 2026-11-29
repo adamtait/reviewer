@@ -11,11 +11,13 @@ import { IndexStatus } from '../components/IndexStatus';
 import { Link } from '../components/Link';
 import { type LookupResult, LookupResults, ReportWrong } from '../components/References';
 import { SearchPanel } from '../components/SearchPanel';
+import { Notice as StackNotice } from '../components/StackStrip';
 import { ShortcutHelp } from '../components/ShortcutHelp';
 import { blobUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { type Quoted, useConversation } from '../nav/conversation';
+import { useStack } from '../nav/stack';
 import {
   type Context,
   type Origin,
@@ -105,6 +107,17 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     };
   }, [owner, repo, pull]);
 
+  // A file opened from a layer's page makes the same check against the stack
+  // as the page did, through the pull request it came from.
+  const stack = useStack(owner, repo, from);
+  const snapshot = stack.state.phase === 'ready' ? stack.state.snapshot : null;
+  const { markChanged } = stack;
+  // A commit of the snapshot that GitHub no longer serves means the stack
+  // moved on: say so rather than only "not found".
+  useEffect(() => {
+    if (state.phase === 'notfound' && snapshot?.layers.some((l) => l.headSha === sha || l.layerBaseSha === sha)) markChanged();
+  }, [state.phase, snapshot, sha, markChanged]);
+
   const back = pull ? href({ view: 'pull', owner, repo, number: pull }) : null;
 
   const look = useCallback(
@@ -184,7 +197,19 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     },
   });
 
-  if (state.phase === 'notfound') return <NotFound />;
+  const stackNotice =
+    stack.state.phase === 'ready' && stack.state.notice ? (
+      <StackNotice notice={stack.state.notice} order={stack.state.snapshot.layers.map((l) => l.number)} onReload={stack.reload} />
+    ) : null;
+
+  if (state.phase === 'notfound') {
+    return (
+      <>
+        {stackNotice}
+        <NotFound />
+      </>
+    );
+  }
 
   const inChange = from?.files.some((f) => (sha === from.headSha ? f.path === path : (f.previousPath || f.path) === path)) ?? null;
 
@@ -235,6 +260,7 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     <div className={`code-view${panel === 'search' || panel === 'lookup' || panel === 'assistant' ? ' with-panel' : ''}`}>
       <main>
         <header className="code-header">
+          {stackNotice}
           {how ? (
             // One action back to the same place: the history entry the lookup left.
             <a

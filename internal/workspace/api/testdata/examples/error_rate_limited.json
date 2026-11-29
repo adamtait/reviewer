@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "github_rate_limited",
+    "message": "GitHub's rate limit for your token is reached; try again later."
+  },
+  "retryAfterSeconds": 90
+}

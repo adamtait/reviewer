@@ -22,6 +22,8 @@ import type {
   Report,
   Search,
   SearchResult,
+  StackChangedError,
+  StackView,
   Tree,
 } from '../src/api/types';
 
@@ -48,6 +50,9 @@ const signedOut = example('error_signed_out') as ApiError;
 const recordedHead = example('file') as File;
 const recordedBase = example('file_merge_base') as File;
 export const indexReady = example('index_state') as IndexState;
+export const stackView = example('stack_view') as StackView;
+export const pullViewStacked = example('pull_view_stacked') as PullView;
+const stackChangedRecorded = example('error_stack_changed') as StackChangedError;
 
 /** An answer's stream, exactly as the service's own tests record it. */
 export const recordedAnswer = readFileSync(join(examples, 'question.sse'), 'utf8');
@@ -119,6 +124,12 @@ export interface World {
   answers: string[];
   /** Every question asked, with the commit it was asked about. */
   asked: { sha: string; ask: Ask }[];
+  /**
+   * A stack on example/alpha, and the pull requests that are its layers. While
+   * `moved` is set, the stack check answers "stack changed" and a new snapshot
+   * is `moved`.
+   */
+  stack: { view: StackView; pulls: Record<number, PullView>; moved?: StackView } | null;
 }
 
 const span = (path: string, line: number, character: number, length: number): Location => ({
@@ -195,6 +206,7 @@ export async function fakeApi(page: Page, initial: Partial<World> = {}): Promise
     assistant: true,
     answers: [],
     asked: [],
+    stack: null,
     ...initial,
   };
 
@@ -239,6 +251,29 @@ export async function fakeApi(page: Page, initial: Partial<World> = {}): Promise
 
     if (rest === 'pulls') return json(route, 200, pullList);
     if (rest === `pulls/${pullView.number}`) return json(route, 200, pullView);
+
+    const stack = world.stack;
+    const stacked = /^pulls\/(\d+)$/.exec(rest ?? '');
+    if (stack && stacked) {
+      const layer = stack.pulls[Number(stacked[1])];
+      return layer ? json(route, 200, layer) : json(route, 404, notFound);
+    }
+    const stackRoute = /^stacks\/(\d+)(\/check)?$/.exec(rest ?? '');
+    if (stackRoute) {
+      if (!stack || Number(stackRoute[1]) !== stack.view.number) return json(route, 404, notFound);
+      const now = stack.moved ?? stack.view;
+      if (!stackRoute[2]) return json(route, 200, now);
+      // As the service's guard: the header names the snapshot being checked.
+      const header = request.headers()['x-workspace-stack'] ?? '';
+      if (header === `${String(now.number)}:${now.identity}`) return json(route, 200, { current: true });
+      return json(route, 409, {
+        error: stackChangedRecorded.error,
+        stack: {
+          number: now.number,
+          layers: now.layers.map((l) => ({ number: l.number, state: l.state, baseRef: '', headSha: l.headSha })),
+        },
+      });
+    }
     if (rest === 'navigation/reports') {
       world.reports.push(request.postDataJSON() as Report);
       return route.fulfill({ status: 204 });

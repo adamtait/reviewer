@@ -55,6 +55,14 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- Stack support in the review workspace (`docs/designs/pr-stacks.md`, stage
+  S2), off unless the configuration has a `stacks` block. A pull request in a
+  GitHub stack shows the stack: every layer, which are merged, out of date or
+  need a rebase, and a link to each. It is measured from its base branch, as
+  GitHub's own diff is. When the author pushes during a review, the page says
+  which layers moved and pauses stack-wide features until the reader reloads the
+  stack. New routes: `GET .../stacks/{n}` and `GET .../stacks/{n}/check`. See
+  `docs/workspace.md`, "Stacks".
 - The groundwork for reviewing GitHub stacks of pull requests in the workspace
   (`docs/designs/pr-stacks.md`, stage S1). Nothing a user sees changes yet, and
   stack support stays off unless the configuration has a `stacks` block. The

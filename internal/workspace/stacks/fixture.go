@@ -93,10 +93,9 @@ func (f Fixture) Plan() (stackmap.Snapshot, map[stackmap.Compare]stackmap.Compar
 	p := stackmap.NewPlanner(StackInput(f.Stack, f.TrunkTip))
 	for need := p.Next(); len(need) > 0; need = p.Next() {
 		for _, c := range need {
+			// A compare the recorder could not get was not written, and
+			// reads back as one GitHub did not answer, as it was.
 			r, err := f.Compare(c)
-			if errors.Is(err, errNotRecorded) {
-				return stackmap.Snapshot{}, nil, err
-			}
 			p.Give(c, CompareInput(r, err))
 		}
 	}

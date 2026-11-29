@@ -50,6 +50,8 @@ out of test 3's probe logs.
 | 7 | `github.base_ref` on stacked PRs | **New, and a defect in reviewer today.** For a PR in a stack, the event's `base_ref` is the stack's trunk, not the parent branch. reviewer's Action passes it as `--base`, so every upper layer is reviewed together with every layer below it. Of three candidate fixes, only diffing against the test merge commit's first parent (`HEAD^1`) was correct (7a). |
 | 8 | A lower layer amended, the layer above not restacked | **Answered.** GitHub's diff for the layer above starts at merge-base(current lower head, head) and then includes the lower layer's earlier version. `Compare(current lower head...head)` returns exactly GitHub's diff. |
 | 10 | E8: how compare returns files | **Answered.** Files do not page; one call returns up to 300 files whatever `per_page` says, and 300 is the only sign of truncation. |
+| 11 | E6: does GitHub serve a replaced commit? | **Answered: yes.** Archives of three replaced commits were served; the page showed "stack changed" from the guard and recovered with "reload stack". Run on a local workspace against live GitHub, not on Cloud Run. |
+| 12 | E7: a token with exactly the four permissions | **Not run.** GitHub names `pull_requests=read` for the stack read and `contents=read` for the other three calls, all within the four. A token with exactly those four is needed to confirm. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
@@ -358,6 +360,52 @@ carry none. Nothing in the response says the list was cut: 300 files is the only
 files as truncated. The existing comment on `ghclient.Compare` ("per_page=1: only the merge base is
 wanted, and without it GitHub sends up to 300 files") is wrong: `per_page=1` still sends every file
 and its patch.
+
+## 11. Experiment E6: does GitHub serve a commit a restack replaced? (2026-11-29)
+
+**Where.** No review workspace is deployed: `deploy/gcp` has only been tried against stubs, and this
+machine's Google Cloud account has the Cloud Run API turned off. E6 ran on the S2 build (#47) started
+locally, `stacks: {maxLayers: 50}`, connected to live GitHub with the session's token, the page in
+headless Chromium. Everything the design asks of E6 is the service's and GitHub's, not Cloud Run's.
+
+**Steps and results** (sandbox stack 27, #25 → #26, #26 out of date since §8):
+
+| Step | Result |
+| --- | --- |
+| Open #26 | The strip showed #25 and #26, "Out of date" on #26 |
+| Archive of a59f31a, #25's head before §8's amend | Served: 200, 12 entries |
+| Archive of 018f960, #10's head, squash-merged and its branch rebased | Served: 200, 9 entries |
+| Amend #25 again and force-push (2c6fe9f → 4ff7725, then → 7a790dc) | GitHub's stack showed the new head within 3 s |
+| Archive of the head just replaced | Served: 200, 12 entries |
+| The page's minute check, within 15 s of the page's own stack read | `{"current": true}`: the guard's 15-second copy, as designed |
+| The page's minute check, after 16 s | The notice: "This stack changed on GitHub: #25 moved. …"; the log has `stack_changed` |
+| "Reload stack" | New snapshot (3 compares fetched), notice gone, same page |
+
+**What this changes.** Nothing in the design. GitHub serves replaced commits, at least within hours of
+the replacement, so the "not found means stack changed" fallback is rarely reached; it stays as
+written. A change is seen within 60 s of the page's clock plus up to 15 s of the guard's copy, which
+the design already states.
+
+**Also checked, read-only, on `adamtait/reviewer` stack 45** (#43, #44, #46, #47; the repository is
+public, so the local configuration set `allowPublic` with `allowedLogins`): all four layers up to date
+and readable; #47's `pull_view` merge base and the snapshot's layer base were the same commit, with
+the same 43 files, so the page check matched; a second load fetched no compares.
+
+## 12. Experiment E7: a token with exactly the four permissions (not run)
+
+A fine-grained token can only be made on GitHub's settings page, so this needs the design owner. What
+GitHub names as required, from `X-Accepted-GitHub-Permissions` with the session's token:
+
+| Call | Permission GitHub names |
+| --- | --- |
+| `GET /repos/{o}/{r}/stacks/{n}` | `pull_requests=read` |
+| `GET /repos/{o}/{r}/git/ref/heads/{trunk}` | `contents=read` |
+| `GET /repos/{o}/{r}/compare/{base}...{head}` | `contents=read` |
+| `GET /repos/{o}/{r}/pulls/{n}` (with its `stack` field) | `pull_requests=read; contents=read` |
+
+All are within the workspace's four (Contents, Pull requests, Metadata, Actions, each read-only). To
+run E7: make a token with exactly those four on the sandbox, sign in to a workspace with it, open
+#26, and check that the strip appears and `GET .../stacks/27` answers 200.
 
 ## Still open
 

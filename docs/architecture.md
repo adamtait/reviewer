@@ -164,7 +164,7 @@ in memory under a byte limit (ADR-0030).
 | `source` | Unpacks a commit's archive into memory; the cache; text search. |
 | `catalog` | Lists and describes pull requests. |
 | `stackmap` | Plans the GitHub compares a stack needs, builds its snapshot, and labels every changed line with its layer, from GitHub's answers alone: standard library only, no network (ADR-0035, ADR-0036). |
-| `stacks` | Turns GitHub's stack and compare responses into `stackmap`'s input; reads recorded stacks for the tests. |
+| `stacks` | Builds a stack's snapshot from GitHub, keeps its compares in the cache, and checks a reader's snapshot against GitHub's stack before every stack-wide answer (the stack guard). |
 | `navigation`, `navigation/scip` | Finds a commit's CI-built index, decodes it, checks it against the commit's files, and answers definition and reference lookups by the design's five rules. |
 | `api`, `api/apitypes` | The route table, the middleware every request passes through, the handlers, and the request and response bodies. |
 | `scan` | Runs the secrets scanner over what is about to be sent to a model provider, in one fixed way that content cannot change. |

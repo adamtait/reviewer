@@ -453,6 +453,9 @@ func fill(pattern, owner, repo string) string {
 // does not exist: there must be no way to tell which is which.
 func TestNoRouteShowsARepositoryToAUserWithoutAccess(t *testing.T) {
 	w := newWorld(t)
+	// With stack support on, so the stack routes are walked doing their work
+	// and not merely answering that stacks are off.
+	w.stacksOn(50)
 	w.server.Add(probe())
 	carol := w.signIn("carol")
 	absent := w.do(http.MethodGet, "/api/v1/no/such/address", nil, carol, false)
@@ -521,7 +524,7 @@ func TestTheRouteTableMarksWhatNeedsASession(t *testing.T) {
 		"health": false, "sign_in": false, "sign_out": false, "me": true,
 		"pull_list": true, "pull_view": true, "tree": true, "file": true, "search": true,
 		"index_state": true, "definition": true, "references": true, "navigation_report": true,
-		"question": true,
+		"question": true, "stack_view": true, "stack_check": true,
 	}
 	for _, route := range w.server.Routes() {
 		needs, known := want[route.Name]

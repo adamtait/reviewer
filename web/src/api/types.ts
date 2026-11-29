@@ -302,6 +302,8 @@ export interface Ask {
   selection: AskSelection | null;
   /** The file the reader has open, or ''. The model is told its name. */
   path: string;
+  /** The tab's stack snapshot, on a question asked from an open layer of a stack. */
+  stack?: { number: number; identity: string };
 }
 
 /** A run of lines the model was given. `startLine` counts from 0 and `endLine` is exclusive. */

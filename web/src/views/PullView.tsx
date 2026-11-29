@@ -22,7 +22,7 @@ import { useHotkeys } from '../keys/useHotkeys';
 import { readClosed, writeClosed } from '../nav/closed';
 import { allAlreadyMerged, gutterFor, loadingGutter } from '../nav/labels';
 import { useLayerLabels, useStack } from '../nav/stack';
-import { type Quoted, useConversation } from '../nav/conversation';
+import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
 import {
   type Context,
   type Origin,
@@ -67,7 +67,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [mode, setMode] = useState<'diff' | 'new'>('diff');
   const [panel, setPanel] = useState<'none' | 'search' | 'help' | 'lookup' | 'assistant'>('none');
-  const conversation = useConversation(owner, repo, number);
+  const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
+  const conversation = useConversation(owner, repo, number, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const available = useMemo(() => new Set<Action>(assistant ? [...always, 'ask'] : always), [assistant]);
   const [sheet, setSheet] = useState<{ file: ChangedFile; at: LineRef } | null>(null);
@@ -114,6 +115,35 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   // says "labels loading" until they arrive.
   const labels = useLayerLabels(owner, repo, stack.state, number, stack.report);
   const { state: stackState, report: reportStack } = stack;
+  // Questions on an open, readable layer name the stack, and share its
+  // conversation with the other layers' pages.
+  useEffect(() => {
+    const snapshot = stackState.phase === 'ready' ? stackState.snapshot : null;
+    const here = snapshot?.layers.find((l) => l.number === number);
+    const current = snapshot && stackState.phase === 'ready' && stackState.notice?.kind !== 'changed';
+    setStackOptions(
+      pull?.stack
+        ? {
+            number: pull.stack.number,
+            handle:
+              current && here?.state === 'open' && here.readable && here.headSha === pull.headSha
+                ? { number: snapshot.number, identity: snapshot.identity }
+                : null,
+            onStackError: reportStack,
+          }
+        : undefined,
+    );
+  }, [stackState, number, pull, reportStack]);
+  const stackPaused = stackState.phase === 'ready' && stackState.notice?.kind === 'changed';
+  const commitName = useCallback(
+    (sha: string) => {
+      const snapshot = stackState.phase === 'ready' ? stackState.snapshot : null;
+      const layer = snapshot?.layers.find((l) => l.headSha === sha);
+      if (!layer) return null;
+      return `${sha === snapshot?.tip ? 'the stack tip, ' : ''}#${String(layer.number)}`;
+    },
+    [stackState],
+  );
   // One gutter per file, made once per set of labels: a new one would remake
   // that file's gutter on every render.
   const gutters = useMemo(() => {
@@ -618,6 +648,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
             pull={number}
             github={current.webUrl}
             conversation={conversation}
+            paused={stackPaused ? 'This stack changed on GitHub. Questions are paused until you reload the stack.' : undefined}
+            commitName={stackState.phase === 'ready' ? commitName : undefined}
             selection={quoted}
             onClearSelection={() => {
               setQuoted(null);

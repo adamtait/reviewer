@@ -16,7 +16,7 @@ import { ShortcutHelp } from '../components/ShortcutHelp';
 import { blobUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
-import { type Quoted, useConversation } from '../nav/conversation';
+import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
 import { gutterLabel } from '../nav/labels';
 import { useStack } from '../nav/stack';
 import {
@@ -59,7 +59,8 @@ const whyNoText: Record<Exclude<File['kind'], 'text'>, string> = {
 /** One file at one commit: where a search result or a "go to" lands, often outside the pull request's changes. */
 export function CodeView({ owner, repo, sha, path, line, pull, assistant = false }: CodeViewProps) {
   const available: ReadonlySet<Action> = new Set<Action>(assistant ? [...always, 'ask'] : always);
-  const conversation = useConversation(owner, repo, pull);
+  const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
+  const conversation = useConversation(owner, repo, pull, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [from, setFrom] = useState<PullView | null>(null);
@@ -125,6 +126,25 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
   const commitName = shownLayer
     ? `${sha === snapshot?.tip ? 'the stack tip, ' : ''}the head of #${String(shownLayer.number)}`
     : null;
+
+  // A question from this page names the stack only when the page shows the
+  // layer's own head; at any other commit it is today's question.
+  useEffect(() => {
+    const here = snapshot?.layers.find((l) => l.number === pull);
+    const current = stack.state.phase === 'ready' && stack.state.notice?.kind !== 'changed';
+    setStackOptions(
+      from?.stack && snapshot
+        ? {
+            number: from.stack.number,
+            handle:
+              current && here?.state === 'open' && here.readable && here.headSha === sha
+                ? { number: snapshot.number, identity: snapshot.identity }
+                : null,
+            onStackError: stack.report,
+          }
+        : undefined,
+    );
+  }, [snapshot, stack.state, stack.report, from, pull, sha]);
 
   const back = pull ? href({ view: 'pull', owner, repo, number: pull }) : null;
 
@@ -389,6 +409,19 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
             path={path}
             github={from?.webUrl}
             conversation={conversation}
+            paused={
+              stack.state.phase === 'ready' && stack.state.notice?.kind === 'changed'
+                ? 'This stack changed on GitHub. Questions are paused until you reload the stack.'
+                : undefined
+            }
+            commitName={
+              snapshot
+                ? (at) => {
+                    const layer = snapshot.layers.find((l) => l.headSha === at);
+                    return layer ? `${at === snapshot.tip ? 'the stack tip, ' : ''}#${String(layer.number)}` : null;
+                  }
+                : undefined
+            }
             selection={quoted}
             onClearSelection={() => {
               setQuoted(null);

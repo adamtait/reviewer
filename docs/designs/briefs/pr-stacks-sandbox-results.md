@@ -482,8 +482,8 @@ index workflow ran on all three heads (push runs, success). From #92's and #94's
 
 | Index | `e5helper`'s symbol |
 | --- | --- |
-| #92's head (6e7d8b7) | `scip-typescript npm reviewer-sandbox 0.0.0 src/e5/\`lib.ts\`/e5helper().` |
-| #94's head, the tip (56a371a) | `scip-typescript npm reviewer-sandbox 0.1.0 src/e5/\`lib.ts\`/e5helper().`, defined in `lib.ts` and used in `use.ts` |
+| #92's head (6e7d8b7) | ``scip-typescript npm reviewer-sandbox 0.0.0 src/e5/`lib.ts`/e5helper().`` |
+| #94's head, the tip (56a371a) | ``scip-typescript npm reviewer-sandbox 0.1.0 src/e5/`lib.ts`/e5helper().``, defined in `lib.ts` and used in `use.ts` |
 
 **What this changes.** The exact lookup from #92 finds nothing at the tip. S4 builds the lookup that
 leaves the version out (`scip.WithoutVersion`, the index's version-free map), used only when the

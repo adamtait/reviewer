@@ -14,11 +14,13 @@ import { Link } from '../components/Link';
 import { InlineMarkdown } from '../components/Markdown';
 import { type LookupResult, LookupResults } from '../components/References';
 import { SearchPanel } from '../components/SearchPanel';
+import { StackStrip } from '../components/StackStrip';
 import { ShortcutHelp } from '../components/ShortcutHelp';
 import { commentUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { readClosed, writeClosed } from '../nav/closed';
+import { useStack } from '../nav/stack';
 import { type Quoted, useConversation } from '../nav/conversation';
 import {
   type Context,
@@ -103,6 +105,9 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
 
   const pull = state.phase === 'ready' ? state.pull : null;
   const files = useMemo(() => pull?.files ?? [], [pull]);
+  // The stack this pull request is a layer of, if any. The page draws at once
+  // from the pull request view; the strip follows when the snapshot arrives.
+  const stack = useStack(owner, repo, pull);
 
   const scrollTo = useCallback((path: string) => {
     document.querySelector(`[data-path="${CSS.escape(path)}"]`)?.scrollIntoView({ block: 'start' });
@@ -410,6 +415,14 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
               Open on GitHub
             </a>
           </p>
+          <StackStrip
+            owner={owner}
+            repo={repo}
+            current={current.number}
+            state={stack.state}
+            webUrl={current.webUrl}
+            onReload={stack.reload}
+          />
           <div className="toolbar">
             <button
               type="button"

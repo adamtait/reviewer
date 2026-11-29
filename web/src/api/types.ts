@@ -26,7 +26,10 @@ export type ErrorCode =
   | 'rejected'
   | 'no_repository'
   | 'not_listed'
-  | 'no_assistant';
+  | 'no_assistant'
+  | 'stack_changed'
+  | 'stack_too_long'
+  | 'github_rate_limited';
 
 export interface RepositoryRef {
   owner: string;
@@ -83,6 +86,72 @@ export interface PullView {
   files: ChangedFile[];
   filesTruncated: boolean;
   webUrl: string;
+  /** Where the pull request sits in a GitHub stack, when it is in one and stack support is on. */
+  stack?: StackRef;
+  /** Why a pull request in a stack gets no stack view, when the reader should be told. */
+  stackUnavailable?: StackUnavailable;
+}
+
+export interface StackRef {
+  number: number;
+  /** Counted from 1 at the bottom. */
+  position: number;
+  size: number;
+  trunk: string;
+}
+
+export interface StackUnavailable {
+  reason: string;
+}
+
+/** A stack's snapshot. Every stack-wide request names it by `identity`. */
+export interface StackView {
+  number: number;
+  trunk: string;
+  /** Absent when no layer is open. */
+  trunkMergeBase?: string;
+  /** The top open layer's head. Absent when no layer is open. */
+  tip?: string;
+  identity: string;
+  layers: StackLayer[];
+}
+
+export interface StackLayer {
+  number: number;
+  title: string;
+  state: string;
+  draft: boolean;
+  merged: boolean;
+  /** A merged layer whose changes did not reach the trunk; the open layer above it needs a rebase. */
+  leftBehind: boolean;
+  needsRebase: boolean;
+  upToDate: boolean;
+  /** GitHub answered for this layer and every layer below it. */
+  readable: boolean;
+  headSha: string;
+  /** Where the layer's own diff starts. Absent for a merged, closed or unreadable layer. */
+  layerBaseSha?: string;
+  changedFiles: number;
+}
+
+/** A layer as GitHub has it now, in a stack_changed answer. */
+export interface StackLayerState {
+  number: number;
+  state: string;
+  baseRef: string;
+  headSha: string;
+}
+
+export interface StackChangedError extends ApiError {
+  stack: { number: number; layers: StackLayerState[] };
+}
+
+export interface RateLimitedError extends ApiError {
+  retryAfterSeconds: number;
+}
+
+export interface StackCheck {
+  current: boolean;
 }
 
 export type EntryKind = 'text' | 'binary' | 'too_large' | 'other';

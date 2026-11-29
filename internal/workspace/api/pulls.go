@@ -99,7 +99,7 @@ func (s *Server) viewPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	obs.From(r.Context()).SetPull(number)
-	view, err := catalog.View(r.Context(), client, repo, number, s.WebBaseURL)
+	view, _, err := catalog.View(r.Context(), client, repo, number, s.WebBaseURL, s.Stacks != nil)
 	if err != nil {
 		s.fail(w, r, err)
 		return

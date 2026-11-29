@@ -83,7 +83,7 @@ func (s *Server) question(w http.ResponseWriter, r *http.Request) {
 		fields.SetPull(body.PullNumber)
 		// Likewise the pull request: without it, the two tools that read it
 		// tell the model there is none.
-		if view, err := catalog.View(r.Context(), client, repo, body.PullNumber, s.WebBaseURL); err == nil {
+		if view, _, err := catalog.View(r.Context(), client, repo, body.PullNumber, s.WebBaseURL, s.Stacks != nil); err == nil {
 			pull := &assistant.Pull{Number: view.Number, Title: view.Title, Description: view.Body}
 			for _, f := range view.Files {
 				pull.Files = append(pull.Files, assistant.ChangedFile{Path: f.Path, PreviousPath: f.PreviousPath, Status: f.Status})

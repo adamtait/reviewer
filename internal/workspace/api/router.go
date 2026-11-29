@@ -15,6 +15,7 @@ import (
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
 	"github.com/adamtait/reviewer/internal/workspace/obs"
 	"github.com/adamtait/reviewer/internal/workspace/source"
+	"github.com/adamtait/reviewer/internal/workspace/stacks"
 )
 
 // Route is one entry in the route table.
@@ -56,6 +57,11 @@ type Deps struct {
 	Navigation *navigation.Service
 	// Gateway answers questions. Nil when no repository has an assistant.
 	Gateway *gateway.Gateway
+	// Stacks builds and checks stack snapshots. Nil when stack support is off.
+	Stacks *stacks.Service
+	// StacksOff is why stack support is off, when that is something readers
+	// should see (the cache is too small for it); empty otherwise.
+	StacksOff string
 	// WebBaseURL is GitHub's web address, which links to GitHub are built on.
 	WebBaseURL string
 	// Web serves the web application: its page for every address that is not

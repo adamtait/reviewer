@@ -116,12 +116,19 @@ Each goal names a check. The Verification Plan maps each check to a test or a ha
 3.  **Label every changed line with the layer that last changed it.** Every line of every layer's
     own change carries a layer label, available when the page opens, not
     only for files the reader has opened. A label is never a wrong layer: when the data does not
-    settle it, the label is "unknown" with the reason. *Checked by:* experiment E4: labels compared
-    line by line with `git blame` on a local clone. Pass: no wrong labels; unknown lines at most 2%
-    of all labelled lines per stack on stacks where every layer is up to date; in the out-of-date,
-    amended, left-behind and merge-commit states, every line is either right or "unknown", and a
-    line an out-of-date layer inherited from an older version of the layer below counts as right only
-    if it reads "unknown".
+    settle it, the label is "unknown" with the reason. A layer's change is its whole diff, as GitHub
+    shows it: the lines that diff adds are that layer's, however many commits the layer has. Where a
+    line's text repeats in a file (a closing brace, a blank line), which copy is "the same" line is
+    the diff's matching, which can differ from `git blame` walking the layer's commits one at a time.
+    *Checked by:* experiment E4: labels compared line by line with `git blame` on a local clone, over
+    a history made with one commit per layer (`stacklabelcheck -oracle layers`) where every layer is
+    up to date, and over the real commits in the other states. Pass: no wrong labels; unknown lines
+    at most 2% of all labelled lines per stack on stacks where every layer is up to date; in the
+    out-of-date, amended, left-behind and merge-commit states, every line is either right or
+    "unknown", and a line an out-of-date layer inherited from an older version of the layer below
+    counts as right only if it reads "unknown". Disagreements with blame over the real commits on an
+    up-to-date stack are reported, and must all be lines whose text repeats in the file.
+    (Restated 2026-11-29, decision D7, after E4.)
 4.  **Find uses across the stack.** Find-references on a layer's page also lists uses that higher
     layers add or change, grouped by the layer that added them, each opening at the tip. *Checked
     by:* a test in which a function added in layer 1 is called only in layer 3, and find-references
@@ -1158,6 +1165,7 @@ and Alternatives Considered refer to them by number.
 | D4 | 2026-11-28 | How decisions are recorded | New ADRs only; ADRs 0029 to 0034 untouched (chosen over amending ADR-0031 in place, and over waiting to supersede). |
 | D5 | 2026-11-28 | Whether uses from the tip's index are checked against the tip's text | Checked, loading the tip's archive (chosen over trusting the index). |
 | D6 | 2026-11-28 | An out-of-date layer's lines that overlap a lower layer's later changes | "Unknown" (chosen over labelling from the trunk merge base, which can give a wrong layer). |
+| D7 | 2026-11-29 | What "the layer that last changed a line" means for E4 | A layer's whole diff, as GitHub shows it, checked against blame over one commit per layer (chosen over per-commit blame, under which 76 repeated lines in one layer of stack 29 match differently, and over falling back to file-level labels). Sandbox results §13. |
 
 --------------------------------------------------------------------------------
 
@@ -1836,7 +1844,9 @@ package says which is meant.
 *   **Type / Scope**: Go command, script, and measurement.
 *   **Proposed Changes**: `stacklabelcheck`, given a fixture directory and a local clone, runs
     `stackmap.NewPlanner` and `stackmap.Compose` on the recorded responses through `convert.go`, and
-    compares every labelled line with `git blame <trunk merge base>..<layer head> -- <file>`. Each
+    compares every labelled line with `git blame <trunk merge base>..<layer head> -- <file>`, over
+    the real commits or (`-oracle layers`, Goal 3's check for up-to-date stacks) over a history made
+    with one commit per layer. Each
     blamed commit maps to the layer whose own Compare range (comparison point to head) contains it;
     boundary (`^`) lines map to trunk; a line blamed to a left-behind layer M is right if it reads
     "already merged (#M)". Lines in files an out-of-date layer inherited from an older version of the

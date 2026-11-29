@@ -52,7 +52,7 @@ out of test 3's probe logs.
 | 10 | E8: how compare returns files | **Answered.** Files do not page; one call returns up to 300 files whatever `per_page` says, and 300 is the only sign of truncation. |
 | 11 | E6: does GitHub serve a replaced commit? | **Answered: yes.** Archives of three replaced commits were served; the page showed "stack changed" from the guard and recovered with "reload stack". Run on a local workspace against live GitHub, not on Cloud Run. |
 | 12 | E7: a token with exactly the four permissions | **Not run.** GitHub names `pull_requests=read` for the stack read and `contents=read` for the other three calls, all within the four. A token with exactly those four is needed to confirm. |
-| 13 | E4: are composed labels right? | **No wrong label at layer granularity; 228 disagreements with per-commit blame, all on repeated lines.** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. Needs the design owner's call on Goal 3 (§13). |
+| 13 | E4: are composed labels right? | **Pass, under Goal 3 as restated (D7).** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. |
 | 14 | Goal 7: calls and memory on a 50-layer stack | **Pass.** 52 calls to open it; a page open and a reference lookup read 2 archives and 1 index. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
@@ -451,10 +451,12 @@ are valid ways to match identical lines; they disagree about which `}` is "the s
 another layer's text, and no trunk line, is involved; the layers oracle, which blames each layer as
 one change, finds no wrong line in 85,289.
 
-**What this changes.** Under Goal 3 as written ("compared line by line with `git blame`; pass: no
-wrong labels"), E4 does not pass on stack 29. Whether it should is the design owner's call:
-restate Goal 3 at layer granularity (a layer's lines are those its whole diff adds, as GitHub shows
-it), or fall back to file-level labels (S3 item 7). The composer cannot tell a repeated line from a
+**What this changes.** Under Goal 3 as first written ("compared line by line with `git blame`;
+pass: no wrong labels"), E4 did not pass on stack 29. On 2026-11-29 the design owner restated Goal 3
+at layer granularity (decision D7): a layer's lines are those its whole diff adds, as GitHub shows
+it, checked against blame over one commit per layer, with per-commit disagreements reported and
+required to be repeated lines. Under it E4 passes, and line labels stay; file-level labels (S3 item
+7) are not needed. ADR-0036 records the caveat. The composer cannot tell a repeated line from a
 unique one: it never holds text.
 
 ## 14. Goal 7 hand check on the 50-layer stack (2026-11-29)

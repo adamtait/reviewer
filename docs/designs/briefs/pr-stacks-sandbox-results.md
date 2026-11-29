@@ -54,6 +54,7 @@ out of test 3's probe logs.
 | 12 | E7: a token with exactly the four permissions | **Not run.** GitHub names `pull_requests=read` for the stack read and `contents=read` for the other three calls, all within the four. A token with exactly those four is needed to confirm. |
 | 13 | E4: are composed labels right? | **Pass, under Goal 3 as restated (D7).** Blamed one commit per layer, 85,289 lines across 10 stacks are right or "unknown" (0 wrong). Blamed over the real commits, stack 29 has 76 lines (×3 views) whose text repeats in the file (`}`, blank lines) where blame and the layer's whole diff match lines differently. |
 | 14 | Goal 7: calls and memory on a 50-layer stack | **Pass.** 52 calls to open it; a page open and a reference lookup read 2 archives and 1 index. |
+| 15 | E5: does a layer head's symbol match in the tip's index? | **No, after a version bump.** scip-typescript writes the package version into every symbol; with `package.json` at 0.1.0 in the layer above, `e5helper` is `reviewer-sandbox 0.1.0 …` at the tip and `0.0.0` at its own layer. S4 builds the version-free lookup. |
 | 9 | A layer merged with a merge commit | **Answered.** GitHub rebases the layer above, as after a squash. The merged head is an ancestor of both the trunk and the layer above, so "an ancestor of the layer above" alone does not mean "left behind". |
 
 ## 1. Discovery and permission
@@ -472,6 +473,21 @@ lookup at its head:
 | Indexes read | 1 | at most 2 |
 | `labels_composed` | 161 KB, 5 ms, no compare fetched again | — |
 | Gutter | 54 cells on the page, none empty | — |
+
+## 15. Experiment E5: a symbol across a version bump (2026-11-29)
+
+Sandbox stack 95: #92 adds `src/e5/lib.ts` with `export function e5helper`, #93 changes
+`package.json`'s version from 0.0.0 to 0.1.0, #94 adds `src/e5/use.ts`, which calls `e5helper`. The
+index workflow ran on all three heads (push runs, success). From #92's and #94's artifacts:
+
+| Index | `e5helper`'s symbol |
+| --- | --- |
+| #92's head (6e7d8b7) | `scip-typescript npm reviewer-sandbox 0.0.0 src/e5/\`lib.ts\`/e5helper().` |
+| #94's head, the tip (56a371a) | `scip-typescript npm reviewer-sandbox 0.1.0 src/e5/\`lib.ts\`/e5helper().`, defined in `lib.ts` and used in `use.ts` |
+
+**What this changes.** The exact lookup from #92 finds nothing at the tip. S4 builds the lookup that
+leaves the version out (`scip.WithoutVersion`, the index's version-free map), used only when the
+exact lookup finds nothing, and the answer says so (`index_without_version`).
 
 ## Still open
 

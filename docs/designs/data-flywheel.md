@@ -516,8 +516,12 @@ Deploys are recorded by GitHub's own deployment records. One shared step, added 
 deploy workflows, creates a deployment and its status for the environment and commit, for both
 kinds of deploy; it gives attribution the time and place each ref was deployed, which a ref range
 alone does not say. If FW-0 shows that jobs naming an `environment:` already create deployment
-records, the step only sets statuses. Incidents are issues from an issue form with a fixed label
-and fields for the environment, a deployment, release or commit, and a start time. Anyone with
+records, the step only sets statuses. Incidents are issues with a fixed label and fields for the
+environment, a deployment, release or commit, and a start time, filed from an issue form by a
+person, or by `reviewer incident open` and `resolve` from another tool, such as an incident tool's
+automation or a deploy pipeline. The command keys the issue by the source tool's own incident ID,
+so a repeated delivery opens one issue, and needs only Issues write. The issue stays the one
+record of an incident that stage 2 and the trip job read; no other tool is read. Anyone with
 write access can create deployment records and incident issues; that forgery risk is accepted for
 labels, and no gate decision reads them.
 
@@ -1108,7 +1112,8 @@ the risk-gated-merge design.
 *   **Pros**: Systems without a GitHub token can post.
 *   **Cons**: A service to run, against ADR-0008; forged events would become forged labels.
 *   **Reason for Rejection**: Not chosen for the versions this design covers: GitHub's deployment
-    records and an incident issue form first.
+    records, an incident issue form, and `reviewer incident`, which a system without a GitHub
+    workflow runs with an Issues-write token, first.
 
 #### AF-26: A `reviewer` command that rolls back
 

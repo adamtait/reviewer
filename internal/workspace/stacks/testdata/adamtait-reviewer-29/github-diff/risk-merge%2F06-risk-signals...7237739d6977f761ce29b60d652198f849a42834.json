@@ -1,0 +1,91 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 11,
+      "changes": 11,
+      "deletions": 0,
+      "filename": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "additions": 21,
+      "changes": 21,
+      "deletions": 0,
+      "filename": "README.md",
+      "status": "modified"
+    },
+    {
+      "additions": 13,
+      "changes": 17,
+      "deletions": 4,
+      "filename": "cmd/reviewer/flags.go",
+      "status": "modified"
+    },
+    {
+      "additions": 20,
+      "changes": 30,
+      "deletions": 10,
+      "filename": "cmd/reviewer/main.go",
+      "status": "modified"
+    },
+    {
+      "additions": 506,
+      "changes": 506,
+      "deletions": 0,
+      "filename": "cmd/reviewer/owners.go",
+      "status": "added"
+    },
+    {
+      "additions": 359,
+      "changes": 359,
+      "deletions": 0,
+      "filename": "cmd/reviewer/owners_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 80,
+      "changes": 80,
+      "deletions": 0,
+      "filename": "docs/adr/0036-codeowners-lint-exits-nonzero.md",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "docs/adr/README.md",
+      "status": "modified"
+    },
+    {
+      "additions": 294,
+      "changes": 294,
+      "deletions": 0,
+      "filename": "docs/merge-classes.md",
+      "status": "added"
+    },
+    {
+      "additions": 24,
+      "changes": 29,
+      "deletions": 5,
+      "filename": "internal/codeowners/codeowners.go",
+      "status": "modified"
+    },
+    {
+      "additions": 28,
+      "changes": 28,
+      "deletions": 0,
+      "filename": "internal/codeowners/codeowners_test.go",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+  },
+  "status": "ahead",
+  "total_commits": 3
+}

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, isSignedOut, setSignedOutListener } from './api/client';
 import type { Me } from './api/types';
 import { Link } from './components/Link';
+import { ConversationStore, type Exchange } from './nav/conversation';
 import { navigate, parse, safeNext, useAddress } from './router';
 import { CodeView } from './views/CodeView';
 import { NotFound } from './views/NotFound';
@@ -19,6 +20,9 @@ export function App() {
   const url = new URL(address);
   const place = parse(url);
   const [session, setSession] = useState<Session>({ phase: 'loading' });
+  // The tab's conversations with the assistant, kept across moves between
+  // pages and lost on reload.
+  const conversations = useRef(new Map<string, Exchange[]>());
 
   const load = useCallback(() => {
     api
@@ -90,7 +94,7 @@ export function App() {
     );
 
   return (
-    <>
+    <ConversationStore.Provider value={conversations.current}>
       <header className="app-header">
         <Link to="/" className="app-name">
           Review workspace
@@ -132,6 +136,6 @@ export function App() {
         />
       ) : null}
       {place.view === 'notfound' ? <NotFound /> : null}
-    </>
+    </ConversationStore.Provider>
   );
 }

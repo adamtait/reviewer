@@ -98,9 +98,19 @@ A GitHub Action and a local poller, both built unconditionally (ADR-0019). The
 Action runs on `pull_request`, never `pull_request_target`, so a fork's code is
 never run with a token that can write (ADR-0018).
 
+On a `pull_request` checkout, `HEAD` is GitHub's test merge commit, and a pull
+request's review is measured from that commit's first parent: the base with every
+pull request below this one already merged in. For an ordinary pull request that is
+the base branch's tip, the same as its merge base. For a pull request in a GitHub
+stack it is what keeps the review to that layer: the event's `base_ref` names the
+stack's trunk, not the branch below, and GitHub builds each layer's test merge
+commit on top of the one below it. An explicit `--base` naming the pull request's
+own base branch or its stack's trunk is read as asking for this; any other
+`--base` wins as given.
+
 ## The risk record is a separate job
 
-`reviewer risk` (ADR-0035) is not a reporter of the review run. It runs as its own
+`reviewer risk` (ADR-0039) is not a reporter of the review run. It runs as its own
 job, `risk`, beside the review job and in parallel with it, through the same
 action with `mode: risk`, and it holds `actions: read` on top of the review job's
 two permissions so it can download the navigation index (ADR-0034); the review
@@ -169,11 +179,13 @@ in memory under a byte limit (ADR-0030).
 | `identity`, `access` | Sign-in, and "can this user read this repository", which is GitHub's answer. |
 | `source` | Unpacks a commit's archive into memory; the cache; text search. |
 | `catalog` | Lists and describes pull requests. |
+| `stackmap` | Plans the GitHub compares a stack needs, builds its snapshot, and labels every changed line with its layer, from GitHub's answers alone: standard library only, no network (ADR-0035, ADR-0036). |
+| `stacks` | Builds a stack's snapshot from GitHub, keeps its compares in the cache, and checks a reader's snapshot against GitHub's stack before every stack-wide answer (the stack guard). |
 | `navigation` | Finds a commit's CI-built index, decodes it, checks it against the commit's files, and answers definition and reference lookups by the design's five rules. The decoder (`internal/scip`) and the run-selection and unzip rules (`internal/scipfetch`) sit outside `internal/workspace` because the CLI reads the same index; `rules_test.go` holds them to the service's rules too. |
 | `api`, `api/apitypes` | The route table, the middleware every request passes through, the handlers, and the request and response bodies. |
 | `scan` | Runs the secrets scanner over what is about to be sent to a model provider, in one fixed way that content cannot change. |
 | `gateway` | The one way out to a model provider: scans, calls the repository's provider, runs the tools the model asks for, applies the limits. |
-| `assistant` | Builds a question for the gateway, with the six read-only tools bound to the commit. |
+| `assistant` | Builds a question for the gateway, with the six read-only tools bound to the commit; on a layer of a stack, a `layer` argument to read the tip, and `stack_outline` and `layer_of` (ADR-0038). |
 | `web` | Embeds the built web application and serves it under a content security policy. |
 | `testgithub` | A stand-in for GitHub's API, for the tests. |
 

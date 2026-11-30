@@ -104,11 +104,16 @@ type outcomeReader interface {
 	ListReviewComments(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.ReviewComment, error)
 	ListIssueComments(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.IssueComment, error)
 	ListTimelineEvents(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.TimelineEvent, error)
-	CompareFiles(ctx context.Context, repo ghclient.Repo, base, head string) ([]ghclient.ChangedFile, error)
+	CompareFiles(ctx context.Context, repo ghclient.Repo, base, head string, maxBytes int64) (ghclient.CompareResult, error)
 	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
 	Blame(ctx context.Context, repo ghclient.Repo, sha, path string) ([]ghclient.BlameRange, error)
 	PullRequestsForCommit(ctx context.Context, repo ghclient.Repo, sha string) ([]int, error)
 }
+
+// compareBytes bounds one comparison's response. A comparison larger than this
+// is too big to say which files a review's comments were followed by, so the
+// first-review label is unknown rather than the command failing.
+const compareBytes = 32 << 20
 
 // The labels, as they appear in the output.
 const (
@@ -441,21 +446,21 @@ func firstReviewLabel(ctx context.Context, client outcomeReader, repo ghclient.R
 		return reviewUnchanged, nil
 	}
 
-	changed, err := client.CompareFiles(ctx, repo, first.CommitID, pr.Head.SHA)
-	if errors.Is(err, ghclient.ErrNotFound) {
+	compared, err := client.CompareFiles(ctx, repo, first.CommitID, pr.Head.SHA, compareBytes)
+	if errors.Is(err, ghclient.ErrNotFound) || errors.Is(err, ghclient.ErrCompareTooLarge) {
 		return reviewUnknown, nil
 	}
 	if err != nil {
 		return "", fmt.Errorf("comparing #%d's first-reviewed commit with its merged head: %w", pr.Number, err)
 	}
-	for _, f := range changed {
+	for _, f := range compared.Files {
 		// Changes requested with no line comments named no file, so any
 		// later change answers it.
 		if len(commented) == 0 || commented[f.Filename] || (f.PreviousFilename != "" && commented[f.PreviousFilename]) {
 			return reviewChanged, nil
 		}
 	}
-	if len(changed) >= ghclient.MaxCompareFiles {
+	if compared.Truncated {
 		return reviewUnknown, nil
 	}
 	return reviewUnchanged, nil

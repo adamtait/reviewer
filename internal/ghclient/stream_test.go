@@ -266,3 +266,86 @@ func TestAnArtifactDownloadFollowsItsRedirectWithoutTheToken(t *testing.T) {
 		t.Errorf("body %q, token sent to storage %q", raw, tokenAtStorage)
 	}
 }
+
+// Compare does not page its files (sandbox §10): one call, and the file list is
+// read from it, patches and all.
+func TestCompareFilesReadsOneResponse(t *testing.T) {
+	var asked []string
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path+"?"+r.URL.RawQuery)
+		fmt.Fprint(w, `{"status":"diverged","ahead_by":2,"behind_by":1,
+			"merge_base_commit":{"sha":"mb"},
+			"files":[{"filename":"a.ts","status":"added","patch":"@@ -0,0 +1 @@\n+a"},
+			         {"filename":"big.bin","status":"modified"}]}`)
+	})
+	got, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "base", "head", 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 1 || asked[0] != "/repos/o/r/compare/base...head?per_page=1" {
+		t.Errorf("asked for %q", asked)
+	}
+	if got.Status != "diverged" || got.AheadBy != 2 || got.BehindBy != 1 || got.MergeBase != "mb" {
+		t.Errorf("result = %+v", got)
+	}
+	if len(got.Files) != 2 || got.Files[0].Patch == "" || got.Files[1].Patch != "" {
+		t.Errorf("files = %+v; want the patch kept, and an omitted patch left empty", got.Files)
+	}
+	if got.Truncated {
+		t.Error("two files is not GitHub's limit")
+	}
+}
+
+func TestCompareFilesReportsEachStatus(t *testing.T) {
+	for _, status := range []string{"ahead", "behind", "identical", "diverged"} {
+		_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprintf(w, `{"status":%q,"merge_base_commit":{"sha":"mb"},"files":[]}`, status)
+		})
+		got, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "b", "h", 1<<20)
+		if err != nil || got.Status != status {
+			t.Errorf("%s: got %+v, %v", status, got, err)
+		}
+	}
+}
+
+// 300 files is the only sign that GitHub cut the list.
+func TestCompareFilesMarksGitHubsLimitAsTruncated(t *testing.T) {
+	var files strings.Builder
+	for i := 0; i < CompareFileLimit; i++ {
+		if i > 0 {
+			files.WriteString(",")
+		}
+		fmt.Fprintf(&files, `{"filename":"f%d.ts","status":"added","patch":"@@ -0,0 +1 @@\n+x"}`, i)
+	}
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprintf(w, `{"status":"ahead","merge_base_commit":{"sha":"mb"},"files":[%s]}`, files.String())
+	})
+	got, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "b", "h", 10<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Truncated || len(got.Files) != CompareFileLimit {
+		t.Errorf("truncated = %v, files = %d", got.Truncated, len(got.Files))
+	}
+}
+
+// Too large is its own error, so the caller can remember it rather than retry,
+// and a response exactly at the limit is accepted.
+func TestCompareFilesRefusesAResponseOverItsLimit(t *testing.T) {
+	body := `{"status":"ahead","merge_base_commit":{"sha":"mb"},"files":[]}`
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, body) })
+	if _, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "b", "h", int64(len(body))); err != nil {
+		t.Fatalf("a response exactly at the limit: %v", err)
+	}
+	_, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "b", "h", int64(len(body)-1))
+	if !errors.Is(err, ErrCompareTooLarge) {
+		t.Fatalf("one byte over: want ErrCompareTooLarge, got %v", err)
+	}
+}
+
+func TestCompareFilesWantsAMergeBase(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `{"files":[]}`) })
+	if _, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "b", "h", 1<<20); err == nil {
+		t.Error("want a response with no merge base to be an error")
+	}
+}

@@ -340,7 +340,7 @@ Every reviewer completed on the first attempt, so none was retried.
 * **Reviewer Lens:** `egm-style`, `egm-implementation-readiness`, `egm-codebase-details`
 * **Affected Scope:** `L1024-L1025` (item 23)
 * **Discrepancy Description**: The plan says "so the binary has no cloud client (ADR-0004)". ADR-0004 is "Route every repository-specific value through Config" (`docs/adr/0004-repo-specific-values-behind-config.md:2`) and says nothing about cloud clients. The closest recorded rationale is ADR-0021: "The project has one non-test Go dependency and that is worth keeping" (`docs/adr/0021-six-model-paths-one-provider-interface.md:87-89`).
-* **Rationale & Recommendation**: Cite ADR-0021, or record the rule in ADR-0042.
+* **Rationale & Recommendation**: Cite ADR-0021, or record the rule in ADR-0046.
 * **Severity note:** `egm-style` rated this Major. `egm-implementation-readiness` and `egm-codebase-details` rated it Nit.
 
 #### IR-11. The scan, trip and reveal behaviours are not defined - Severity: Major
@@ -396,19 +396,19 @@ Every reviewer completed on the first attempt, so none was retried.
 * **Rationale & Recommendation**: Add `write.go` and `plan_test.go` to the item. Name the destination path, its condition and the golden path. Say what the test asserts for a wholly commented-out file.
 * **Severity note:** `egm-implementation-readiness` and `egm-codebase-details` rated this Major. `egm-style` rated the marker point Nit.
 
-#### CB-6. The ADR items are empty, ADR-0045 is undefined, and this ADR log does not allow "amends" - Severity: Major
+#### CB-6. The ADR items are empty, ADR-0049 is undefined, and this ADR log does not allow "amends" - Severity: Major
 * **Reviewer Lens:** `egm-codebase-details`, `egm-style`, `egm-implementation-readiness`
 * **Affected Scope:** `L1051` (item 27), `L1088` (item 32), `L1126-L1130` (item 38), `L1171` (item 44)
 * **Discrepancy Description**:
   * Items 27, 32 and 44 are headings with no Proposed Changes.
-  * ADR-0045 (`L1171`) is not in the "Changes to recorded decisions" table (design lines 508-513), which stops at ADR-0044.
-  * The design says ADR-0042 "amends" ADR-0016 and ADR-0024, and ADR-0043 amends ADR-0035 (design line 511). All three are Accepted (`docs/adr/README.md:33, 41, 52`). In this log:
+  * ADR-0049 (`L1171`) is not in the "Changes to recorded decisions" table (design lines 508-513), which stops at ADR-0048.
+  * The design says ADR-0046 "amends" ADR-0016 and ADR-0024, and ADR-0047 amends ADR-0039 (design line 511). All three are Accepted (`docs/adr/README.md:33, 41, 52`). In this log:
     * accepted ADRs are superseded, never edited (`docs/adr/0000-record-architecture-decisions.md:25-26`);
     * `tools/checkadrs` allows only status-block edits to accepted ADRs (`tools/checkadrs/main.go:251-279`);
     * it requires supersession links in both directions (`main.go:190-219`).
 
     No status-block edits are listed.
-* **Rationale & Recommendation**: Give each ADR item one Proposed Changes line with its decision, its status, and what it supersedes, or "supersedes nothing". List the affected ADR files with their markers, for example "`docs/adr/0016-github-comments-as-the-store.md` (Modify: status block, Superseded by ADR-0042)". Add ADR-0045 to the table.
+* **Rationale & Recommendation**: Give each ADR item one Proposed Changes line with its decision, its status, and what it supersedes, or "supersedes nothing". List the affected ADR files with their markers, for example "`docs/adr/0016-github-comments-as-the-store.md` (Modify: status block, Superseded by ADR-0046)". Add ADR-0049 to the table.
 * **Severity note:** `egm-codebase-details` and `egm-style` rated this Major. `egm-implementation-readiness` rated it Nit.
 
 #### IR-14. The judge's output contract and configuration are undefined - Severity: Major
@@ -591,7 +591,7 @@ Every reviewer completed on the first attempt, so none was retried.
   * **Combined markers.**
     * Item 26 says "Modify or Create" (see IR-13).
     * Item 34 says "Modify or Create": PR-63 creates `decide.go` and `human.go` (`docs/designs/risk-gated-merge.md:1270`), and `artifact.go` is new.
-    * Item 38: `docs/merge-classes.md` exists, and ADR-0041 does not.
+    * Item 38: `docs/merge-classes.md` exists, and ADR-0045 does not.
   * **A directory instead of files.** Item 33 names the directory `internal/policy`. PR-62 creates `policy.go` and `predicates.go` (`risk-gated-merge.md:1262`).
   * **Unnamed test files.** Items 2, 9, 18, 23 to 25, 28, 30, 34, 35 and 39 to 41 say "and tests" or "its tests". Some of the implied names do not exist: there is no `internal/laneb/gather_test.go` and no `internal/ghclient/write_test.go`.
 * **Rationale & Recommendation**: Give one exact path per file, each with one marker.

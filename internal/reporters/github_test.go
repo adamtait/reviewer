@@ -139,7 +139,7 @@ func TestOnlyHighConfidenceIsPostedInline(t *testing.T) {
 		t.Fatalf("want the deferred finding accounted for, got %q", out.String())
 	}
 	if len(f.labelled) != 0 {
-		t.Fatalf("the review reporter must not touch labels; that is `reviewer risk` (ADR-0035): %v", f.labelled)
+		t.Fatalf("the review reporter must not touch labels; that is `reviewer risk` (ADR-0039): %v", f.labelled)
 	}
 	if len(f.postedIssues) != 1 {
 		t.Fatalf("want the medium-confidence finding in one summary comment, got %v", f.postedIssues)

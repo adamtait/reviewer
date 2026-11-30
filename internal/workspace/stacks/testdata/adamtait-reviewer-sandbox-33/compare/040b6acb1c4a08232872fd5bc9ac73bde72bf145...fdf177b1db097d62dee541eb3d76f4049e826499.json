@@ -1,0 +1,22 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "040b6acb1c4a08232872fd5bc9ac73bde72bf145"
+  },
+  "behind_by": 1,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/g2-above.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"g2-above\";",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "cd63c42f9781f1658b91dea0b3425a2b3d30aa77"
+  },
+  "status": "diverged",
+  "total_commits": 1
+}

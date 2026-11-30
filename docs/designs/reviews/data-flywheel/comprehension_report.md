@@ -60,13 +60,13 @@ This design extends the risk-gated-merge design (the stack ending in #41) so tha
 - Severity: Major
 - Affected scope: D1-D8 and "response N" (163, 303, 461, 517-520, 534, 541, 565, 621, 647, 653, 687, 694, 706, 714, 718, 726; DetailedRange 1106, 1129); "as amended while drafting" (163, 647); "the three choices made while drafting" (520); Changes to recorded decisions 506-513; ADR citations (169, 425, 511-513, 740, 747, 756, 764, 768, 1025); Additional Resources 797.
 - Problem: Decisions are cited by number, but what they decided is not given.
-  - D6 carries weight: ADR-0041 permits a model on the merge path "only as D6 states", and FW-38 has ADR-0041 "record D6's wording", but D6's wording appears nowhere.
+  - D6 carries weight: ADR-0045 permits a model on the merge path "only as D6 states", and FW-38 has ADR-0045 "record D6's wording", but D6's wording appears nowhere.
   - "As amended while drafting" says D3 and D5 changed but not from what.
   - "Response N" is never explained, and the three drafting choices are not listed.
-  - The ADR table amends ADR-0016, ADR-0024 and ADR-0035 without saying what they say now.
-  - ADRs 0004, 0008, 0009, 0010, 0016, 0018, 0024, 0029 and 0035 have no title or link.
-  - Additional Resources lists 0012, 0033 and 0036, which the text never cites, and omits 0004, 0008 and 0010, which it does cite.
-- Recommendation: Add a table of D1 to D8 with a one-line statement each, quoting D6 word for word. Say what each amendment changed, list the three drafting choices, and explain that "response N" means the requester's answer N (if that is what it means). Give every cited ADR its title and a link, with one line on what ADR-0016, 0024 and 0035 say today. Make the Additional Resources list match the citations.
+  - The ADR table amends ADR-0016, ADR-0024 and ADR-0039 without saying what they say now.
+  - ADRs 0004, 0008, 0009, 0010, 0016, 0018, 0024, 0029 and 0039 have no title or link.
+  - Additional Resources lists 0012, 0033 and 0040, which the text never cites, and omits 0004, 0008 and 0010, which it does cite.
+- Recommendation: Add a table of D1 to D8 with a one-line statement each, quoting D6 word for word. Say what each amendment changed, list the three drafting choices, and explain that "response N" means the requester's answer N (if that is what it means). Give every cited ADR its title and a link, with one line on what ADR-0016, 0024 and 0039 say today. Make the Additional Resources list match the citations.
 
 **CO-6**
 - Severity: Major
@@ -151,7 +151,7 @@ This design extends the risk-gated-merge design (the stack ending in #41) so tha
   - Stage 3 uses "base-branch facts only". FW-40 also uses "the change's file list".
   - CUJ 7, Part G and the Non-Goals say the refit command opens the pull request. FW-10 splits fitting into a Python tool, and `reviewer refit report` writes the body "of a pull request a person opens".
   - The `.review/judge/` directory is missing from the Compatibility list, which names only `.review/judge.yaml`.
-  - ADR-0045 is missing from the ADR table.
+  - ADR-0049 is missing from the ADR table.
   - Stage 2 treats the risk-incomplete marker as not eligible, but the stage table's stage-2 inputs do not include the risk record, and line 14 calls the risk record advisory.
 - Recommendation: Make each pair agree, and state whether the gate reads the risk record at all.
 

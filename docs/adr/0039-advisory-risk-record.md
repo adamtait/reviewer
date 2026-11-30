@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: MIT -->
-# ADR-0035 — Attach an advisory risk record that only adds attention
+# ADR-0039 — Attach an advisory risk record that only adds attention
 
 - **Status:** Accepted
 - **Date:** 2026-11-27

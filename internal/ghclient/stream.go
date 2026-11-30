@@ -125,8 +125,9 @@ func (c *REST) Compare(ctx context.Context, repo Repo, base, head string) (strin
 			SHA string `json:"sha"`
 		} `json:"merge_base_commit"`
 	}
-	// per_page=1: only the merge base is wanted, and without it GitHub sends
-	// up to 300 files and their patches along.
+	// per_page=1 keeps the list of commits short. It does not limit the files:
+	// GitHub sends every changed file and its patch, up to 300, whatever
+	// per_page says (measured, docs/designs/briefs/pr-stacks-sandbox-results.md §10).
 	path := fmt.Sprintf("/repos/%s/compare/%s...%s?per_page=1", repo, url.PathEscape(base), url.PathEscape(head))
 	if err := c.get(ctx, path, &out); err != nil {
 		return "", err
@@ -135,6 +136,62 @@ func (c *REST) Compare(ctx context.Context, repo Repo, base, head string) (strin
 		return "", fmt.Errorf("GET %s: no merge base in the response", redact(c.BaseURL+path))
 	}
 	return out.MergeBase.SHA, nil
+}
+
+// CompareFileLimit is the most files GitHub's compare returns. A response with
+// exactly this many may have been cut, and nothing else in it says so.
+const CompareFileLimit = 300
+
+// ErrCompareTooLarge means a compare response was larger than the caller allowed.
+var ErrCompareTooLarge = errors.New("compare response too large")
+
+// CompareResult is GitHub's three-dot compare of two commits: how they relate,
+// the commit they share, and the files that changed from that commit to head,
+// with their patches.
+type CompareResult struct {
+	// Status is "ahead", "behind", "identical" or "diverged": head's relation to
+	// base.
+	Status    string
+	AheadBy   int
+	BehindBy  int
+	MergeBase string
+	Files     []ChangedFile
+	// Truncated says GitHub's file limit was reached, so files may be missing.
+	Truncated bool
+}
+
+// CompareFiles compares two commits and returns the files with their patches.
+// Compare does not page its files: one response carries all of them, up to
+// CompareFileLimit (sandbox §10), so this is one call. maxBytes bounds the
+// response; past it the call fails with ErrCompareTooLarge.
+//
+// base and head must be full commit hashes, for the same reason as Archive's.
+func (c *REST) CompareFiles(ctx context.Context, repo Repo, base, head string, maxBytes int64) (CompareResult, error) {
+	var out struct {
+		Status    string `json:"status"`
+		AheadBy   int    `json:"ahead_by"`
+		BehindBy  int    `json:"behind_by"`
+		MergeBase struct {
+			SHA string `json:"sha"`
+		} `json:"merge_base_commit"`
+		Files []ChangedFile `json:"files"`
+	}
+	// per_page=1 keeps the commit list short; the files come whatever it says.
+	path := fmt.Sprintf("/repos/%s/compare/%s...%s?per_page=1", repo, url.PathEscape(base), url.PathEscape(head))
+	if _, err := c.doBounded(ctx, http.MethodGet, path, nil, &out, maxBytes, ErrCompareTooLarge); err != nil {
+		return CompareResult{}, err
+	}
+	if out.MergeBase.SHA == "" {
+		return CompareResult{}, fmt.Errorf("GET %s: no merge base in the response", redact(c.BaseURL+path))
+	}
+	return CompareResult{
+		Status:    out.Status,
+		AheadBy:   out.AheadBy,
+		BehindBy:  out.BehindBy,
+		MergeBase: out.MergeBase.SHA,
+		Files:     out.Files,
+		Truncated: len(out.Files) >= CompareFileLimit,
+	}, nil
 }
 
 // WorkflowRun is one run of a workflow, as far as the review workspace reads it.

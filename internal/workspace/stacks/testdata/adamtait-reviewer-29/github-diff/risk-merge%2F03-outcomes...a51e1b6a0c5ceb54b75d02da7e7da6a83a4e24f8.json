@@ -1,0 +1,98 @@
+{
+  "ahead_by": 4,
+  "base_commit": {
+    "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 16,
+      "changes": 21,
+      "deletions": 5,
+      "filename": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "additions": 19,
+      "changes": 26,
+      "deletions": 7,
+      "filename": "README.md",
+      "status": "modified"
+    },
+    {
+      "additions": 9,
+      "changes": 12,
+      "deletions": 3,
+      "filename": "cmd/reviewer/flags.go",
+      "status": "modified"
+    },
+    {
+      "additions": 685,
+      "changes": 839,
+      "deletions": 154,
+      "filename": "cmd/reviewer/outcomes.go",
+      "status": "modified"
+    },
+    {
+      "additions": 764,
+      "changes": 850,
+      "deletions": 86,
+      "filename": "cmd/reviewer/outcomes_test.go",
+      "status": "modified"
+    },
+    {
+      "additions": 70,
+      "changes": 70,
+      "deletions": 0,
+      "filename": "internal/diff/baselines.go",
+      "status": "added"
+    },
+    {
+      "additions": 100,
+      "changes": 100,
+      "deletions": 0,
+      "filename": "internal/diff/baselines_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 44,
+      "changes": 44,
+      "deletions": 0,
+      "filename": "internal/ghclient/client.go",
+      "status": "modified"
+    },
+    {
+      "additions": 74,
+      "changes": 74,
+      "deletions": 0,
+      "filename": "internal/ghclient/client_test.go",
+      "status": "modified"
+    },
+    {
+      "additions": 80,
+      "changes": 80,
+      "deletions": 0,
+      "filename": "internal/ghclient/graphql.go",
+      "status": "added"
+    },
+    {
+      "additions": 83,
+      "changes": 83,
+      "deletions": 0,
+      "filename": "internal/ghclient/graphql_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "internal/ghclient/write.go",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+  },
+  "status": "ahead",
+  "total_commits": 4
+}

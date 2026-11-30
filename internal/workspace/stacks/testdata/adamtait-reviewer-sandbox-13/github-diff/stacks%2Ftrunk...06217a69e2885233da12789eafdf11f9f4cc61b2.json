@@ -1,0 +1,21 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+  },
+  "behind_by": 4,
+  "files": [
+    {
+      "additions": 5,
+      "changes": 5,
+      "deletions": 0,
+      "filename": "src/pricing.ts",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "539c8aee968e8e76edf707d5e4e2f578c6fb4d07"
+  },
+  "status": "diverged",
+  "total_commits": 2
+}

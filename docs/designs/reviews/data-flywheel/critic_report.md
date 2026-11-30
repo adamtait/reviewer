@@ -576,7 +576,7 @@ Every reviewer completed on the first attempt, so none was retried.
 * **Affected Scope:** `L506-L513` (Changes to recorded decisions), `L145-L148` (F9), `L418-L425` (Part E)
 * **Discrepancy Description**:
   * **Missing rows:**
-    * **ADR-0045, the score table.** The out-of-scope plan creates it (L1171).
+    * **ADR-0049, the score table.** The out-of-scope plan creates it (L1171).
     * **The reversal of a parent Non-Goal.** The parent says "Merging by risk score ... only after it passes a recall test on a corpus of known-bad pull requests" (`risk-gated-merge.md:175-177`, `:966-967`). F9 certifies on a holdout bound instead. The brief flagged this (`briefs/data-flywheel-concepts_brief.md:587`).
     * **ADR-0012.** ADR-0031 says "ADR-0012 stays in force for the command-line tool" (`docs/adr/0031-one-gateway-scanning-at-send.md:28-29`). The judge is a `reviewer` command-line command that uses the workspace gateway.
     * **ADR-0033.** It says "The command-line tool goes on using `Provider`", and that the decision should be revisited if the command-line tool "needs streaming or tools" (`docs/adr/0033-conversation-interface-beside-provider.md:38-39`, `:80`). The judge's agent loop uses the conversation interface.
@@ -584,7 +584,7 @@ Every reviewer completed on the first attempt, so none was retried.
   * **Placement.** The section is an H3 inside the Technical Plan. The parent makes it an H2 (`:942`).
 * **Rationale & Recommendation**:
   * Add the missing rows.
-  * Record in ADR-0044 how the judge stands under ADR-0012 and ADR-0033.
+  * Record in ADR-0048 how the judge stands under ADR-0012 and ADR-0033.
   * Add a "When" column giving the FW step.
   * Promote the section to H2, after Risks and Limits.
 * **Severity note:** Major from `egm-structural`; Nit from `egm-design` (the parent Non-Goal reversal).
@@ -609,7 +609,7 @@ Every reviewer completed on the first attempt, so none was retried.
   * `L162-L165` (Non-Goals)
   * `L199-L200` (QF7)
   * `L480-L482` (Part F, Holdout)
-  * `L511` (ADR-0042 row)
+  * `L511` (ADR-0046 row)
 * **Discrepancy Description**:
   * Three measurements name no result that changes anything, and no one who acts on it:
     * "how guessable it is gets measured" (L165);
@@ -704,13 +704,13 @@ Every reviewer completed on the first attempt, so none was retried.
   * "inventory L10": `L808`
   * Unlinked files: `L792-L793`
 * **Discrepancy Description**:
-  * **D-numbers.** They appear from L163, but their source is first explained at L517-L519. ADR-0041's row reads "A model may sit on the merge path only as D6 states" (L510), so the design's central amendment exists only in the brief.
+  * **D-numbers.** They appear from L163, but their source is first explained at L517-L519. ADR-0045's row reads "A model may sit on the merge path only as D6 states" (L510), so the design's central amendment exists only in the brief.
   * **"Response N".** It is never defined, and it is ambiguous: the brief has two numbered response lists (`briefs/data-flywheel-concepts_brief.md:765-779`, `:781-794`).
   * **"As amended while drafting".** This is drafting history inside normative text.
   * **FW-0 and FW-1.** They are defined only after L813, outside the range a reader is pointed to first.
   * **"(inventory L10)".** It points to a row in `docs/designs/briefs/data-flywheel-inventory.md` without a link.
 * **Rationale & Recommendation**:
-  * Add a short "Decisions this design rests on" list that restates D1 to D8 in one line each. Restate D6's wording in Part F or in the ADR-0041 row.
+  * Add a short "Decisions this design rests on" list that restates D1 to D8 in one line each. Restate D6's wording in Part F or in the ADR-0045 row.
   * Quote each "response N" inline, or add a key naming the brief section.
   * State the current decision, without "as amended".
   * Write "the sandbox step (FW-0, Detailed Implementation Plan)".
@@ -820,7 +820,7 @@ Every reviewer completed on the first attempt, so none was retried.
 * **Reviewer Lens:** `egm-structural`, `egm-style`
 * **Affected Scope:** `L789-L797`, `L808`
 * **Discrepancy Description**:
-  * L797 lists ADR-0012, 0033 and 0036, which the in-scope body never cites. It leaves out ADR-0008 (L740) and ADR-0010 (L768), which the body does cite.
+  * L797 lists ADR-0012, 0033 and 0040, which the in-scope body never cites. It leaves out ADR-0008 (L740) and ADR-0010 (L768), which the body does cite.
   * No ADR is linked.
   * "Its baseline trial" (L796) and "Round 1's brief, both findings files, the hypothesis and the data inventory" (L792-L793) are not linked, although the files exist under `docs/designs/briefs/`.
 * **Rationale & Recommendation**:

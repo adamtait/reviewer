@@ -60,6 +60,11 @@ describe('going to a result', () => {
     expect(targetHref({ ...context, pull: undefined }, at('a.ts', 0))).toBe(`/example/alpha/blob/${head}/a.ts#L1`);
   });
 
+  it('opens a result that names its own commit there: a use found at a stack’s tip', () => {
+    const tip = 'f'.repeat(40);
+    expect(targetHref(context, { ...at('src/use.ts', 2), sha: tip })).toBe(`/example/alpha/blob/${tip}/src/use.ts?pull=12#L3`);
+  });
+
   it('adds a history entry, so back returns to where the reader was', () => {
     window.history.replaceState(null, '', '/example/alpha/pull/12#file=src%2Fcart.ts&line=4');
     const before = window.history.length;

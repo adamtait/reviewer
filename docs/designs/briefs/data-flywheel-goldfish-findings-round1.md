@@ -57,7 +57,7 @@ in part: `outcomes.go`, `metrics.go`, `laneb`, other reporters, `router.go`.
 * **Dimension:** trust boundary.
 * **Challenge:** the hypothesis never says how the gate obtains the score. Each option breaks
   something. (a) The pull request's own risk or review job computes it: that job's definition is
-  the pull request's workflow file (ADR-0035:58-59), and the review step runs the repository's own
+  the pull request's workflow file (ADR-0039:58-59), and the review step runs the repository's own
   analyzers from the pull request's checkout (`action.yml:98-114`; ADR-0018:19-20), so the pull
   request can forge it. (b) The collector computes it and the gate reads the store: the store and
   the collector's identity become merge inputs, the gate needs a cloud credential, and the score
@@ -114,7 +114,7 @@ in part: `outcomes.go`, `metrics.go`, `laneb`, other reporters, `router.go`.
 
 * **Dimension:** integrity of features and labels.
 * **Challenge:** `reviewer outcomes` reads `risk/` labels from the pull request's current labels
-  (`outcomes.go:307-311`); anyone with triage access can set them (ADR-0035:55-57) and they can
+  (`outcomes.go:307-311`); anyone with triage access can set them (ADR-0039:55-57) and they can
   change after merge. `risk/history` counts only subjects starting `Revert "` (`riskcmd.go:327`);
   the outcome label also counts `Revert #N` (`outcomes.go:466-470`).
 * **Next step:** read the tool's own hidden list (`internal/reporters/risk.go:117`, trusted by
@@ -145,7 +145,7 @@ in part: `outcomes.go`, `metrics.go`, `laneb`, other reporters, `router.go`.
 
 * **Dimension:** label contamination.
 * **Challenge:** part 6 shows the numbers on every pull request; part 7 needs reviewers not told
-  the score. A low number contradicts G2, `internal/reporters/risk.go:27`, and ADR-0035's rejected
+  the score. A low number contradicts G2, `internal/reporters/risk.go:27`, and ADR-0039's rejected
   alternative ("a number invites reading a low one as safe", `:71-72`). Risk labels already steer
   reviewers (inventory L7), so L6 to L9 trained against F1 is circular.
 * **Next step:** in shadow, record the numbers in the store and do not display them. Assign the
@@ -352,7 +352,7 @@ in part: `outcomes.go`, `metrics.go`, `laneb`, other reporters, `router.go`.
 
 * **Dimension:** recorded decisions.
 * **Challenge:** ADR-0016 (its revisit clause allows a read-only cache, not a new source of truth,
-  `:59-61`); ADR-0024 (no database; L6 reverses "do not ask for feedback"); ADR-0035 (its revisit
+  `:59-61`); ADR-0024 (no database; L6 reverses "do not ask for feedback"); ADR-0039 (its revisit
   trigger fires, `:85-87`); G2 (a low number says "safe"); `design:902` if a model reviewer sits on
   the merge path; ADR-0022 if per-finding confidence is tuned automatically.
 * **Next step:** a superseding ADR for each before any code.
@@ -406,7 +406,7 @@ templates, the workspace gateway and `docs/workspace.md`.
 
 * **Dimension:** data provenance and integrity.
 * **Challenge:** both jobs run on `pull_request` from the pull request's own workflow file
-  (`internal/installer/templates/review.yml.tmpl:14-18`; ADR-0018:24-26; ADR-0035:58-59;
+  (`internal/installer/templates/review.yml.tmpl:14-18`; ADR-0018:24-26; ADR-0039:58-59;
   `design:939`). The review job runs the pull request's install command before `reviewer`
   (`review.yml.tmpl:41-47`), so pull request code can rewrite any file before upload.
   ADR-0030:20-21 already says "nothing a CI job produces can be taken as true". `findRiskComment`
@@ -518,13 +518,13 @@ templates, the workspace gateway and `docs/workspace.md`.
   the policy naming the model hash; features from the base and the API only; F6 and F7 veto only;
   widen the allowlist explicitly; add the hash, feature vector and threshold to the G11 record.
 
-### CB-10. Part 6 contradicts part 7, G2 and ADR-0035 (Major)
+### CB-10. Part 6 contradicts part 7, G2 and ADR-0039 (Major)
 
 * **Dimension:** consistency.
 * **Challenge:** the risk comment is visible to everyone (`internal/reporters/risk.go:57-111`), so
-  a reviewer cannot be kept from a number placed there. ADR-0035:71-72 and `NoLabelSentence`
+  a reviewer cannot be kept from a number placed there. ADR-0039:71-72 and `NoLabelSentence`
   (`risk.go:24-27`) forbid wording that implies safety; using the record in a merge decision
-  triggers ADR-0035's revisit clause (`:85-87`). A visible score biases L7 and L9.
+  triggers ADR-0039's revisit clause (`:85-87`). A visible score biases L7 and L9.
 * **Next step:** keep shadow numbers in the store and job summary until the held-out test passes;
   record whether a reviewer could have seen the number.
 
@@ -688,7 +688,7 @@ Read: the persona, both briefs, the design, the baseline, the 14 ADRs, `internal
 ### ZO-7. Showing shadow numbers contaminates the labels (Major)
 
 * **Dimension:** risk.
-* **Challenge:** ADR-0035 rejected a score because "a number invites reading a low one as safe"
+* **Challenge:** ADR-0039 rejected a score because "a number invites reading a low one as safe"
   (`:71-72`); a label already "steers where that person looks" (`inventory:43`). A visible score
   biases L7, the main label.
 * **Next step:** shadow means silent: job summary or store, never the pull request, until a class
@@ -818,17 +818,17 @@ Read every supplied file. Paraphrase test: parts 1, 2, 3, 5 and 7 can be restate
 confidence is, how two numbers make one decision), 6 (how a score reaches the gate) and 8 (deploy
 versus release, "previous good", the API contract) cannot.
 
-### CO-1. Shadow display conflicts with blind review and with ADR-0035 (Blocker)
+### CO-1. Shadow display conflicts with blind review and with ADR-0039 (Blocker)
 
 * **Dimension:** internal contradiction; UX.
 * **Challenge:** part 6 (`hypothesis:200-201`) shows numbers on every pull request; part 7
   (`:205-207`) needs a person not told the score. Once reviewers have seen it, L7 to L9 describe
   reviewers who saw it. The risk record says "It does not mean the change is safe"
-  (`internal/reporters/risk.go:27`); ADR-0035:71-72 rejected a score. The hypothesis lists ADR-0035
+  (`internal/reporters/risk.go:27`); ADR-0039:71-72 rejected a score. The hypothesis lists ADR-0039
   as touched (`:90-91`) but not as reversed.
 * **Next step:** write shadow numbers to the store and job summary, or show them only to a random
   group and record exposure (who saw what, at which commit). Name who sees them (suggested:
-  operators). Showing a low number needs an ADR superseding ADR-0035's "never says safe".
+  operators). Showing a low number needs an ADR superseding ADR-0039's "never says safe".
 
 ### CO-2. The target, the negative event and "miss rate" are undefined (Blocker)
 
@@ -850,7 +850,7 @@ versus release, "previous good", the API contract) cannot.
   `Evaluate(p Policy, files)` takes files only (`:1266-1268`); the import allowlist (`:599-601`)
   and no-model-call rule (`:902`) exclude computing a score in the gate. Reading from the store puts
   it on the merge path (G10 fail closed, G9 binding, a cloud credential); reading a comment or
-  artifact can be forged (`action.yml:116-128`, ADR-0018:24-26; Q7 open). ADR-0035:85-87 says the
+  artifact can be forged (`action.yml:116-128`, ADR-0018:24-26; Q7 open). ADR-0039:85-87 says the
   record stops being advisory once it informs a merge.
 * **Next step:** draw the decision-time path: who computes, from which inputs, where it is
   written, how the gate checks it is genuine and bound to the three commits; store unreachable
@@ -957,7 +957,7 @@ versus release, "previous good", the API contract) cannot.
 ### CO-13. Reversals of recorded decisions are not tabulated (Major)
 
 * **Dimension:** comprehension.
-* **Challenge:** missing: ADR-0008:26-29, ADR-0016, ADR-0024, ADR-0035, ADR-0018:32-33, the
+* **Challenge:** missing: ADR-0008:26-29, ADR-0016, ADR-0024, ADR-0039, ADR-0018:32-33, the
   no-model-call line (`:902`) and the import allowlist (`:600-601`).
 * **Next step:** a "Changes to recorded decisions" table like `design:942-948`, saying for each
   whether a smaller design avoids it.
@@ -1158,7 +1158,7 @@ listed code.
   versions separately (`action.yml:18-22`).
 * **Next step:** leave markers unchanged; record confidence, lane and reasons in the prediction
   log; any shown score gets its own comment without `<!-- rv:risk -->`, never a `risk/` label;
-  amend ADR-0035 under its revisit clause.
+  amend ADR-0039 under its revisit clause.
 
 ### IR-10. A new config key breaks older binaries (Major)
 
@@ -1255,9 +1255,9 @@ listed code.
 ### IR-19. ADR numbering and the list of supersessions (Nit)
 
 * **Dimension:** recorded decisions.
-* **Challenge:** the design reserves ADR-0037 to 0040 (`design:948`), so flywheel ADRs start at
-  0041. Supersessions: ADR-0008, 0016 (`:57-60`), 0024, 0029/0032 if intake is via the workspace,
-  0035, 0009 (exit codes), 0018 (new permissions), the design's Non-Goals (`:175-177,199-200`),
+* **Challenge:** the design reserves ADR-0041 to 0044 (`design:948`), so flywheel ADRs start at
+  0045. Supersessions: ADR-0008, 0016 (`:57-60`), 0024, 0029/0032 if intake is via the workspace,
+  0039, 0009 (exit codes), 0018 (new permissions), the design's Non-Goals (`:175-177,199-200`),
   `:902` and Future Improvements (`:966-967`).
 * **Next step:** list them; `tools/checkadrs` enforces the status-block change.
 
@@ -1286,7 +1286,7 @@ listed code.
 
 * **Dimension:** rollback safety.
 * **Challenge:** "redeploy the previous good release" needs a dispatch or deployment write
-  (`actions: write` or `deployments: write`, unverified); the write set is closed (ADR-0035,
+  (`actions: write` or `deployments: write`, unverified); the write set is closed (ADR-0039,
   ADR-0018, `design:184-185`); exit 0 on a failed rollback is the worst case; "previous good" is
   undefined.
 * **Next step:** v0 is read-only: print the last good deployment (success status, no incident
@@ -1359,14 +1359,14 @@ in full `internal/risk`, `riskcmd.go`, `reporters/risk.go`, `fingerprint.go`, `l
   producer and version, `observed_at`, `valid_as_of`; labels as append-only events with
   `supersedes` and a finalisation time; a "labels as of T" view; attribution as its own table.
 
-### ST-3. Shown shadow numbers create a feedback loop and override ADR-0035 silently (Blocker)
+### ST-3. Shown shadow numbers create a feedback loop and override ADR-0039 silently (Blocker)
 
 * **Dimension:** order and decisions.
 * **Challenge:** labels L7 to L9 are biased from day one and cannot be recovered; part 7's blind
-  sample starts only after authority. The display contradicts G2 (`design:106-112`), ADR-0035
+  sample starts only after authority. The display contradicts G2 (`design:106-112`), ADR-0039
   (`:33-35`) and `NoLabelSentence` (`reporters/risk.go:24-27`).
 * **Next step:** shadow means logged, not shown, or shown on a random share; store exposure as a
-  column; any display on a separate surface under an ADR superseding ADR-0035 by name.
+  column; any display on a separate surface under an ADR superseding ADR-0039 by name.
 
 ### ST-4. Irreplaceable data in a disposable deployment (Major)
 
@@ -1442,7 +1442,7 @@ in full `internal/risk`, `riskcmd.go`, `reporters/risk.go`, `fingerprint.go`, `l
 
 * **Dimension:** trust boundary.
 * **Challenge:** only artifacts are marked as pull-request-produced (`hypothesis:184-186`); the
-  review and risk jobs run in a workflow the pull request controls (ADR-0035:58-59); event API posts
+  review and risk jobs run in a workflow the pull request controls (ADR-0039:58-59); event API posts
   have no stated identity.
 * **Next step:** a provenance column guarded by a test, as `risk.All` is (`labels.go:29-30`);
   training and the gate filter by it; author features only under a raise-only constraint, which
@@ -1527,8 +1527,8 @@ in full `internal/risk`, `riskcmd.go`, `reporters/risk.go`, `fingerprint.go`, `l
 
 * **Dimension:** decisions.
 * **Challenge:** missing from `hypothesis:88-105`: ADR-0008's rejection of a webhook service;
-  ADR-0016's revisit clause; ADR-0018 and ADR-0035 on permissions (identity-token, artifact read,
-  maybe dispatch; names unverified); ADR-0035's revisit trigger (`:83-87`); the allowlist and
+  ADR-0016's revisit clause; ADR-0018 and ADR-0039 on permissions (identity-token, artifact read,
+  maybe dispatch; names unverified); ADR-0039's revisit trigger (`:83-87`); the allowlist and
   no-model-call rule; Alt-19 (`design:874-880`); and the workspace non-goal (`:199-200`), which a
   store in the same project does not actually reverse, so the brief's claim (`hypothesis:158-159`)
   needs clarifying.
@@ -1615,7 +1615,7 @@ person's token.
 * **Challenge:** part 2 copies artifacts produced in the caller's `pull_request` job
   (`action.yml:98-128`; ADR-0018:12-14); the risk comment is trusted by login
   (`riskcmd.go:494-513`), which is `github-actions[bot]` for every workflow (`baseline:118-119`; Q7);
-  `risk/` labels are triage-settable (ADR-0035:55-57) and read by `outcomes` (`outcomes.go:307-311`).
+  `risk/` labels are triage-settable (ADR-0039:55-57) and read by `outcomes` (`outcomes.go:307-311`).
 * **Next step:** extraction: the collector recomputes F1 with `risk.Compute` from merge-base inputs,
   backfillable across history except expired reach. Segmentation by provenance: every row tagged
   Base, Author, Reviewer or After plus producer identity, with one-way rules by tag. Pull-request

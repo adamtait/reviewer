@@ -9,7 +9,7 @@ a documentation allowlist merges once CI is green, with no approval. The design 
 No code in this repository decides a docs-only merge. GitHub does, from two pieces of repository
 configuration: a CODEOWNERS file that owns every path except the allowlist, and a ruleset that
 requires code-owner review with 0 general approvals. `reviewer owners check` is the lint that keeps
-the CODEOWNERS file honest (ADR-0036).
+the CODEOWNERS file honest (ADR-0040).
 
 **Every statement about GitHub's behaviour in this guide is unverified** until the sandbox steps
 below have run on your plan. Do not change a real repository's ruleset before they have, and before

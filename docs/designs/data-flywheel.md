@@ -1122,7 +1122,7 @@ the risk-gated-merge design.
 ## Non-Functional Requirements
 
 *   **Security.**
-    *   The review and risk jobs keep the permissions they have today (ADR-0018, ADR-0035).
+    *   The review and risk jobs keep the permissions they have today (ADR-0018, ADR-0039).
     *   No trusted job runs on a pull request event, and none runs code from the pull request. The
         judge holds the model credential and read-only GitHub permissions, and no write credential
         (D6); the record job holds the store identities and the record private key, and no model
@@ -1185,11 +1185,11 @@ the risk-gated-merge design.
 
 | ADR | Change | When |
 | --- | --- | --- |
-| ADR-0041 (new) | A model may sit on the merge path only as D6 states; the gate may read the trusted jobs' holdout and permit artifacts; amends the risk-gated-merge design's rule that no model call happens on the merge path (its Non-Functional Requirements) and the gate's import list | FW-8 |
-| ADR-0042 (new) | The recorder and the store: a learning copy beside GitHub, never read by the gate, read by the trusted jobs for earlier rejections and holdout draws, with a locked decision bucket; `reviewer` has no cloud client; the recorder's jobs exit non-zero on failure, which ADR-0009 does not cover because they are not reviews. Supersedes in part ADR-0016 (GitHub is no longer the only store) and ADR-0024 (acceptance data also lives in the store), with the status-block edits and links in both directions `tools/checkadrs` requires | FW-6 |
-| ADR-0043 (new) | The sealed record posted at merge or close, and early reveal by approved dispatch. Supersedes in part ADR-0035's statement of what the risk comment carries, with both status blocks edited | FW-6 |
-| ADR-0044 (new) | The judge: default-branch triggers, split privileges, an agent loop inside `reviewer` over source held in memory (no checkout, no external agent tool), the model credential in the judge job only, consistent with ADR-0018, which keeps `pull_request_target` out. Its standing under ADR-0012 (the gateway's scan at send stands in for the lane's abort) and ADR-0033 (a second caller of the conversation interface). ADR-0029 and ADR-0031 gain a second caller of the gateway and source store | FW-7 |
-| ADR-0045 (new) | The score table, refits as reviewed pull requests, and the reversal of the risk-gated-merge design's non-goal that a score first passes a recall test on known-bad pull requests | FW-10 |
+| ADR-0045 (new) | A model may sit on the merge path only as D6 states; the gate may read the trusted jobs' holdout and permit artifacts; amends the risk-gated-merge design's rule that no model call happens on the merge path (its Non-Functional Requirements) and the gate's import list | FW-8 |
+| ADR-0046 (new) | The recorder and the store: a learning copy beside GitHub, never read by the gate, read by the trusted jobs for earlier rejections and holdout draws, with a locked decision bucket; `reviewer` has no cloud client; the recorder's jobs exit non-zero on failure, which ADR-0009 does not cover because they are not reviews. Supersedes in part ADR-0016 (GitHub is no longer the only store) and ADR-0024 (acceptance data also lives in the store), with the status-block edits and links in both directions `tools/checkadrs` requires | FW-6 |
+| ADR-0047 (new) | The sealed record posted at merge or close, and early reveal by approved dispatch. Supersedes in part ADR-0039's statement of what the risk comment carries, with both status blocks edited | FW-6 |
+| ADR-0048 (new) | The judge: default-branch triggers, split privileges, an agent loop inside `reviewer` over source held in memory (no checkout, no external agent tool), the model credential in the judge job only, consistent with ADR-0018, which keeps `pull_request_target` out. Its standing under ADR-0012 (the gateway's scan at send stands in for the lane's abort) and ADR-0033 (a second caller of the conversation interface). ADR-0029 and ADR-0031 gain a second caller of the gateway and source store | FW-7 |
+| ADR-0049 (new) | The score table, refits as reviewed pull requests, and the reversal of the risk-gated-merge design's non-goal that a score first passes a recall test on known-bad pull requests | FW-10 |
 
 --------------------------------------------------------------------------------
 
@@ -1219,7 +1219,7 @@ the risk-gated-merge design.
     [0029](../adr/0029-add-a-hosted-workspace-service.md),
     [0031](../adr/0031-one-gateway-scanning-at-send.md),
     [0033](../adr/0033-conversation-interface-beside-provider.md),
-    [0035](../adr/0035-advisory-risk-record.md).
+    [0039](../adr/0039-advisory-risk-record.md).
 
 ## Future Improvements
 
@@ -1510,7 +1510,7 @@ because other documents cite them; new items take new numbers.
     permit artifact formats and decoders in `permit`, so the gate can import them (FW-9 adds both to
     its import allowlist, FW-8 adds `permit` for the holdout artifact); sealing (SHA-256, 32-byte
     nonce, canonical JSON with sorted keys and no whitespace). `reviewer` writes files only; the
-    workflow uploads them with the cloud tool, so the binary has no cloud client (ADR-0042).
+    workflow uploads them with the cloud tool, so the binary has no cloud client (ADR-0046).
 
 ##### 24. `cmd/reviewer/scan.go`, `trip.go`, `reveal.go` and their tests (Create); `flags.go` and `main.go` (Modify)
 
@@ -1543,11 +1543,11 @@ because other documents cite them; new items take new numbers.
     `plan_test.go`'s file counts change, and the test asserts that every line of a template written
     commented out starts with `#`.
 
-##### 27. `docs/adr/0042-recorder-and-store.md` and `docs/adr/0043-sealed-record-at-merge.md` (Create); `docs/adr/0016-github-comments-as-the-store.md`, `0024-measure-acceptance-per-rule.md`, `0035-advisory-risk-record.md`, `docs/adr/README.md`, `CHANGELOG.md` and `README.md` (Modify)
+##### 27. `docs/adr/0046-recorder-and-store.md` and `docs/adr/0047-sealed-record-at-merge.md` (Create); `docs/adr/0016-github-comments-as-the-store.md`, `0024-measure-acceptance-per-rule.md`, `0039-advisory-risk-record.md`, `docs/adr/README.md`, `CHANGELOG.md` and `README.md` (Modify)
 
 *   **Type / Scope**: Architecture decision records and documentation.
-*   **Proposed Changes**: ADR-0042 and ADR-0043 as "Changes to recorded decisions" states them;
-    ADR-0016, ADR-0024 and ADR-0035 gain "superseded in part by" status lines, and the new ADRs link
+*   **Proposed Changes**: ADR-0046 and ADR-0047 as "Changes to recorded decisions" states them;
+    ADR-0016, ADR-0024 and ADR-0039 gain "superseded in part by" status lines, and the new ADRs link
     back, as `tools/checkadrs` requires.
 
 ##### 45. `action.yml` (Modify)
@@ -1606,10 +1606,10 @@ because other documents cite them; new items take new numbers.
     (`actions: read`, `issues: write`, `flywheel-store`, always runs) in one workflow, dispatched by
     the scan with the pull request number only.
 
-##### 32. `docs/adr/0044-judge.md` and `docs/judge.md` (Create); `docs/adr/README.md` and `CHANGELOG.md` (Modify)
+##### 32. `docs/adr/0048-judge.md` and `docs/judge.md` (Create); `docs/adr/README.md` and `CHANGELOG.md` (Modify)
 
 *   **Type / Scope**: Architecture decision record and documentation.
-*   **Proposed Changes**: ADR-0044 as "Changes to recorded decisions" states it; a guide to the
+*   **Proposed Changes**: ADR-0048 as "Changes to recorded decisions" states it; a guide to the
     judge's configuration, key pair, tools and weekly report.
 
 #### FW-8: rule-only merges through `merge-gate` (F7)
@@ -1663,11 +1663,11 @@ These change the files PR-61 to PR-66 of the risk-gated-merge design create.
     sweep` for open pull requests on hold, which re-runs the gate, or re-runs the last run with
     `actions: write` if FW-0 row 8 shows a scheduled job cannot re-run the required workflow.
 
-##### 38. `docs/merge-classes.md` and `docs/adr/README.md` (Modify); `docs/adr/0041-model-on-the-merge-path.md` (Create)
+##### 38. `docs/merge-classes.md` and `docs/adr/README.md` (Modify); `docs/adr/0045-model-on-the-merge-path.md` (Create)
 
 *   **Type / Scope**: Documentation and architecture decision record.
 *   **Proposed Changes**: The class format with declared stages; the snapshot and register formats;
-    pause issues and resuming; the hold. ADR-0041 records D6's wording, the gate reading the trusted
+    pause issues and resuming; the hold. ADR-0045 records D6's wording, the gate reading the trusted
     jobs' artifacts, and the amended import list.
 
 #### FW-9: the judge as a veto (F8)
@@ -1716,10 +1716,10 @@ Only if rule classes leave coverage the team wants (D8), and after QF10 is settl
     requests that would newly qualify and no longer qualify with their outcomes so far. A maintainer
     runs `fit.py`, then this command, and opens the pull request with the report as its body.
 
-##### 44. `docs/adr/0045-score-table.md` (Create); `docs/merge-classes.md` and `docs/adr/README.md` (Modify)
+##### 44. `docs/adr/0049-score-table.md` (Create); `docs/merge-classes.md` and `docs/adr/README.md` (Modify)
 
 *   **Type / Scope**: Architecture decision record and documentation.
-*   **Proposed Changes**: ADR-0045 as "Changes to recorded decisions" states it; the score table's
+*   **Proposed Changes**: ADR-0049 as "Changes to recorded decisions" states it; the score table's
     format in `docs/merge-classes.md`.
 
 ### Verification Plan

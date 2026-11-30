@@ -31,7 +31,7 @@ learned.
     repository can add patterns to the five path labels in `.review/risk.yaml` and can change
     nothing else. Everything that decides a label is read from the merge base. The record says
     where to look; it never says a change is safe (goal G2 of
-    [`../risk-gated-merge.md`](../risk-gated-merge.md), ADR-0035).
+    [`../risk-gated-merge.md`](../risk-gated-merge.md), ADR-0039).
 2.  **A finding's confidence** (`pkg/finding`): `high`, `medium` or `low`, set by the analyzer
     that produced it. Confidence decides placement and nothing else: `high` is posted inline,
     the rest go into one collapsed summary comment (ADR-0017). The model lane has eight
@@ -90,7 +90,7 @@ requests for 4 weeks (G6b).
 
 ## Recorded decisions this idea touches
 
-*   **G2, ADR-0035.** The label set is a fixed list, a test fails if a name is added, and a pull
+*   **G2, ADR-0039.** The label set is a fixed list, a test fails if a name is added, and a pull
     request cannot change its own record.
 *   **Alt-1, Alt-2, ADR-0017.** No combined or learned score, because "why did this score 0.31"
     has no answer and a miss rate cannot be shown at this volume.

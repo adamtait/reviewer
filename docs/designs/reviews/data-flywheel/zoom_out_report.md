@@ -99,7 +99,7 @@ Context sufficiency (zoom-out standard): passes. A new reader can tell what is w
 * **Reviewer Lens:** `egm-zoom-out`, `egm-inventive-catalyst`
 * **Affected Scope:**
   * Non-Goals (`Lines 157-159`), F5 and F7 (`124-137`), Part D (`382-408`) and Holdout (`477-482`);
-  * AF-13 (`642-648`), AF-16 (`666-671`), the ADR-0042 row (`511`) and NFR Privacy (`765-768`);
+  * AF-13 (`642-648`), AF-16 (`666-671`), the ADR-0046 row (`511`) and NFR Privacy (`765-768`);
   * items 21 (`999-1007`) and 24 (`1027-1037`).
 * **Discrepancy Description**:
   * **D3 was weakened while drafting.** As decided, D3 said the merge decision never reads the store (brief line 805). The drafting amendment lets the trusted jobs read it for earlier rejections and holdout draws (lines 157-159, 389-392).
@@ -322,14 +322,14 @@ Context sufficiency (zoom-out standard): passes. A new reader can tell what is w
 ### ZO-5: The seal, nonce, reveal job and early-reveal command serve no stated goal - Severity: Major
 * **Reviewer Lens:** `egm-zoom-out`
 * **Affected Scope:**
-  * CUJ 1 (`Lines 212-214`), the reveal job (`380`), Sealing (`410-412`), "What each person sees" (`504`) and the ADR-0043 row (`512`);
+  * CUJ 1 (`Lines 212-214`), the reveal job (`380`), Sealing (`410-412`), "What each person sees" (`504`) and the ADR-0047 row (`512`);
   * items 23 (`seal.go`, `1018-1025`), 24 (`reveal.go`, `1027-1037`) and 27 (`1051`).
 * **Discrepancy Description**:
   * No goal from F1 to F9 needs a seal or a reveal.
   * `judge-<patch id>` already holds the k verdicts, with a creation time GitHub recorded before review, and the store is append-only.
   * The design accepts that repository readers can probably download those artifacts (lines 162-165, 196-200), so the seal protects little. IC-2 adds that the seal hashes inputs only, not verdicts.
   * The early-reveal command (line 504) appears in no FW step.
-  * The reveal job is the only trusted job with `pull-requests: write`, and it amends ADR-0035.
+  * The reveal job is the only trusted job with `pull-requests: write`, and it amends ADR-0039.
 * **Rationale & Recommendation**:
   * If showing verdicts after merge is for the requester (brief lines 785-786), make it a goal, and keep a plain reveal that copies the artifact's verdicts.
   * Drop the nonce and the seal. If a commitment before review is wanted, adopt IC-2's seal over the verdicts and the holdout bit instead.
@@ -344,7 +344,7 @@ Context sufficiency (zoom-out standard): passes. A new reader can tell what is w
     * the fitting library: InterpretML's Explainable Boosting Machine, with one-way tables;
     * a Python toolchain (`tools/refit/`) in a Go and TypeScript repository (see `docs/adr/0002-go-core-typescript-plugin.md`);
     * a JSON table format;
-    * two Go packages, a gate file and ADR-0045.
+    * two Go packages, a gate file and ADR-0049.
   * None of this can be checked against data until FW-6 has history.
 * **Rationale & Recommendation**:
   * Move F9 and FW-10 to Future Improvements or a follow-up design, with D8's trigger as the start condition.

@@ -53,7 +53,7 @@ IDs such as DES-1 or IR-11 point there. This brief merges them and decides nothi
 
 1. **Do not show the shadow numbers on pull requests.** (7 of 7) A number beside the risk record
    steers the reviewers whose verdicts are meant to test it, cannot be un-shown later, and reads as
-   "safe", which G2 and ADR-0035 forbid. Shadow should mean recorded and hidden.
+   "safe", which G2 and ADR-0039 forbid. Shadow should mean recorded and hidden.
 2. **There is no safe path yet from a score to a merge.** (7 of 7) The `merge-gate` design cannot
    take in a score without breaking its own rules, and scheduled refits would change what can merge
    without a reviewed pull request. All authority also waits on the design's Q4, which has not been
@@ -73,7 +73,7 @@ IDs such as DES-1 or IR-11 point there. This brief merges them and decides nothi
 7. **Do not keep per-person track records.** (7 of 7) Keep a role (person, agent, bot), replace
    logins with keyed hashes, and set retention.
 8. **The concept changes more recorded decisions than the hypothesis lists.** (7 of 7) At least
-   ADR-0008, 0009, 0016, 0018, 0024 and 0035, and two rules of the `merge-gate` design.
+   ADR-0008, 0009, 0016, 0018, 0024 and 0039, and two rules of the `merge-gate` design.
 9. **The inventory is ranked by the wrong measure.** (7 of 7) Rank what to capture by how soon it
    disappears. Most of the prediction log can be rebuilt later. CI results, deploys, post-deploy
    events, holdout assignments and what a reviewer could see cannot.
@@ -141,8 +141,8 @@ Part 6 shows the numbers on every pull request. Part 7 needs reviewers who are n
 Both cannot hold. The inventory already notes that a risk label "steers where that person looks"
 (`inventory:43`); a number steers harder. Once reviewers see it, the review-based labels (L6 to L9)
 describe reviewers who saw the score, during the same weeks the held-out set is being built, and
-that cannot be undone. A low number also reads as "safe", which G2, ADR-0035
-(`docs/adr/0035-advisory-risk-record.md:71-72`) and the record's own sentence
+that cannot be undone. A low number also reads as "safe", which G2, ADR-0039
+(`docs/adr/0039-advisory-risk-record.md:71-72`) and the record's own sentence
 (`internal/reporters/risk.go:27`) forbid. Hiding the number only on sampled pull requests reveals
 which ones are sampled, and a visible number lets an agent keep pushing until it drops (readiness).
 
@@ -150,7 +150,7 @@ The lenses give four ways to run shadow without this: record it and show nothing
 structural); show it only to operators in the job summary (codebase, readiness); show it only to a
 random group and store who could see it (comprehension, structural); or show it only after the
 reviewer has submitted, which turns every review into a side-by-side label at no extra cost
-(inventive). Any display needs a new ADR that supersedes ADR-0035 by name.
+(inventive). Any display needs a new ADR that supersedes ADR-0039 by name.
 
 #### B3. A pull request can write its own evidence
 
@@ -158,7 +158,7 @@ Raised by codebase (CB-1), design (DES-1, DES-3, DES-4, DES-5), zoom-out (ZO-8),
 (CO-4, CO-6), readiness (IR-11), structural (ST-11) and inventive (IC-3, IC-5).
 
 The review and risk jobs run on the `pull_request` event, from the pull request's own workflow file
-(ADR-0018; ADR-0035:58-59). The review job runs the pull request's install command before `reviewer`
+(ADR-0018; ADR-0039:58-59). The review job runs the pull request's install command before `reviewer`
 starts (`internal/installer/templates/review.yml.tmpl:41-47`). So a pull request can upload any
 artifact under the expected name, including a fake prediction log or a fake shadow score. There are
 three more paths:
@@ -478,8 +478,8 @@ readiness, structural, inventive, comprehension):
   (about 1,320 lines); about a dozen new GitHub reads, each a method, a test and a permissions
   review; schemas and golden tests; a Terraform root with workload identity; a training toolchain
   the repository does not have (if it is Python, `make check` and licence tooling change); the scorer
-  in the gate; release commands; 6 to 10 ADRs, numbered from 0041 because the design reserves 0037
-  to 0040. Design's rough count: release record 2 to 3 pull requests, collector 3 to 5, training,
+  in the gate; release commands; 6 to 10 ADRs, numbered from 0045 because the design reserves 0041
+  to 0044. Design's rough count: release record 2 to 3 pull requests, collector 3 to 5, training,
   evaluation and gate 4 to 6 more, with the gate part blocked on Q4.
 * **Run.** (design DES-20 to DES-22, zoom-out ZO-17) Storage is small (about 1 GB a year per
   repository at top volume). An LLM judge for L4 costs about 350,000 tokens a week per repository.
@@ -498,7 +498,7 @@ readiness, structural, inventive, comprehension):
 | ADR-0016: GitHub comments are the store; revisit allows only a read-only cache | The ledger tier | all seven |
 | ADR-0018: nothing can merge, approve, close or push | A rollback that redeploys; new permissions such as `id-token: write` (names unverified) | codebase, comprehension, readiness, structural, zoom-out |
 | ADR-0024: no database; do not ask reviewers for feedback | The ledger; explicit human labels (L6) | all seven |
-| ADR-0035 and G2: no score; never says safe; revisit when the record informs a merge | Shown numbers; a score class | all seven |
+| ADR-0039 and G2: no score; never says safe; revisit when the record informs a merge | Shown numbers; a score class | all seven |
 | ADR-0029, ADR-0032: the workspace has no database and makes no writes | Only if labels or events come in through the workspace | codebase, comprehension, readiness |
 | ADR-0022: confidence ceilings live in code | Only if per-finding confidence is tuned automatically | design |
 | ADR-0028, ADR-0004: dependency inventory; no URLs in code | A cloud client in the binary | codebase |
@@ -714,7 +714,7 @@ view, with dissent where there is any.
 ### Alt-F2. Rules decide eligibility; a score only orders the human review queue
 
 * **Status:** Open: not decided by the author.
-* **For:** no authority; useful from day one; can sit beside ADR-0035 if the order never says "safe".
+* **For:** no authority; useful from day one; can sit beside ADR-0039 if the order never says "safe".
 * **Against:** at dozens of pull requests a week the labels already sort the list (zoom-out); the
   order still steers reviewers and so affects labels; nothing merges without review.
 * **Lenses' recommendation:** split. Design and structural keep it as an optional later stage;

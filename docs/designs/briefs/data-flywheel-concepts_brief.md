@@ -69,7 +69,7 @@ Every lens returned a full report on the first attempt; none was retried.
   path (N2), percentile thresholds that move without review, and Q4 and G7 assumed, not tested.
 * **B2, shown numbers spoil the labels: partly resolved (7 of 7).** Scores are now hidden until
   review. Open: the table is public, the landing window reveals eligibility, the seal does not seal,
-  and the reveal trigger is an oracle (N6). No ADR supersedes ADR-0035.
+  and the reveal trigger is an oracle (N6). No ADR supersedes ADR-0039.
 * **B3, a pull request writes its own evidence: partly resolved (7 of 7).** The classifier and the
   recorder run outside the pull request. Open: the history cap, title-based revert detection now
   feeding stages 1 and 7, labels read off the pull request, OD16's log produced by the pull
@@ -224,7 +224,7 @@ reach (design); or the gate computes every rule stage live and the recorder writ
 gate cannot compute (zoom-out, inventive). All ask for a stage-ownership table (producer, inputs,
 trigger, binding, storage, what the gate re-checks), reach out of anything the gate reads, a key
 built on the change's patch identity, and an ADR amending `design:902` and the allowlist, numbered
-from 0041.
+from 0045.
 
 #### N4. Stage 1's ownership rule cannot be computed on the first path and collides with code-owner review
 
@@ -289,7 +289,7 @@ ineligible pull requests identical in every public output, and measure how guess
 rather than assume it is blind (codebase, comprehension, design, readiness, inventive, structural).
 Zoom-out would post nothing in shadow and certify on a random post-merge audit instead; structural
 would treat the whole shadow period as a 100% holdout. Posting any score needs an ADR superseding
-ADR-0035.
+ADR-0039.
 
 #### N7. The funnel replaces deny-by-default classes, and "day one" contradicts "every stage must pass"
 
@@ -594,11 +594,11 @@ it out of the granting table.
 | ADR-0009 | Recorder, classifier and training must fail loudly | No | design, readiness, structural, codebase |
 | ADR-0012 | A new model call on the head checkout | No | design, readiness, structural |
 | ADR-0018 | Training pushes; a key beside an untrusted checkout; `id-token` | No | design, codebase, readiness, structural |
-| ADR-0035 and G2 | Scores posted after review; "safest X%" reads as safe | No | design, codebase, comprehension, readiness, structural |
+| ADR-0039 and G2 | Scores posted after review; "safest X%" reads as safe | No | design, codebase, comprehension, readiness, structural |
 | OD9 and round-1 agreement 7 | Per-person records in stage 1 | No | six lenses |
 | Round-1 contradiction I and L-A | The gate reads the store | No | structural, inventive, design, comprehension |
 
-New ADRs start at 0041; the design reserves 0037 to 0040.
+New ADRs start at 0045; the design reserves 0041 to 0044.
 
 #### Terms
 
@@ -873,7 +873,7 @@ Only those a lens says block the next step.
 | D2 | Per-person records: name the reversal, or bots only | Stage 1; the schema | Bots only (six lenses) |
 | D3 | Whether the gate reads the store | The recorder's identity; gate changes; Q7 | Off the merge path (zoom-out, design, inventive); readiness offers it as option A; structural and codebase accept the store with tested bindings |
 | D4 | Who computes each stage, and the record key | The recorder; the gate; replay | A stage-ownership table and a patch-identity key (all seven) |
-| D5 | What is hidden, and when it is revealed | Shadow scoring; the holdout; ADR-0035 | Verdict and holdout only; zoom-out: nothing posted |
+| D5 | What is hidden, and when it is revealed | Shadow scoring; the holdout; ADR-0039 | Verdict and holdout only; zoom-out: nothing posted |
 | D6 | The amendment's wording, including whether stage 4 earns credit | The ADR; any stage-4 authority | No credit, positive pass only, sticky, canaries (all seven, in part) |
 | D7 | The target sheet: target per class, the certifying label, holdout share, the defaults table | Any authority; the holdout | Blinded review verdict or post-merge audit certifies; severe outcomes trip |
 | D8 | Whether version 1 includes stage 3 and the prior | Build scope | No prior (all seven); no stage 3 (zoom-out), or stage 3 last (the others) |
@@ -903,7 +903,7 @@ depends on the other.
    *Useful alone:* shows whether anything predicts outcomes and sizes the rule-only funnel.
 3. **Write it down (no code).** The funnel as a revision of the design's Part 4 (classes with
    declared stages), a stage-ownership table, Terms, a ledger-schema sibling, a supersession table
-   from ADR-0041, and a table of what each person sees. *Useful alone:* removes the contradictions
+   from ADR-0045, and a table of what each person sees. *Useful alone:* removes the contradictions
    before code.
 4. **Release listing (two pull requests).** A read-only listing of the pull requests in a commit
    range or deployment, with a paged commit-range read and one shared deploy step for both deploy

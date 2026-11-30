@@ -156,7 +156,7 @@ Only two Stage 5 positions are contradicted: ZO-5 on the seal, and ZO-4's shadow
 
 * **Severity:** Major
 * **Affected scope:**
-  * Non-Goals (157-159, 172); F5 (124-128); Part D (366-412); the ADR-0042 row (511);
+  * Non-Goals (157-159, 172); F5 (124-128); Part D (366-412); the ADR-0046 row (511);
   * AF-13 and AF-15 to AF-17 (642-678); NFR Security and Privacy (755-768); items 21-27 (999-1051).
 * **Simplicity rationale:**
   * **The additions all serve one premise.** DES-13, ST-2, CO-7, DES-14 and ST-10 each ask for more design: a second bucket, an erasure procedure, an access table, a read identity, a key location, a new Open Question. Every one follows from the premise that deleting a store object makes a pull request eligible again. D3 as decided ("the merge decision never reads the store", brief:805) removes that premise, and all of these with it.
@@ -180,7 +180,7 @@ Only two Stage 5 positions are contradicted: ZO-5 on the seal, and ZO-4's shadow
 * **Affected scope:**
   * Non-Goals (162-165); F5 (126); F7 (133-137); QF7 (196-200); CUJ 1 (206-214);
   * the scan job (371-375); the reveal job (380); Sealing (410-412); Part F, Holdout (477-482);
-  * What each person sees (497-504); AF-22 and AF-23 (712-726); the ADR-0043 row (512);
+  * What each person sees (497-504); AF-22 and AF-23 (712-726); the ADR-0047 row (512);
   * items 23 and 24 (`seal.go`, `reveal.go`, the holdout draws).
 * **Simplicity rationale:**
   * **Blinding fails for every version 1 class.** DES-5 confirms IC-1: eligibility for a rule class can be computed from public inputs, so a held-out pull request is visible. STY-3's guessability measure therefore measures something already settled.
@@ -284,7 +284,7 @@ Only two Stage 5 positions are contradicted: ZO-5 on the seal, and ZO-4's shadow
     * a coverage paragraph.
   * **Needed, and short:**
     * certification (IZO-6) and coverage (IZO-2);
-    * D1 to D8 in one line each, with D6 quoted word for word because ADR-0041 cites it (CO-5, ST-13);
+    * D1 to D8 in one line each, with D6 quoted word for word because ADR-0045 cites it (CO-5, ST-13);
     * Risks and Limits sized to version 1 (ST-1; the feature-spec standard requires it);
     * Terms limited to new terms that survive the cuts (ST-12).
   * **Context by pointer:**

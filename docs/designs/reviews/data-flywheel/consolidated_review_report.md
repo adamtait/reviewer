@@ -88,7 +88,7 @@ Ordered by how much of the design each one changes. Each item lists the decision
   * D5 and its drafting amendment: only the verdict and holdout membership are hidden, they are revealed at merge or close, and guessability is measured.
   * Which certifying label D7 uses for rule classes.
   * Response 2: scores shown after reviews, with a lower-priority early-reveal contingency.
-  * ADR-0043.
+  * ADR-0047.
   * Affected text: Non-Goals 162-165; F5 126; F7 133-137; QF7 196-200; CUJ 1 206-214; the scan and reveal jobs (371-380); Sealing 410-412; Part F, Holdout 477-482; What each person sees 497-504; AF-22 and AF-23 (712-726); items 23-24.
 * **What the findings recommend:**
   * Version 1 has no holdout draw, holdout artifact, guessability measure, seal, reveal job or early reveal.
@@ -111,7 +111,7 @@ Ordered by how much of the design each one changes. Each item lists the decision
 * **Decision it would change:**
   * The drafting amendment to D3, which lets the trusted jobs read the store for earlier rejections and holdout draws, behind a locked retention policy and a daily check.
   * The change returns to D3 as decided: "the merge decision never reads the store".
-  * Also ADR-0042, Non-Goals 157-159, Part D 382-400, AF-13, NFR 755-768 and items 21-24.
+  * Also ADR-0046, Non-Goals 157-159, Part D 382-400, AF-13, NFR 755-768 and items 21-24.
   * The bucket in its own project stays. IZO-4 would build it with the first stage whose data cannot be recomputed (the judge), which overlaps DEC-1.
 * **What the findings recommend:**
   * Drop the locked retention policy, the daily disappearance check and the repository-wide pause that follows a failed check.
@@ -134,7 +134,7 @@ Ordered by how much of the design each one changes. Each item lists the decision
 * **Decision it would change:**
   * The drafting choice that the judge is an agent loop inside `reviewer` over source held in memory.
   * AF-8's "Rejected by author".
-  * Also ADR-0044, Part E 414-449, AF-8 to AF-9c (584-614), Future Improvements 803-805, FW-5 (973-995) and item 28.
+  * Also ADR-0048, Part E 414-449, AF-8 to AF-9c (584-614), Future Improvements 803-805, FW-5 (973-995) and item 28.
 * **What the findings recommend:**
   * `reviewer judge` runs, in order:
     * the size check;
@@ -599,7 +599,7 @@ Each item takes the highest severity among the findings it carries. "Covers" lis
 
 #### A-25. Specify the trusted jobs' behaviours, and give each measurement a threshold and an action
 
-* **Affected:** F5 127; Non-Goals 162-165; QF7 199-200; Part F, Holdout 480-482; ADR-0042 row (511); item 24 (1027-1037).
+* **Affected:** F5 127; Non-Goals 162-165; QF7 199-200; Part F, Holdout 480-482; ADR-0046 row (511); item 24 (1027-1037).
 * **Change:**
   * **Every branch:**
     * define candidates and the quiet period;
@@ -667,7 +667,7 @@ Each item takes the highest severity among the findings it carries. "Covers" lis
   * every citation of "D1 to D8", "response N" and "as amended": lines 163, 199, 303, 461, 510, 517-520, 534, 542, 565, 621, 647, 653, 687, 694, 707, 714, 718, 726, 1106 and 1129;
   * FW-0 and FW-1 references (397, 777); the inventory reference (808).
 * **Change:**
-  * Add a short list of D1 to D8, one line each. Quote D6 word for word, because ADR-0041 cites it.
+  * Add a short list of D1 to D8, one line each. Quote D6 word for word, because ADR-0045 cites it.
   * State the current decisions without "as amended".
   * Name the three choices made while drafting. Each is subject to a decision in Section 2:
     * the verdict reaches the gate as an artifact of the trusted record job's run, trusted by workflow file, event, default branch and success (DEC-1);
@@ -697,11 +697,11 @@ Each item takes the highest severity among the findings it carries. "Covers" lis
 * **Affected:** Changes to recorded decisions 506-513; items 27, 32, 38 and 44 (1051, 1088, 1126-1130, 1171); item 23 (1024-1025).
 * **Change:**
   * Add a "When" column giving the FW step, and promote the section to H2 after Risks and Limits.
-  * Add ADR-0045, or move it with the score (A-10), together with the reversal of the parent's recall-test non-goal.
+  * Add ADR-0049, or move it with the score (A-10), together with the reversal of the parent's recall-test non-goal.
   * Record the judge's standing under ADR-0012 and ADR-0033. ADR-0033 matters only if DEC-4 keeps the conversation interface.
-  * ADR-0016, ADR-0024 and ADR-0035 are Accepted, so they are superseded, not amended. Replace "amends", and list each status-block edit with links in both directions, as `tools/checkadrs` requires.
+  * ADR-0016, ADR-0024 and ADR-0039 are Accepted, so they are superseded, not amended. Replace "amends", and list each status-block edit with links in both directions, as `tools/checkadrs` requires.
   * Give items 27, 32 and 44 one Proposed Changes line each.
-  * For "no cloud client", cite ADR-0021, not ADR-0004, or record the rule in ADR-0042.
+  * For "no cloud client", cite ADR-0021, not ADR-0004, or record the rule in ADR-0046.
 * **Covers:** ST-9, CB-6, S9-STY-4.
 
 #### A-33. Give context by pointing to the parent

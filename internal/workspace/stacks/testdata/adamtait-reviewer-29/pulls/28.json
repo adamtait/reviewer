@@ -1,0 +1,34 @@
+{
+  "number": 28,
+  "title": "docs: design for risk-gated merge",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/02-design",
+    "sha": "156767d54272eca58e5ed873dfb1f14c4ec7d10a"
+  },
+  "base": {
+    "ref": "risk-merge/01-brief",
+    "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 2,
+    "size": 10
+  },
+  "changed_files": 8,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nAdds `docs/designs/risk-gated-merge.md`, the design built from the brief in #26 (this PR is stacked on it).\n\nv1 needs no organisation-level change:\n\n- **`reviewer risk`**: an advisory job (`needs: review`, holding `actions: read` for the navigation index) that posts one `<!-- rv:risk -->` comment and labels from a closed set of nine `risk/` labels. No label says a PR is safe. It always exits 0.\n- **Docs-only merges via native settings**: CODEOWNERS owns `*` except a directory allowlist, and the ruleset requires code-owner review at 0 approvals. This ships only if the sandbox confirms code-owner review still holds at 0 approvals. `reviewer owners check` (exits 1, like `rules test`) keeps new paths owned.\n- **`reviewer outcomes`**: read-only measurement of time to first approval, candidate counts, and outcome labels at both the merged and the first-review revision. A one-off `gh pr list` count comes first, before any code.\n\nThe later stages (`merge-gate`, PR-61 to PR-66) are designed but wait on an org owner confirming a pinned required workflow:\n\n- `cmd/merge-gate` is a separate program that fails closed.\n- Policy is read from the base branch by SHA (`.review/merge-policy.yaml`).\n- The gate posts an informational `merge-gate` status, but the ruleset requires the pinned workflow, not the status.\n- Native auto-merge does the merging; nothing in this repo merges.\n\nDecisions the author made while drafting are recorded as \"Rejected by author\" in Alternatives Considered.\n\nDocumentation only.\n\n**Update: revised after review**\n\nTwo commits added since this description was first written:\n- the five-stage goldfish review (`docs/designs/reviews/risk-gated-merge/`);\n- a revision applying its 23 accepted fixes.\n\nWhat the revision changes:\n- **Allowlist:** a never-allowlist (`guidance:` paths, prompts, agent instruction files, embedded files), enforced by a required CODEOWNERS lint.\n- **Approvals:** an approval carries over commits that only merge the base branch.\n- **Risk labels:** inputs are read from the merge base. `risk/findings` is dropped, and the risk job runs in parallel with review.\n- **Reach:** scoped to four pieces with no commit archive download.\n- **`hotfixed`:** rebuilt on exact blame attribution, as the new PR-55b.\n- **Part 4:** keeps its depth. Cutting it was escalated and not applied.\n\n**What it would take to be wrong about this**\n\nGitHub behaviour the design depends on is unverified:\n\n- whether code-owner review is enforced at 0 approvals (Q1);\n- whether a required workflow can be pinned on this plan, and run on review events (Q4);\n- whether label calls fit `pull-requests: write` (Q3).\n\nIf Q4 fails, Part 4 stops and the design says so. If Q1 fails, v1 is the advisory record plus measurement.\n\n**Checklist**\n\n- [ ] `make check` passes (not run: documentation only. SPDX header present; `go run ./tools/audithistory --base origin/main` reports 0 findings)\n- [x] Green at every commit, not only at the tip\n- [ ] A test that would have failed before this change (n/a, documentation)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (ADRs 0035 to 0040 land with the PRs that implement them, as `docs/adr/README.md` requires)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/28",
+  "created_at": "2026-11-27T04:42:54Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

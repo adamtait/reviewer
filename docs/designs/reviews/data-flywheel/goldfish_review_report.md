@@ -574,7 +574,7 @@ defects are fixed under the A-items named in each contest.
     *   Change: "through a command" becomes "through an approved dispatch of the reveal workflow (Part D)"; item 24's `reveal` gains `--early`.
 
 ### [Issue 26] [`egm-implementation-readiness`, `egm-style`] - Severity: Major (A-25: trusted jobs' behaviours, thresholds and actions)
-*   **Affected Scope:** F5 127; Non-Goals 162-165; QF7; Part F, Holdout; ADR-0042 row; item 24
+*   **Affected Scope:** F5 127; Non-Goals 162-165; QF7; Part F, Holdout; ADR-0046 row; item 24
 *   **Discrepancy Description:** Candidates, quiet period, spend, the trip watermark, "fails loudly", the guessability limit, the reveal's discovery and the day-one ranking's file and purpose are undefined (IR-11, S7-STY-3).
 *   **Rationale:** Measurements need thresholds and actions.
 *   ***AI Suggestion:*** PROPOSE FIX
@@ -637,7 +637,7 @@ defects are fixed under the A-items named in each contest.
 
 ### [Issue 31] [`egm-comprehension`, `egm-structural`] - Severity: Major (A-30: restate the decisions)
 *   **Affected Scope:** every citation of D1 to D8, "response N" and "as amended" (163, 199, 303, 461, 510, 517-520, 534, 542, 565, 621, 647, 653, 687, 694, 707, 714, 718, 726, 1106, 1129); 397, 777, 808
-*   **Discrepancy Description:** Decisions are cited by number but never stated; D6 is cited by ADR-0041 but never quoted (CO-5, ST-13).
+*   **Discrepancy Description:** Decisions are cited by number but never stated; D6 is cited by ADR-0045 but never quoted (CO-5, ST-13).
 *   **Rationale:** A reader cannot check what the design rests on.
 *   ***AI Suggestion:*** PROPOSE FIX
 *   ***Justification:*** Comprehension gap.
@@ -693,13 +693,13 @@ defects are fixed under the A-items named in each contest.
 
 ### [Issue 33] [`egm-structural`, `egm-codebase-details`, `egm-style`] - Severity: Major (A-32: changes to recorded decisions and ADR items)
 *   **Affected Scope:** Changes to recorded decisions 506-513; items 27, 32, 38, 44; item 23
-*   **Discrepancy Description:** No timing column; ADR-0045 missing; ADR-0016, 0024 and 0035 are Accepted, so they are superseded, not amended; three ADR items are empty (ST-9, CB-6, S9-STY-4).
+*   **Discrepancy Description:** No timing column; ADR-0049 missing; ADR-0016, 0024 and 0039 are Accepted, so they are superseded, not amended; three ADR items are empty (ST-9, CB-6, S9-STY-4).
 *   **Rationale:** `tools/checkadrs` enforces supersession links.
 *   ***AI Suggestion:*** PROPOSE FIX
-*   ***Justification:*** Valid; ADR-0016, 0024 and 0035 show "Status: Accepted"; ADR-0033 is Proposed.
+*   ***Justification:*** Valid; ADR-0016, 0024 and 0039 show "Status: Accepted"; ADR-0033 is Proposed.
 *   ***Proposed Edit:***
     *   Location: "Changes to recorded decisions" (506-513).
-    *   Change: promote to H2 after Risks and Limits; add a "When" column (ADR-0041 at FW-8; 0042 and 0043 at FW-6; 0044 at FW-7; 0045 at FW-10); add ADR-0045 (the score table, refits as reviewed pull requests, and the reversal of the risk-gated-merge design's recall-test non-goal); replace "amends ADR-0016, ADR-0024" and "amends ADR-0035" with "supersedes in part", each with the status-block edits and links in both directions; ADR-0044 records the judge's standing under ADR-0012 (the gateway's scan stands in for the lane's abort) and ADR-0033 (a second caller of the conversation interface); ADR-0042 records that `reviewer` has no cloud client.
+    *   Change: promote to H2 after Risks and Limits; add a "When" column (ADR-0045 at FW-8; 0046 and 0047 at FW-6; 0048 at FW-7; 0049 at FW-10); add ADR-0049 (the score table, refits as reviewed pull requests, and the reversal of the risk-gated-merge design's recall-test non-goal); replace "amends ADR-0016, ADR-0024" and "amends ADR-0039" with "supersedes in part", each with the status-block edits and links in both directions; ADR-0048 records the judge's standing under ADR-0012 (the gateway's scan stands in for the lane's abort) and ADR-0033 (a second caller of the conversation interface); ADR-0046 records that `reviewer` has no cloud client.
     *   Location: items 27, 32, 44.
     *   Change: one Proposed Changes line each, naming the ADR's decision and the ADRs whose status blocks change.
 
@@ -898,7 +898,7 @@ defects are fixed under the A-items named in each contest.
 *   ***Justification:*** Valid and cheap.
 *   ***Proposed Edit:***
     *   Location: 789, 799, 797.
-    *   Change: both headings become H2; the ADR list becomes 0004, 0008, 0009, 0010, 0012, 0016, 0017, 0018, 0022, 0024, 0029, 0031, 0033, 0035, each linked; link each named brief.
+    *   Change: both headings become H2; the ADR list becomes 0004, 0008, 0009, 0010, 0012, 0016, 0017, 0018, 0022, 0024, 0029, 0031, 0033, 0039, each linked; link each named brief.
 
 ### [Issue 50] [`egm-style`] - Severity: Nit (A-45: citations and unsourced claims)
 *   **Affected Scope:** Part D 404-405; AF-4; AF-8; AF-18; AF-23

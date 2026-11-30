@@ -431,21 +431,21 @@ behaviour no lens could check.
     - Options: a new ADR that supersedes and restates what survives, or a new ADR that departs from
       an existing one for a named scope (the ADR-0031/ADR-0012 pattern, `review-workspace.md:505`).
     - Proposed set (structural; highest existing is 0034, `docs/adr/README.md:51`):
-      - 0035: review on `pull_request`; decide merge eligibility only in a workflow the pull request
+      - 0039: review on `pull_request`; decide merge eligibility only in a workflow the pull request
         cannot edit (supersedes 0018 if the permission sentence or `pull_request_target` is
         affected; see "Points where lenses disagree");
-      - 0036: replace the approval rule with a required `merge-gate`; native auto-merge merges;
-      - 0037: never block a review; block a merge only through the ruleset-required gate
+      - 0040: replace the approval rule with a required `merge-gate`; native auto-merge merges;
+      - 0041: never block a review; block a merge only through the ruleset-required gate
         (supersedes 0009, or scopes it);
-      - 0038: the gate fails closed; review analyzers still fail open (departs from 0013);
-      - 0039: gate policy from the base branch; floor in code; config only tightens;
-      - 0040: deny-by-default categories with typed signals and evidence states;
-      - 0041: only evidence computed without running pull request code counts toward
+      - 0042: the gate fails closed; review analyzers still fail open (departs from 0013);
+      - 0043: gate policy from the base branch; floor in code; config only tightens;
+      - 0044: deny-by-default categories with typed signals and evidence states;
+      - 0045: only evidence computed without running pull request code counts toward
         qualification;
-      - 0042: gate decisions, outcomes and suspensions stored in GitHub (supersedes or scopes 0016).
+      - 0046: gate decisions, outcomes and suspensions stored in GitHub (supersedes or scopes 0016).
     - Timing: the supersessions of 0018 and 0009 must be recorded no later than the change that
       makes `merge-gate` required. Shadow stages can stay Proposed. ADR-0008 is no longer
-      contradicted (no App, no service). Old review reports reuse "ADR-0035" and "ADR 0036" for
+      contradicted (no App, no service). Old review reports reuse "ADR-0039" and "ADR 0040" for
       renumbered workspace drafts (`docs/designs/reviews/round-2/critic_report.md:163`,
       `round-3/critic_report.md:83`); say so.
 14. **Accountability sits with the wrong person.** [comprehension, catalyst, readiness, design]
@@ -863,10 +863,10 @@ letters. "Holds up" names the work that cannot start until the decision is made.
 | D4 | First-version scoring method | Settled: deny-by-default categories with vetoes | Category predicates |
 | D5 | Targets per category | Open. For verifier categories, may become "zero escapes plus an audit sample". | Live category merging |
 | D6 | Where decisions, outcomes and labels are stored | Open. App-authored markers no longer exist (Major 26). | Outcome recorder |
-| D7 | Which signals may lower risk | Open. Draft as ADR 0041. | Categories beyond docs-only |
+| D7 | Which signals may lower risk | Open. Draft as ADR 0045. | Categories beyond docs-only |
 | D8 | Merge queue or "require up to date" | Open. Round 2 leans: no queue in v1; "require up to date" (Major 16, 23). | `merge_group` wiring, revocation design |
 | D-A | Plan, and who administers org rulesets | Open. Ask the org owner in the same request as D1. | Everything below |
-| D-B | Which mechanism produces `merge-gate` | Open. Round 2 leans: pinned required workflow only. | Gate input contract, token scopes, ADR 0035 |
+| D-B | Which mechanism produces `merge-gate` | Open. Round 2 leans: pinned required workflow only. | Gate input contract, token scopes, ADR 0039 |
 | D-C | Where the gate workflow and binary live, and how they are pinned | Open. Same repository or a separate policy repository pinned by SHA; reuse the version-plus-checksum pattern (`action.yml:53-73`). | Release pipeline, pin bumps |
 | D-D | How the gate reports pass, waiting and error | Open. Depends on sandbox experiments 9, 10 and 12. | Visible-state table, agent behaviour |
 | D-E | The exact human-approval rule | Open (Blocker 7) | All gate code; the category list can start empty |
@@ -941,7 +941,7 @@ the org question.
 
 | Stage | Content | Exit criterion |
 | --- | --- | --- |
-| S0: decisions and sandbox, no code | D-A to D-I; sandbox experiments 1 to 17 recorded in a trials file; ADRs 0035 onward drafted as Proposed; named org owner for rulesets and break glass; candidate count | Producer chosen (D-B) with forgery and trigger tests passed; human-approval rule written (D-E); if experiment 15 passes, docs-only may go native in S1 |
+| S0: decisions and sandbox, no code | D-A to D-I; sandbox experiments 1 to 17 recorded in a trials file; ADRs 0039 onward drafted as Proposed; named org owner for rulesets and break glass; candidate count | Producer chosen (D-B) with forgery and trigger tests passed; human-approval rule written (D-E); if experiment 15 passes, docs-only may go native in S1 |
 | S1: native configuration (conditional) | If experiment 15 passes: CODEOWNERS owning the risk map, unowned docs allowlist, Renovate rules for dependency patch bumps. No ruleset change to approvals. | Docs-only pull requests merge without new code; or S1 is skipped and docs-only moves to S5 |
 | S2: gate in shadow, not required | Gate as a non-required status with a different name (`merge-gate (shadow)`), produced by the chosen pinned workflow; human and category branches both computed; native 1-approval rule unchanged; decision record; health job; reason codes | An agreed period with zero disagreements between the human branch and GitHub's approval state on every pull request; latency within budget; no missed evaluations |
 | S3: gate required alongside native approvals | `merge-gate` required in its own ruleset, approval-only mode (categories off), native approvals still required; split rulesets and standby approvals ruleset; break-glass drill; open-pull-request kick script; supersessions of ADR-0018 and ADR-0009 recorded before this stage | Zero disagreements for an agreed period; break-glass drill passed; rollback runbook tested |
@@ -949,7 +949,7 @@ the org question.
 | S5: first category live, one repository | Docs-only directory allowlist (Major 24) unless delivered natively in S1; kill switch variable plus revocation sweep; "require up to date"; decision record with accountability fields | The criterion from D5 met with zero escapes; any escape returns the category to shadow |
 | S6: outcome recorder and backfill | Scheduled trusted job writes outcome markers; identity and authenticity of markers decided (D6); implicit labels from review actions; backfill at the first-review revision; known-bad corpus | A hand-audited sample of labels agrees with the heuristics at an agreed rate |
 | S7: expansion | Further categories behind D7 (provenance), each in shadow first; coverage evidence for TypeScript; the test-trust factor and mutation testing after the audit; other languages once analyzers exist | Per-category precision report in the ADR-0024 style |
-| Parallel track: advisory `reviewer risk` | Deterministic signals only; base-branch policy; marker comment plus risk label (or a neutral check if ADR 0035 has landed); one TypeScript repository; never an input to the gate | Two weeks with a record on every pull request; reviewers use labels to order work |
+| Parallel track: advisory `reviewer risk` | Deterministic signals only; base-branch policy; marker comment plus risk label (or a neutral check if ADR 0039 has landed); one TypeScript repository; never an input to the gate | Two weeks with a record on every pull request; reviewers use labels to order work |
 
 **Design document.** The structural lens proposes `docs/designs/risk-gated-merge.md`, modelled on
 `review-workspace.md`. For the round-2 route it would contain:

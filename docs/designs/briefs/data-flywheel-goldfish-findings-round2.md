@@ -119,7 +119,7 @@ Read in full: both briefs, the lessons file, the inventory, the design, the base
 * **Challenge:** (a) When the author is the only code owner, GitHub requests no review
   (`baseline:140-144`); a team that includes the author is untested (`:166-168`), and stage 1
   selects exactly those pull requests. If GitHub skips owner review there, owners' agents already
-  merge unreviewed through native settings (ADR-0036's lint checks that owners are teams, not that a
+  merge unreviewed through native settings (ADR-0040's lint checks that owners are teams, not that a
   team has a second member). If it does not, the funnel cannot merge them unless native code-owner
   review is off. (b) Turning it off weakens the human path, which checks only write permission, not
   a bot, not the author (`design:638-645`), not ownership, against G8 (`design:152-155`). (c)
@@ -400,14 +400,14 @@ Read in full: both briefs, the lessons file, the inventory, the design, the base
 
 * **Dimension:** recorded decisions.
 * **Round:** Round-1 DES-27 partly resolved.
-* **Challenge:** beyond `design:902`: G2 and ADR-0035 (a posted "clean" and "among the safest X%"
+* **Challenge:** beyond `design:902`: G2 and ADR-0039 (a posted "clean" and "among the safest X%"
   both say safe, `internal/reporters/risk.go:24-27`; the revisit clause fires,
-  `docs/adr/0035-advisory-risk-record.md:85-87`); the non-goal "Merging by risk score"
+  `docs/adr/0039-advisory-risk-record.md:85-87`); the non-goal "Merging by risk score"
   (`design:175-177`); ADR-0018 (DES-15); ADR-0009 (recorder and collector must fail loudly); the
   import allowlist (`design:599-601`) if the gate reads the store; round 1's per-person consensus;
   `ghclient.Writer`'s statement that nothing in it can approve (`internal/ghclient/write.go:13-19`)
   if an App approval returns.
-* **Next step:** a table of superseded decisions, one ADR per row, numbered from 0041.
+* **Next step:** a table of superseded decisions, one ADR per row, numbered from 0045.
 
 ### DES-20. The kill switch can be turned on without a pull request (Nit)
 
@@ -589,13 +589,13 @@ GreenLight's README and five modules.
   "landing delay" reason names eligible pull requests. Whether job logs and artifacts are readable
   by every repository reader is unverified; if so, the verdict passed between jobs leaks. An agent
   can probe by pushing variants. A holdout stays blind only if holdout and ineligible pull requests
-  look identical and the draw is secret. Posting a number conflicts with ADR-0035's rejection of "a
-  risk score with thresholds" (`docs/adr/0035-advisory-risk-record.md:71-72`), whose revisit clause
+  look identical and the draw is secret. Posting a number conflicts with ADR-0039's rejection of "a
+  risk score with thresholds" (`docs/adr/0039-advisory-risk-record.md:71-72`), whose revisit clause
   fires (`:85-87`); no superseding ADR is named.
 * **Next step:** accept that the score can be computed and blind on eligibility and holdout
   instead: one status text ("waiting: needs review") for ineligible and holdout pull requests; no
   verdict in logs, summaries or artifacts readable by the repository; a cap on stage-4 evaluations
-  per pull request; an exposure row per review; an ADR superseding ADR-0035.
+  per pull request; an exposure row per review; an ADR superseding ADR-0039.
 
 ### CB-9. Each merge to `main` re-runs everything, with no carry-over rule for verdicts, and classifier cost is unestimated (Major)
 
@@ -733,7 +733,7 @@ GreenLight's README and five modules.
 * **Dimension:** completeness.
 * **Round:** Round-1 recorded-decisions table unresolved.
 * **Challenge:** only `design:902` is named. Not listed: ADR-0018 (training pushes; trusted jobs
-  holding `id-token`), ADR-0035, ADR-0016 and ADR-0024 (a store), ADR-0009, the non-goal "Merging by
+  holding `id-token`), ADR-0039, ADR-0016 and ADR-0024 (a store), ADR-0009, the non-goal "Merging by
   risk score" (`design:175-177`). Stage 2's "cannot be reverted cleanly" has no rule beyond the
   `risk/data` patterns (`internal/risk/riskmap.go:28`). Bots running as machine users report
   `Type: User` (`client.go:147-150`), so the agent register must list logins.
@@ -771,7 +771,7 @@ GreenLight's README and five modules.
 | GitHub's own deploy and release records first | hypothesis:529 | No reads exist | `client.go`; `stream.go` |
 
 **Round-1 blockers (codebase).** B1 partly (who evaluates the score, allowlist and budget, Q7, Q4
-untested). B2 partly (readable table; status and log leaks; no ADR superseding ADR-0035). B3 partly
+untested). B2 partly (readable table; status and log leaks; no ADR superseding ADR-0039). B3 partly
 for stage 4 (OD16 log from the pull request's workflow; history cap; labels read off the pull
 request; title-based detectors). B4 partly (no target sheet with numbers). B5 open. B6 open.
 
@@ -1029,7 +1029,7 @@ zoom-out findings, `outcomes.go`, `metrics.go`, `ghclient`, `scipfetch.go`, `fin
 * **Dimension:** evidence.
 * **Round:** Round-1 unresolved (B6, round-1 ZO-2).
 * **Challenge:** PR-60 has not run on a team repository and its audit is not done
-  (`baseline:4-8,170-178`). Round 2 adds reversals of `design:902`, ADR-0035's display and ADR-0016
+  (`baseline:4-8,170-178`). Round 2 adds reversals of `design:902`, ADR-0039's display and ADR-0016
   and ADR-0024's store, citing RADAR and GreenLight. RADAR rests on 535,000 diffs, a score used for
   years before it gated, canary deploys and fast rollback, with no random assignment
   (lessons:40-56,184-186); GreenLight on an App, a scheduled cloud function and a hosted ledger.
@@ -1079,7 +1079,7 @@ zoom-out findings, `outcomes.go`, `metrics.go`, `ghclient`, `scipfetch.go`, `fin
 
 **Round-1 blockers (zoom-out).** B1 partly (no ADR for `:902` or `:599-601`; unclear who computes
 stage 3; the store on the merge path; Q4 assumed; refits fan out). B2 partly (reveals and a visible
-delay expose behaviour over time; no ADR superseding ADR-0035). B3 partly (agent-shaped labels;
+delay expose behaviour over time; no ADR superseding ADR-0039). B3 partly (agent-shaped labels;
 the history cap; one-way constraints unverified). B4 open (no target sheet; severe-only cannot show
 a gain; the funnel shrinks the stream). B5 open. B6 open.
 
@@ -1323,10 +1323,10 @@ trusted-authors note.
 ### CO-15. The confidence number has disappeared without saying so, and the changed decisions are not listed (Major)
 
 * **Dimension:** scope; recorded decisions.
-* **Round:** Round-1 unresolved (round-1 CO-5, CO-13, CO-1's ADR-0035 part).
+* **Round:** Round-1 unresolved (round-1 CO-5, CO-13, CO-1's ADR-0039 part).
 * **Challenge:** the requester asked for "risk and confidence numbers" (hypothesis:127-128); round
   2 uses "confidence" only for findings (:450). Beyond `design:902`, posting a score reverses
-  ADR-0035's reasoning (`0035:71-72`); reading the store breaks the allowlist (`design:599-601`) and
+  ADR-0039's reasoning (`0039:71-72`); reading the store breaks the allowlist (`design:599-601`) and
   ADR-0016's read-only-cache limit (`0016:59-61`); the non-goal "Merging by risk score"
   (`design:175-177`) is dropped; per-person records go back on round 1.
 * **Next step:** one line saying "confidence is replaced by X" (round-1 L-F: missing evidence means
@@ -1432,7 +1432,7 @@ trusted-authors note.
 
 **Round-1 blockers (comprehension).** B1 partly (the gate reads a cloud store; percentiles move;
 G7 not run). B2 partly (the table is public; the hold needs visibility; the trigger cannot be
-detected; no ADR replaces ADR-0035). B3 partly (history cap; OD16's veto from the pull request's
+detected; no ADR replaces ADR-0039). B3 partly (history cap; OD16's veto from the pull request's
 workflow; agents under people's accounts). B4 partly (no target sheet; no holdout metric;
 severe-only base rate undetectable). B5 open. B6 open.
 
@@ -1472,7 +1472,7 @@ Read in part: the design, the round-1 readiness findings, `riskcmd.go`, `outcome
   policy SHA) and stores the feature vector; the gate reads the record for exactly that tuple,
   re-evaluates the table on the stored vector in a new stdlib-only package (for example
   `internal/scoretable`), and evaluates stages 5 to 7 live at 3 to 5 more calls. Amend
-  `design:902` and the allowlist by ADR from 0041 (0037 to 0040 are reserved, `design:948`). Reach
+  `design:902` and the allowlist by ADR from 0045 (0041 to 0044 are reserved, `design:948`). Reach
   stays out of every feature the gate reads.
 
 ### IR-2. "The recording job is the only writer" has no mechanism, no identity and no chosen store (Blocker)
@@ -1747,12 +1747,12 @@ Read in part: the design, the round-1 readiness findings, `riskcmd.go`, `outcome
 * **Dimension:** migration and backward compatibility.
 * **Round:** Round-1 unresolved (round-1 IR-9, IR-10, IR-19).
 * **Challenge:** round 2 changes `design:902` and the allowlist (`:599-601`); the non-goal "merging
-  by risk score" (`:175-177`); ADR-0035, whose revisit clause is this case (`:85-87`); ADR-0016 and
+  by risk score" (`:175-177`); ADR-0039, whose revisit clause is this case (`:85-87`); ADR-0016 and
   ADR-0024; ADR-0009; ADR-0018 (`id-token: write`, `actions: write`); ADR-0012 (a new model call);
   and mirrors ADR-0022 (a safe-category table). The posted record's format is unspecified; reusing
   `<!-- rv:risk -->` or adding a `risk/` label breaks older binaries
   (`internal/reporters/risk.go:15,117-135`; `internal/risk/labels.go:14-16`).
-* **Next step:** a supersession table from ADR-0041; a new marker (for example
+* **Next step:** a supersession table from ADR-0045; a new marker (for example
   `<!-- rv:verdict -->`) in its own comment, never a `risk/` label; new settings in new files, never
   as keys in `.review/config.yaml` (`internal/config/load.go:72`).
 
@@ -2025,7 +2025,7 @@ findings, `riskcmd.go`, `outcomes.go`, `metrics.go`, `laneb/review.go`, `ghclien
 * **Dimension:** trust boundary.
 * **Round:** Round-1 unresolved in part (B3; round-1 CB-1, IR-15, IC-4).
 * **Challenge:** stage 2 excludes `risk/data` and `risk/review-config` (:313) without saying whether
-  it reads labels, which anyone with triage access can set (`0035:55-57`) and `outcomes` reads as is
+  it reads labels, which anyone with triage access can set (`0039:55-57`) and `outcomes` reads as is
   (`outcomes.go:307-311`), or a recomputed record. Stage 3 inherits the 20-file cap that does not
   hold the label (`riskcmd.go:31-35,296-316`), the clock-based window (`:102,319`) and two revert
   detectors (`:327` against `outcomes.go:469-489`). Stage 1's minimum count can be padded.
@@ -2071,7 +2071,7 @@ findings, `riskcmd.go`, `outcomes.go`, `metrics.go`, `laneb/review.go`, `ghclien
 * **Round:** Round-1 unresolved (round-1 ST-20).
 * **Challenge:** only `design:902` is named (:356-359). The full list is in the table below.
 * **Next step:** add the table, naming the stage carrying each change and the ADR that will record
-  it, from 0041 (brief1:481).
+  it, from 0045 (brief1:481).
 
 ### ST-19. The public prior "never grants" yet shapes the model that does, and its test is weakest where it must win (Major)
 
@@ -2139,7 +2139,7 @@ findings, `riskcmd.go`, `outcomes.go`, `metrics.go`, `laneb/review.go`, `ghclien
 | ADR-0018 | Training pushes; classifier checks out the head with a key; `id-token` | No |
 | ADR-0022 | Classifier categories as policy data | No (analogy only) |
 | ADR-0024 | "Report a wrong verdict"; the store | No |
-| ADR-0035 and G2 | The record informs stages 2 and 3; scores posted after review | No |
+| ADR-0039 and G2 | The record informs stages 2 and 3; scores posted after review | No |
 | OD9 and round-1 agreement 7 | Per-account record in stage 1 | No |
 | Round-1 contradiction I and L-A | The gate reads the store | No |
 

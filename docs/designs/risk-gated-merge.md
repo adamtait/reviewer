@@ -271,7 +271,7 @@ document is unverified until the sandbox step named here has run.
     repositories?** Holds up G4. If so, the docs-only class needs an org owner too.
 *   **Q3. Can the risk job add and remove labels with `pull-requests: write`?** Sandbox step: a
     workflow job with only that permission adds a label that does not yet exist, then removes it.
-    Holds up G1 and PR-56. The new writer methods are recorded in ADR-0035 either way.
+    Holds up G1 and PR-56. The new writer methods are recorded in ADR-0039 either way.
     **Answered 2026-11-27: yes** for same-repository pull requests (add, list, remove, re-add and
     comment all succeeded; removing a missing label returns 404; `GET /user` returns 403). See
     `docs/designs/trials/risk-gated-merge-baseline.md`.
@@ -493,7 +493,7 @@ token's own login. It never removes a label a person set.
 **New writer verbs.** `AddLabels` and `RemoveLabel` on `ghclient.Writer`, which today has four
 write methods and one read (`internal/ghclient/write.go`). Label names are URL-escaped; adding a
 label that does not exist creates it (unverified, Q3). They need no permission beyond
-`pull-requests: write` (unverified, Q3). ADR-0035 records these verbs and the risk job's
+`pull-requests: write` (unverified, Q3). ADR-0039 records these verbs and the risk job's
 permissions.
 
 ### Part 2: docs-only by native configuration (v1, conditional on Q1 and Q2)
@@ -624,7 +624,7 @@ needs to tell "waiting for approval" from "the gate is broken":
 A "waiting" result still shows the required workflow as failed, which may turn off auto-merge
 (unverified); the gate re-runs on the next event, and the status says why it is waiting. If the
 status and the workflow result ever disagree, the workflow result decides, and the post-merge audit
-flags the disagreement. ADR-0040 records the status and `statuses: write` (see "Changes to recorded
+flags the disagreement. ADR-0044 records the status and `statuses: write` (see "Changes to recorded
 decisions").
 
 **What triggers it.** Events are a doorbell, not an input. Whatever event starts a run, the gate
@@ -943,9 +943,9 @@ with goal or question numbers.
 
 | ADR | Change | When |
 | --- | --- | --- |
-| ADR-0035 (new) | Records the advisory risk record, its closed label set, the two writer verbs, and the risk job's permissions. Supersedes nothing: ADR-0018's permission sentence is about the review job, which is unchanged. | PR-56 |
-| ADR-0036 (new) | Records that the CODEOWNERS lint exits 1, like `rules test`, because it is a check and not a review; ADR-0009 governs reviews. | PR-59 |
-| ADR-0037 to ADR-0040 (new, later) | Separate fail-closed gate program (supersedes ADR-0026's two artifacts); policy from the base branch; the gate may block while `reviewer` reviews still never block (supersedes ADR-0009); the gate's informational status and `statuses: write` (supersedes ADR-0018). Each supersession also changes the old ADR's status block, which `tools/checkadrs` checks. | PR-63 |
+| ADR-0039 (new) | Records the advisory risk record, its closed label set, the two writer verbs, and the risk job's permissions. Supersedes nothing: ADR-0018's permission sentence is about the review job, which is unchanged. | PR-56 |
+| ADR-0040 (new) | Records that the CODEOWNERS lint exits 1, like `rules test`, because it is a check and not a review; ADR-0009 governs reviews. | PR-59 |
+| ADR-0041 to ADR-0044 (new, later) | Separate fail-closed gate program (supersedes ADR-0026's two artifacts); policy from the base branch; the gate may block while `reviewer` reviews still never block (supersedes ADR-0009); the gate's informational status and `statuses: write` (supersedes ADR-0018). Each supersession also changes the old ADR's status block, which `tools/checkadrs` checks. | PR-63 |
 
 --------------------------------------------------------------------------------
 
@@ -995,15 +995,15 @@ results.
 | --- | --- | --- | --- |
 | PR-55 | `reviewer outcomes`, first version, and the reads it needs (built) | — | — |
 | PR-55b | `outcomes`: exact attribution, native count, unreviewed list, risk-record and per-label reports | PR-55 | — |
-| PR-56 | Label verbs on `ghclient.Writer`; ADR-0035 | — | Q3 run in the sandbox |
+| PR-56 | Label verbs on `ghclient.Writer`; ADR-0039 | — | Q3 run in the sandbox |
 | PR-57a | Move the SCIP decoder and index-fetch helpers to shared packages (no behaviour change) | — | — |
 | PR-57 | `internal/glob`, `internal/codeowners`, `internal/risk`, `diff.BaseLines` | PR-57a | — |
 | PR-58 | `reviewer risk` command, client reads, reporter, action `mode`, installer risk job, docs | PR-56, PR-57 | — |
-| PR-59 | `reviewer owners check` lint; ADR-0036; `docs/merge-classes.md` | PR-57 | merges any time; used only after Q1 and Q2 pass |
+| PR-59 | `reviewer owners check` lint; ADR-0040; `docs/merge-classes.md` | PR-57 | merges any time; used only after Q1 and Q2 pass |
 | PR-60 | Trials file: baseline, candidate counts, sandbox results, 30-item audit | PR-55b | a person runs the commands |
 | PR-61 | Gate reads and `StatusWriter` | — | Q4 yes |
 | PR-62 | `internal/policy`: merge-policy decoder and class predicates | — | Q4 yes |
-| PR-63 | `cmd/merge-gate`, import-allowlist test; ADR-0037 to ADR-0040 | PR-61, PR-62 | Q4 and Q5 |
+| PR-63 | `cmd/merge-gate`, import-allowlist test; ADR-0041 to ADR-0044 | PR-61, PR-62 | Q4 and Q5 |
 | PR-64 | Gate action, workflow template, release artifact | PR-63 | Q4 |
 | PR-65 | Post-merge audit and kill-switch sweep | PR-63 | Q7 |
 | PR-66 | Runbooks: rollout, rollback, break glass, kill switch | PR-64, PR-65 | — |
@@ -1086,9 +1086,9 @@ and the `clientMethods` list in `internal/ghclient/client_test.go`.
     add or remove a label. Tests: both verbs against `httptest`, a label name with `/` and a space,
     and the 404 case. Update the writer test doubles.
 
-##### 7. `docs/adr/0035-advisory-risk-record.md` (Create) and `docs/adr/README.md` (Modify)
+##### 7. `docs/adr/0039-advisory-risk-record.md` (Create) and `docs/adr/README.md` (Modify)
 
-*   **Proposed Changes**: ADR-0035, "Attach an advisory risk record that only adds attention". It
+*   **Proposed Changes**: ADR-0039, "Attach an advisory risk record that only adds attention". It
     records: the comment-plus-labels shape; the closed label set; that the comment says no label
     is not "safe"; that labelling inputs are read from the merge base; the two writer verbs; and
     that `reviewer risk` runs as its own job holding `contents: read`, `pull-requests: write` and
@@ -1218,9 +1218,9 @@ and the `clientMethods` list in `internal/ghclient/client_test.go`.
     `guidance:` paths, `laneB.promptDir`, and the compiled-in list from Part 2). Tests: each
     violation alone, all together, and a passing file.
 
-##### 21. `docs/adr/0036-codeowners-lint-exits-nonzero.md` (Create) and `docs/adr/README.md` (Modify)
+##### 21. `docs/adr/0040-codeowners-lint-exits-nonzero.md` (Create) and `docs/adr/README.md` (Modify)
 
-*   **Proposed Changes**: ADR-0036, "The CODEOWNERS lint is a check, not a review". It records why
+*   **Proposed Changes**: ADR-0040, "The CODEOWNERS lint is a check, not a review". It records why
     it exits 1, citing `rules test`, and that at 0 required approvals the lint is what keeps G5 true.
 
 ##### 22. `docs/merge-classes.md` (Create)
@@ -1282,7 +1282,7 @@ and the `clientMethods` list in `internal/ghclient/client_test.go`.
         exit code. A test asserts the status state matches the exit code (0 success, 2 pending,
         1 failure).
 
-##### 28. ADR-0037 to ADR-0040 (Create, PR-63); ADR-0009, ADR-0018, ADR-0026 and `docs/adr/README.md` (Modify)
+##### 28. ADR-0041 to ADR-0044 (Create, PR-63); ADR-0009, ADR-0018, ADR-0026 and `docs/adr/README.md` (Modify)
 
 *   **Proposed Changes**: The four ADRs as in "Changes to recorded decisions". Each superseded ADR's
     status block changes to `Superseded` with a link to its successor, which `tools/checkadrs`

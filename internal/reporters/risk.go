@@ -23,7 +23,7 @@ const (
 
 // NoLabelSentence is said on every record, labels or not. A reader who sees no
 // label will otherwise take it to mean "safe", and nothing here can say that
-// (G2 in docs/designs/risk-gated-merge.md, ADR-0035).
+// (G2 in docs/designs/risk-gated-merge.md, ADR-0039).
 const NoLabelSentence = "No label means no rule matched. It does not mean the change is safe."
 
 // maxReasons is how many reasons one label lists before the rest are counted.

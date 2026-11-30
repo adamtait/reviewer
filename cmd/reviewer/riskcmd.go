@@ -73,7 +73,7 @@ type riskGitHub interface {
 
 // runRisk attaches the advisory risk record to a pull request: one comment and
 // labels from a closed set, computed from inputs the pull request cannot change
-// (ADR-0035).
+// (ADR-0039).
 //
 // Named runRisk, not risk, so it does not shadow the risk package.
 //

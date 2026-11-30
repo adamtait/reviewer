@@ -16,7 +16,7 @@ import (
 // The whole list is four verbs: post an inline comment, post or update one
 // conversation comment, resolve a thread this tool itself created, and add or
 // remove a label. Nothing here can merge, approve, close, or push (ADR-0018,
-// ADR-0035).
+// ADR-0039).
 type Writer interface {
 	CreateReviewComment(ctx context.Context, repo Repo, number int, c NewReviewComment) (ReviewComment, error)
 	CreateIssueComment(ctx context.Context, repo Repo, number int, body string) (IssueComment, error)

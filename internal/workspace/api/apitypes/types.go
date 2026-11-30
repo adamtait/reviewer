@@ -38,6 +38,13 @@ const (
 	CodeNoRepository   = "no_repository"
 	// CodeNotListed: the workspace admits listed accounts only.
 	CodeNotListed = "not_listed"
+
+	// The stack routes' own refusals (docs/designs/pr-stacks.md, S2).
+	// CodeStackChanged comes with a StackChangedError body, and
+	// CodeGitHubRateLimited with a RateLimitedError body.
+	CodeStackChanged      = "stack_changed"
+	CodeStackTooLong      = "stack_too_long"
+	CodeGitHubRateLimited = "github_rate_limited"
 )
 
 // TokenRequest is the body of a sign-in.
@@ -124,6 +131,165 @@ type PullView struct {
 	FilesTruncated bool `json:"filesTruncated"`
 	// WebURL is the pull request on GitHub.
 	WebURL string `json:"webUrl"`
+	// Stack is the pull request's place in a GitHub stack, when it is in one
+	// and stack support is on.
+	Stack *StackRef `json:"stack,omitempty"`
+	// StackUnavailable says why a pull request in a stack gets no stack view,
+	// when that is something the reader should see.
+	StackUnavailable *StackUnavailable `json:"stackUnavailable,omitempty"`
+}
+
+// StackRef is a pull request's place in a stack: the stack's number, this pull
+// request's position counted from 1 at the bottom, how many it holds, and the
+// trunk the stack merges into.
+type StackRef struct {
+	Number   int    `json:"number"`
+	Position int    `json:"position"`
+	Size     int    `json:"size"`
+	Trunk    string `json:"trunk"`
+}
+
+// StackUnavailable is why there is no stack view, in words for the reader.
+type StackUnavailable struct {
+	Reason string `json:"reason"`
+}
+
+// StackView is a stack's snapshot: every layer bottom to top, and the
+// identity the stack-wide routes are asked with. The trunk's tip is not in
+// it: it can move without the identity changing.
+type StackView struct {
+	Number int    `json:"number"`
+	Trunk  string `json:"trunk"`
+	// TrunkMergeBase is the bottom open layer's base commit, and Tip the top
+	// open layer's head. Both are absent when no layer is open.
+	TrunkMergeBase string       `json:"trunkMergeBase,omitempty"`
+	Tip            string       `json:"tip,omitempty"`
+	Identity       string       `json:"identity"`
+	Layers         []StackLayer `json:"layers"`
+}
+
+// StackLayer is one layer of a snapshot.
+type StackLayer struct {
+	Number int    `json:"number"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
+	Draft  bool   `json:"draft"`
+	Merged bool   `json:"merged"`
+	// LeftBehind marks a merged layer whose changes did not reach the trunk;
+	// the open layer above it has NeedsRebase.
+	LeftBehind  bool `json:"leftBehind"`
+	NeedsRebase bool `json:"needsRebase"`
+	// UpToDate: the layer contains the head of the layer below, or the trunk.
+	UpToDate bool `json:"upToDate"`
+	// Readable: GitHub answered for this layer and every layer below it.
+	Readable bool   `json:"readable"`
+	HeadSHA  string `json:"headSha"`
+	// LayerBaseSHA is where the layer's own diff starts; absent for a merged,
+	// closed or unreadable layer.
+	LayerBaseSHA string `json:"layerBaseSha,omitempty"`
+	ChangedFiles int    `json:"changedFiles"`
+}
+
+// StackLayerState is a layer as GitHub has it now, in a StackChanged.
+type StackLayerState struct {
+	Number  int    `json:"number"`
+	State   string `json:"state"`
+	BaseRef string `json:"baseRef"`
+	HeadSHA string `json:"headSha"`
+}
+
+// StackChanged is GitHub's current stack, for the browser to compare with its
+// snapshot and name the layers that moved.
+type StackChanged struct {
+	Number int               `json:"number"`
+	Layers []StackLayerState `json:"layers"`
+}
+
+// StackChangedError is the body of a 409 stack_changed.
+type StackChangedError struct {
+	Error ErrorBody    `json:"error"`
+	Stack StackChanged `json:"stack"`
+}
+
+// RateLimitedError is the body of a 503 github_rate_limited.
+type RateLimitedError struct {
+	Error             ErrorBody `json:"error"`
+	RetryAfterSeconds int       `json:"retryAfterSeconds"`
+}
+
+// LayerLabels is, for one open layer's head, which layer each changed line
+// came from. A line takes its run's label, else its file's default, else the
+// layer's default.
+type LayerLabels struct {
+	Default LabelValue   `json:"default"`
+	Files   []FileLabels `json:"files"`
+}
+
+// FileLabels is one file's labels: a default and runs, in order.
+type FileLabels struct {
+	Path    string     `json:"path"`
+	Default LabelValue `json:"default"`
+	Runs    []LabelRun `json:"runs"`
+}
+
+// LabelRun is lines StartLine to EndLine, counted from 0, EndLine excluded.
+type LabelRun struct {
+	StartLine int        `json:"startLine"`
+	EndLine   int        `json:"endLine"`
+	Label     LabelValue `json:"label"`
+}
+
+// LabelValue is one label: "layer" or "already_merged" with the layer's
+// Number, "trunk", or "unknown" with a Reason (a stackmap.Reason) and the
+// Layers it concerns.
+type LabelValue struct {
+	Kind   string `json:"kind"`
+	Number int    `json:"number,omitempty"`
+	Reason string `json:"reason,omitempty"`
+	Layers []int  `json:"layers,omitempty"`
+}
+
+// Where the uses above a layer came from (StackReferences.AboveFrom).
+const (
+	// AboveLocalSymbol: the symbol is local to its file; no lookup above.
+	AboveLocalSymbol = "local_symbol"
+	// AboveNoIndexYet: the tip has no index yet; text matches at the tip.
+	AboveNoIndexYet = "no_index_yet"
+	// AboveIndex: the tip's index, by symbol.
+	AboveIndex = "index"
+	// AboveIndexWithoutVersion: the tip's index, by symbol with its
+	// package version left out, because a layer changed the version.
+	AboveIndexWithoutVersion = "index_without_version"
+	// AboveTextSearch: the tip's index found none; text matches at the tip.
+	AboveTextSearch = "text_search"
+)
+
+// StackReferences is find-references on a layer's page: the uses at the
+// layer's head, and the uses that layers above it add or change, found at the
+// stack's tip and grouped by layer.
+type StackReferences struct {
+	AtLayer References   `json:"atLayer"`
+	Above   []LayerGroup `json:"above"`
+	// AboveMatches are text matches at the tip on lines layers above changed,
+	// given when AboveFrom is "no_index_yet" or "text_search".
+	AboveMatches   []Match `json:"aboveMatches,omitempty"`
+	AboveFrom      string  `json:"aboveFrom"`
+	AboveTruncated bool    `json:"aboveTruncated,omitempty"`
+	// OutOfDateAbove lists layers above that are out of date with the layer
+	// below them: the tip may lack their newest version of the code.
+	OutOfDateAbove []int `json:"outOfDateAbove,omitempty"`
+}
+
+// LayerGroup is the uses one layer above added or changed. Number 0 groups
+// uses on lines whose layer is unknown.
+type LayerGroup struct {
+	Number     int        `json:"number"`
+	References []Location `json:"references"`
+}
+
+// StackCheck is the guard's answer when the reader's snapshot is current.
+type StackCheck struct {
+	Current bool `json:"current"`
 }
 
 // The kinds of entry in a commit.
@@ -204,6 +370,12 @@ type Location struct {
 	Character    int    `json:"character"`
 	EndLine      int    `json:"endLine"`
 	EndCharacter int    `json:"endCharacter"`
+	// SHA is the commit the location is in, when it is not the one asked
+	// about: a use found at a stack's tip. The page opens it there.
+	SHA string `json:"sha,omitempty"`
+	// Layer is the layer label of the location's line, for a use found at a
+	// stack's tip.
+	Layer *LabelValue `json:"layer,omitempty"`
 }
 
 // Where a navigation result came from. A label names the source. It does not
@@ -291,6 +463,16 @@ type Ask struct {
 	// Path is the file the reader has open, or empty. The model is told its
 	// name, so that "this file" in a question means something.
 	Path string `json:"path"`
+	// Stack is the reader's stack snapshot, on a question asked from an open
+	// layer of a stack. Such a question passes the stack guard and is offered
+	// the stack tools.
+	Stack *AskStack `json:"stack,omitempty"`
+}
+
+// AskStack names a question's stack snapshot.
+type AskStack struct {
+	Number   int    `json:"number"`
+	Identity string `json:"identity"`
 }
 
 // The events of an answer's stream. Each is sent as one server-sent event

@@ -63,7 +63,7 @@ type ownersViolation struct {
 // directory, and nothing on the never-allowlist is unowned.
 //
 // It exits 1 on a failure, like `rules test`: it is a check with a right answer,
-// required by the ruleset, not a review (ADR-0036; ADR-0009 governs reviews).
+// required by the ruleset, not a review (ADR-0040; ADR-0009 governs reviews).
 func ownersCheck(o options, stdout io.Writer, getenv func(string) string) error {
 	root, err := filepath.Abs(o.root)
 	if err != nil {

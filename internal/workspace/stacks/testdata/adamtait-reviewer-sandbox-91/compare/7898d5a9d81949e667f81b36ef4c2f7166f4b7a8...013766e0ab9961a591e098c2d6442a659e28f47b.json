@@ -1,0 +1,30 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "7898d5a9d81949e667f81b36ef4c2f7166f4b7a8"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-47.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 47;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-c.ts",
+      "patch": "@@ -20,7 +20,7 @@ export function c2(x: number): number {\n   return 0;\n }\n export function c3(x: number): number {\n-  }\n+    return x * 47;  // layer 47\n     return x * 32;  // layer 32\n   }\n   // layer 32 step 1\n@@ -29,16 +29,14 @@ export function c3(x: number): number {\n   }\n   // layer 27 step 1\n   return 0;\n-export function c4(x: number): number {\n+    return x * 47;  // layer 47\n   if (x \u003e 0) {\n     return x + 4;\n   return 0;\n   }\n   // layer 37 step 1\n }\n export function c5(x: number): number {\n-    return x * 2;  // layer 2\n-  }\n   // layer 32 step 1\n     return x * 37;  // layer 37\n   }\n@@ -61,6 +59,8 @@ export function c7(x: number): number {\n     return x + 7;\n   }\n   return 0;\n+  }\n+  // layer 47 step 1\n }\n   }\n   if (x \u003e 0) {\n@@ -76,3 +76,5 @@ export function c9(x: number): number {\n   return 0;\n   // layer 22 step 1\n }\n+  }\n+  // layer 47 step 1",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "7898d5a9d81949e667f81b36ef4c2f7166f4b7a8"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

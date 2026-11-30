@@ -175,7 +175,7 @@ only adds labels. `reviewer init` writes the job into `review.yml` commented out
 with its own permissions (`contents: read`, `pull-requests: write`, and `actions:
 read` for the index) and skipping drafts. Whether a workflow token with only
 `pull-requests: write` may create and remove labels is unverified; if it may not,
-the comment says the label changes failed. See ADR-0035.
+the comment says the label changes failed. See ADR-0039.
 
 ## Docs-only merges
 
@@ -193,7 +193,7 @@ It fails, and exits 1, unless the first rule owns `*`, CODEOWNERS owns itself,
 every rule with no owner is a directory, and nothing a model, an agent or the build
 reads is left unowned: agent instruction files, `.github/`, `.review/`, the
 model lane's guidance and prompts, and files a `//go:embed` directive names. It is
-a check, not a review, which is why it can fail (ADR-0036). Read
+a check, not a review, which is why it can fail (ADR-0040). Read
 [docs/merge-classes.md](docs/merge-classes.md) before changing a ruleset: the
 GitHub behaviour it depends on is unverified until its sandbox steps have run.
 

@@ -46,7 +46,7 @@ jobs:
 
   # The advisory risk record: one comment and risk/ labels saying where to look
   # first (risk/auth, risk/ci, risk/wide, ...). It never decides or blocks
-  # anything, and exits 0 whatever it finds — see ADR-0035 in adamtait/reviewer.
+  # anything, and exits 0 whatever it finds — see ADR-0039 in adamtait/reviewer.
   # Uncomment to turn it on.
   #
   # It reads its rules from the merge base, never from the pull request:

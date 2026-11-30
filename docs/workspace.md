@@ -440,6 +440,7 @@ file is scanned behind any lines quoted from it.
 | The name of the file the reader has open | Nothing is sent. The reader is told why. |
 | A file, or lines of files, a tool returned | That file is withheld. The model is told it was withheld, the answer goes on without it, and the reader is told which file. |
 | The pull request's title and description | Withheld in the same way. |
+| Lines a tool quoted from a file the question does not hold as text (over the size limit, or not text) | Withheld unscanned, because the whole file cannot be scanned. The reader is told which file. |
 | The scanner cannot run | Nothing is sent. |
 
 Content cannot switch the scan off. The scanner is run with its inline exemption comment disabled,
@@ -544,6 +545,116 @@ GROUP BY day ORDER BY day
 
 The fourth measure is a question the design owner asks the team.
 
+## Stacks
+
+A pull request in a GitHub stack (one made with `gh stack`) can be reviewed as a layer of that
+stack: its page shows the stack, every layer bottom to top, and says which layers are merged, out of
+date, or need a rebase. The design is [`designs/pr-stacks.md`](designs/pr-stacks.md); ADR-0035
+records the decision.
+
+### Turning it on
+
+Stack support is off unless the configuration has a `stacks` block:
+
+```yaml
+stacks:
+  maxLayers: 50
+```
+
+`maxLayers` is required and has no default, like every other bound here. A stack with more layers
+gets the ordinary pull request page and one line saying why. Without the block nothing changes: no
+page shows a stack, the stack routes answer "not found", and the log still names the stack a pull
+request is in, so you can see how much review happens in stacks before turning it on.
+
+At start-up, with the block present, the service checks that `limits.cacheBytes` holds three archives
+at `limits.archiveBytes` and two indexes at `limits.indexBytes`: what one reader of a stack keeps
+open. If it does not, stack support stays off, the log line `stacks_disabled` says why, and every
+stacked pull request's page carries that reason. The service still starts. The example file's limits
+meet the minimum exactly, so its block is commented out: snapshots, compares and labels share the
+cache too and are not counted in the check. Give the cache room above the minimum, a few hundred MiB
+for busy stacks, and add the same amount to the memory sizing below.
+
+### What it costs
+
+Opening a stack makes `2 + L + O + M` calls to GitHub: the stack and the trunk's tip, one compare per
+open layer (L), one more per layer that is out of date with the one below (O), and a few for merged
+layers just below the bottom open one (M). A 50-layer stack whose layers are all up to date costs 52.
+Every compare is between two commits and is kept in the cache by that pair, so reopening a stack
+repeats only what changed. At most eight stack calls run at once, across all users.
+
+A compare's response is read up to an eighth of `limits.archiveBytes`. One larger than that is not
+read, and its layer reads as "too large for GitHub's compare"; it is not asked for again.
+
+### Layer labels
+
+On an open layer's page every line of every changed file says which layer it came from: this
+layer, another layer, the trunk, "already merged", or "?" with the reason (a layer out of date with
+the one below, a file GitHub sent no patch for, a layer past GitHub's 300-file compare limit, and so
+on). The service composes them from the compares it already holds, once per snapshot, shared by
+every reader, without calling GitHub again unless the cache dropped some. They are drawn from
+GitHub's diff of each layer, so a line that repeats in a file (a closing brace, a blank line) is
+matched as GitHub's diff matches it, which can differ from how `git blame` walks a layer's commits.
+
+### References across the stack
+
+On an open layer's page, find-references lists the uses at the layer's head, then the uses layers
+above it add or change, found at the stack's tip and grouped by layer. Those come from the tip's
+CI-built index (ADR-0037), looked up by symbol, or by symbol without its package version when a
+layer above changed the version, and each is checked against the tip's text. While the tip has no
+index yet, or the lookup finds nothing, the second group is a text search at the tip on lines layers
+above changed, labelled as such. A result opens at the commit it is in, and the page says which: "the
+stack tip, the head of #107". The tip's archive and index are the third archive and second index the
+start-up check allows for.
+
+### Questions across the stack
+
+A question asked from an open layer's page is about that layer, and its tools can also read the
+stack's tip (ADR-0038): `read_file`, `search_text`, `find_references` and `list_changed_files` take
+`layer: "tip"`, `stack_outline` lists the layers, and `layer_of` says which layer a range of lines came
+from. Every excerpt names its commit, and the whole file behind it is scanned at that commit. A tool
+result that quotes a file the question does not hold as text, such as one over `limits.fileBytes`, is
+withheld, and the reader is told so; its log line says `withheld: no_text`. The conversation is kept
+for the stack while the reader moves between its layers in one tab.
+
+### When the stack changes
+
+Every push to any layer changes the stack. Stack-wide requests carry the reader's snapshot, and the
+service checks it against GitHub's stack before answering, reading the stack at most once every 15
+seconds however many readers have it open. When they differ the page says which layers moved and
+pauses stack-wide features until the reader reloads the stack; the page itself keeps working. A page
+left open asks once a minute while it is visible. The `stack_changed` line counts these pauses.
+
+### Errors
+
+| Status | Code | When |
+| --- | --- | --- |
+| 404 | `not_found` | Stack support is off, or there is no such stack |
+| 400 | `bad_request` | A stack request without a valid `X-Workspace-Stack` header for its stack |
+| 409 | `stack_changed` | The stack changed on GitHub; the body has its layers now |
+| 422 | `stack_too_long` | The stack has more layers than `maxLayers` |
+| 503 | `github_rate_limited` | The user's token reached GitHub's rate limit; the body says how many seconds to wait |
+
+The stack routes are `GET .../stacks/{n}` (the snapshot), and, guarded, `.../check`,
+`.../labels?layer=N` and `.../references?layer=N&path=&line=&character=`.
+
+### Log lines
+
+| Line | When |
+| --- | --- |
+| `stacks_enabled`, `stacks_disabled` | At start-up, with the block present: on, or off and why |
+| `stack_loaded` | A snapshot was built: layers, compares, how many were fetched, how long it took |
+| `stack_changed` | The guard found the stack had changed |
+| `labels_composed` | A snapshot's layer labels were composed: size, time, compares fetched again |
+| `cache_evicted` | The cache dropped an entry to make room: its kind and size. Many `compare`, `snapshot` or `labels` lines mean the cache needs more room for stacks |
+
+A request line on a stacked pull request carries `stack` and `layer`, and any request that read a
+commit's archive or index carries `archives` and `indexes`.
+
+### Rolling back
+
+A version from before stack support refuses the `stacks` key. Remove the block from the
+configuration before deploying an older image.
+
 ## The web application
 
 One page, served by the service at every address that is not under `/api/`, `/auth/` or
@@ -644,7 +755,8 @@ limits.cacheBytes            everything held between requests
 + 256 MiB                    the Go runtime, and the secrets scanner's scratch files
 ```
 
-With the example file's limits that is 1 GiB + 512 MiB + 128 MiB + 256 MiB, so 2 GiB. If the
+With the example file's limits that is 1 GiB + 512 MiB + 128 MiB + 256 MiB, so 2 GiB. With stack support on,
+the larger `cacheBytes` it needs (see "Stacks") is counted in the first line. If the
 container passes its memory limit Cloud Run stops it, and every request in flight fails.
 
 The service unpacks at most two archives at once, which is what makes the second line a bound and

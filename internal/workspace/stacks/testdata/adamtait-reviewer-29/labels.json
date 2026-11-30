@@ -1,0 +1,2303 @@
+{
+  "states": {
+    "26": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b",
+      "changed_files": 2
+    },
+    "28": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "f8e6c157570489f54e46ab046eef2af7c980587e",
+      "changed_files": 8
+    },
+    "30": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "156767d54272eca58e5ed873dfb1f14c4ec7d10a",
+      "changed_files": 10
+    },
+    "32": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e",
+      "changed_files": 12
+    },
+    "33": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8",
+      "changed_files": 14
+    },
+    "34": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "6663e49d52b7b1b4f8538e6ab92233baa1f98559",
+      "changed_files": 12
+    },
+    "35": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "34cbfd1c1312def2adec7b8298648a445ba8593e",
+      "changed_files": 11
+    },
+    "39": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "7237739d6977f761ce29b60d652198f849a42834",
+      "changed_files": 5
+    },
+    "40": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "16d85a3ecf27df1535b6956d4e7f2fbaae784756",
+      "changed_files": 20
+    },
+    "41": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "9a3f0be75f37b2dbe502b888b5832f5c672163c4",
+      "changed_files": 10
+    }
+  },
+  "layers": {
+    "26": {
+      "default": "trunk",
+      "files": {
+        "docs/designs/briefs/auto-merge-concepts_brief.md": {
+          "default": "trunk",
+          "runs": [
+            "1-1017 layer 26"
+          ]
+        },
+        "docs/designs/briefs/auto-merge-hypothesis.md": {
+          "default": "trunk",
+          "runs": [
+            "1-137 layer 26"
+          ]
+        }
+      }
+    },
+    "28": {
+      "default": "trunk",
+      "files": {
+        "docs/designs/reviews/risk-gated-merge/comprehension_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-200 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/consolidated_review_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-242 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/critic_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-477 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/goldfish_review_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-423 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/implementation_readiness_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-482 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/intermediate_zoom_out_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-257 layer 28"
+          ]
+        },
+        "docs/designs/reviews/risk-gated-merge/zoom_out_report.md": {
+          "default": "trunk",
+          "runs": [
+            "1-351 layer 28"
+          ]
+        },
+        "docs/designs/risk-gated-merge.md": {
+          "default": "trunk",
+          "runs": [
+            "1-1312 layer 28"
+          ]
+        }
+      }
+    },
+    "30": {
+      "default": "trunk",
+      "files": {
+        "CHANGELOG.md": {
+          "default": "trunk",
+          "runs": [
+            "96-103 layer 30"
+          ]
+        },
+        "README.md": {
+          "default": "trunk",
+          "runs": [
+            "60-76 layer 30"
+          ]
+        },
+        "cmd/reviewer/flags.go": {
+          "default": "trunk",
+          "runs": [
+            "39-39 layer 30",
+            "61-67 layer 30",
+            "83-87 layer 30",
+            "113-113 layer 30",
+            "165-165 layer 30",
+            "203-208 layer 30",
+            "215-232 layer 30"
+          ]
+        },
+        "cmd/reviewer/main.go": {
+          "default": "trunk",
+          "runs": [
+            "70-72 layer 30"
+          ]
+        },
+        "cmd/reviewer/outcomes.go": {
+          "default": "trunk",
+          "runs": [
+            "1-779 layer 30"
+          ]
+        },
+        "cmd/reviewer/outcomes_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-691 layer 30"
+          ]
+        },
+        "internal/ghclient/client.go": {
+          "default": "trunk",
+          "runs": [
+            "60-62 layer 30",
+            "93-95 layer 30",
+            "110-123 layer 30",
+            "153-153 layer 30",
+            "304-348 layer 30"
+          ]
+        },
+        "internal/ghclient/client_test.go": {
+          "default": "trunk",
+          "runs": [
+            "236-236 layer 30",
+            "349-452 layer 30"
+          ]
+        },
+        "internal/poller/poller_test.go": {
+          "default": "trunk",
+          "runs": [
+            "37-39 layer 30"
+          ]
+        },
+        "internal/reporters/github_test.go": {
+          "default": "trunk",
+          "runs": [
+            "53-55 layer 30"
+          ]
+        }
+      }
+    },
+    "32": {
+      "default": "trunk",
+      "files": {
+        "CHANGELOG.md": {
+          "default": "trunk",
+          "runs": [
+            "96-98 layer 30",
+            "99-114 layer 32"
+          ]
+        },
+        "README.md": {
+          "default": "trunk",
+          "runs": [
+            "60-65 layer 30",
+            "66-66 layer 32",
+            "67-69 layer 30",
+            "70-87 layer 32",
+            "88-88 layer 30"
+          ]
+        },
+        "cmd/reviewer/flags.go": {
+          "default": "trunk",
+          "runs": [
+            "39-39 layer 30",
+            "40-40 layer 32",
+            "62-68 layer 30",
+            "69-70 layer 32",
+            "86-86 layer 30",
+            "87-89 layer 32",
+            "90-90 layer 30",
+            "116-116 layer 30",
+            "168-168 layer 30",
+            "169-169 layer 32",
+            "207-212 layer 30",
+            "213-214 layer 32",
+            "221-238 layer 30"
+          ]
+        },
+        "cmd/reviewer/outcomes.go": {
+          "default": "trunk",
+          "runs": [
+            "1-13 layer 30",
+            "14-14 layer 32",
+            "15-20 layer 30",
+            "21-21 layer 32",
+            "22-26 layer 30",
+            "27-28 layer 32",
+            "29-72 layer 30",
+            "73-93 layer 32",
+            "94-97 layer 30",
+            "98-99 layer 32",
+            "100-104 layer 30",
+            "105-105 layer 32",
+            "106-107 layer 30",
+            "108-110 layer 32",
+            "111-116 layer 30",
+            "117-121 layer 32",
+            "122-131 layer 30",
+            "132-132 layer 32",
+            "133-133 layer 30",
+            "134-134 layer 32",
+            "135-140 layer 30",
+            "141-148 layer 32",
+            "149-155 layer 30",
+            "156-158 layer 32",
+            "159-159 layer 30",
+            "160-160 layer 32",
+            "161-161 layer 30",
+            "162-167 layer 32",
+            "168-168 layer 30",
+            "169-175 layer 32",
+            "176-192 layer 30",
+            "193-194 layer 32",
+            "195-195 layer 30",
+            "196-197 layer 32",
+            "198-203 layer 30",
+            "204-205 layer 32",
+            "206-206 layer 30",
+            "207-207 layer 32",
+            "208-211 layer 30",
+            "212-212 layer 32",
+            "213-216 layer 30",
+            "217-222 layer 32",
+            "223-223 layer 30",
+            "224-224 layer 32",
+            "225-228 layer 30",
+            "229-229 layer 32",
+            "230-230 layer 30",
+            "231-231 layer 32",
+            "232-240 layer 30",
+            "241-241 layer 32",
+            "242-258 layer 30",
+            "259-259 layer 32",
+            "260-270 layer 30",
+            "271-271 layer 32",
+            "272-273 layer 30",
+            "274-281 layer 32",
+            "282-282 layer 30",
+            "283-283 layer 32",
+            "284-285 layer 30",
+            "286-286 layer 32",
+            "287-287 layer 30",
+            "288-288 layer 32",
+            "289-295 layer 30",
+            "296-297 layer 32",
+            "298-298 layer 30",
+            "299-299 layer 32",
+            "300-301 layer 30",
+            "302-311 layer 32",
+            "312-316 layer 30",
+            "317-318 layer 32",
+            "319-349 layer 30",
+            "350-355 layer 32",
+            "356-358 layer 30",
+            "359-374 layer 32",
+            "375-505 layer 30",
+            "506-518 layer 32",
+            "519-519 layer 30",
+            "520-533 layer 32",
+            "534-534 layer 30",
+            "535-557 layer 32",
+            "558-558 layer 30",
+            "559-567 layer 32",
+            "568-568 layer 30",
+            "569-585 layer 32",
+            "586-586 layer 30",
+            "587-594 layer 32",
+            "595-596 layer 30",
+            "597-602 layer 32",
+            "603-603 layer 30",
+            "604-621 layer 32",
+            "622-623 layer 30",
+            "624-653 layer 32",
+            "654-655 layer 30",
+            "656-664 layer 32",
+            "665-665 layer 30",
+            "666-676 layer 32",
+            "677-677 layer 30",
+            "678-696 layer 32",
+            "697-698 layer 30",
+            "699-710 layer 32",
+            "711-711 layer 30",
+            "712-722 layer 32",
+            "723-723 layer 30",
+            "724-736 layer 32",
+            "737-738 layer 30",
+            "739-743 layer 32",
+            "744-745 layer 30",
+            "746-776 layer 32",
+            "777-778 layer 30",
+            "779-815 layer 32",
+            "816-915 layer 30",
+            "916-963 layer 32",
+            "964-964 layer 30",
+            "965-965 layer 32",
+            "966-968 layer 30",
+            "969-970 layer 32",
+            "971-981 layer 30",
+            "982-982 layer 32",
+            "983-987 layer 30",
+            "988-991 layer 32",
+            "992-1001 layer 30",
+            "1002-1004 layer 32",
+            "1005-1005 layer 30",
+            "1006-1010 layer 32",
+            "1011-1011 layer 30",
+            "1012-1015 layer 32",
+            "1016-1024 layer 30",
+            "1025-1027 layer 32",
+            "1028-1029 layer 30",
+            "1030-1032 layer 32",
+            "1033-1039 layer 30",
+            "1040-1046 layer 32",
+            "1047-1047 layer 30",
+            "1048-1048 layer 32",
+            "1049-1051 layer 30",
+            "1052-1218 layer 32",
+            "1219-1222 layer 30",
+            "1223-1230 layer 32",
+            "1231-1232 layer 30",
+            "1233-1234 layer 32",
+            "1235-1237 layer 30",
+            "1238-1240 layer 32",
+            "1241-1255 layer 30",
+            "1256-1261 layer 32",
+            "1262-1310 layer 30"
+          ]
+        },
+        "cmd/reviewer/outcomes_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-11 layer 30",
+            "12-12 layer 32",
+            "13-24 layer 30",
+            "25-30 layer 32",
+            "31-32 layer 30",
+            "33-43 layer 32",
+            "44-46 layer 30",
+            "47-52 layer 32",
+            "53-69 layer 30",
+            "70-72 layer 32",
+            "73-84 layer 30",
+            "85-111 layer 32",
+            "112-116 layer 30",
+            "117-117 layer 32",
+            "118-121 layer 30",
+            "122-124 layer 32",
+            "125-129 layer 30",
+            "130-130 layer 32",
+            "131-131 layer 30",
+            "132-132 layer 32",
+            "133-144 layer 30",
+            "145-149 layer 32",
+            "150-151 layer 30",
+            "152-152 layer 32",
+            "153-162 layer 30",
+            "163-171 layer 32",
+            "172-222 layer 30",
+            "223-250 layer 32",
+            "251-253 layer 30",
+            "254-279 layer 32",
+            "280-284 layer 30",
+            "285-297 layer 32",
+            "298-300 layer 30",
+            "301-302 layer 32",
+            "303-303 layer 30",
+            "304-316 layer 32",
+            "317-319 layer 30",
+            "320-404 layer 32",
+            "405-413 layer 30",
+            "414-416 layer 32",
+            "417-417 layer 30",
+            "418-420 layer 32",
+            "421-423 layer 30",
+            "424-425 layer 32",
+            "426-429 layer 30",
+            "430-430 layer 32",
+            "431-431 layer 30",
+            "432-432 layer 32",
+            "433-436 layer 30",
+            "437-441 layer 32",
+            "442-443 layer 30",
+            "444-577 layer 32",
+            "578-578 layer 30",
+            "579-582 layer 32",
+            "583-585 layer 30",
+            "586-586 layer 32",
+            "587-589 layer 30",
+            "590-590 layer 32",
+            "591-591 layer 30",
+            "592-595 layer 32",
+            "596-596 layer 30",
+            "597-664 layer 32",
+            "665-722 layer 30",
+            "723-764 layer 32",
+            "765-884 layer 30",
+            "885-1049 layer 32",
+            "1050-1062 layer 30",
+            "1063-1063 layer 32",
+            "1064-1095 layer 30",
+            "1096-1096 layer 32",
+            "1097-1117 layer 30",
+            "1118-1118 layer 32",
+            "1119-1123 layer 30",
+            "1124-1126 layer 32",
+            "1127-1129 layer 30",
+            "1130-1132 layer 32",
+            "1133-1137 layer 30",
+            "1138-1141 layer 32",
+            "1142-1144 layer 30",
+            "1145-1146 layer 32",
+            "1147-1148 layer 30",
+            "1149-1149 layer 32",
+            "1150-1154 layer 30",
+            "1155-1157 layer 32",
+            "1158-1159 layer 30",
+            "1160-1160 layer 32",
+            "1161-1166 layer 30",
+            "1167-1169 layer 32",
+            "1170-1173 layer 30",
+            "1174-1175 layer 32",
+            "1176-1178 layer 30",
+            "1179-1179 layer 32",
+            "1180-1182 layer 30",
+            "1183-1184 layer 32",
+            "1185-1247 layer 30",
+            "1248-1248 layer 32",
+            "1249-1250 layer 30",
+            "1251-1251 layer 32",
+            "1252-1252 layer 30",
+            "1253-1253 layer 32",
+            "1254-1254 layer 30",
+            "1255-1274 layer 32",
+            "1275-1278 layer 30",
+            "1279-1280 layer 32",
+            "1281-1281 layer 30",
+            "1282-1286 layer 32",
+            "1287-1290 layer 30",
+            "1291-1292 layer 32",
+            "1293-1295 layer 30",
+            "1296-1304 layer 32",
+            "1305-1306 layer 30",
+            "1307-1311 layer 32",
+            "1312-1312 layer 30",
+            "1313-1315 layer 32",
+            "1316-1318 layer 30",
+            "1319-1319 layer 32",
+            "1320-1348 layer 30",
+            "1349-1349 layer 32",
+            "1350-1350 layer 30",
+            "1351-1354 layer 32",
+            "1355-1355 layer 30",
+            "1356-1357 layer 32",
+            "1358-1362 layer 30",
+            "1363-1365 layer 32",
+            "1366-1369 layer 30"
+          ]
+        },
+        "internal/diff/baselines.go": {
+          "default": "trunk",
+          "runs": [
+            "1-70 layer 32"
+          ]
+        },
+        "internal/diff/baselines_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-100 layer 32"
+          ]
+        },
+        "internal/ghclient/client.go": {
+          "default": "trunk",
+          "runs": [
+            "60-62 layer 30",
+            "63-73 layer 32",
+            "90-98 layer 32",
+            "113-115 layer 30",
+            "130-143 layer 30",
+            "160-163 layer 32",
+            "177-177 layer 30",
+            "328-349 layer 30",
+            "350-369 layer 32",
+            "370-392 layer 30"
+          ]
+        },
+        "internal/ghclient/client_test.go": {
+          "default": "trunk",
+          "runs": [
+            "236-236 layer 30",
+            "349-452 layer 30",
+            "453-526 layer 32"
+          ]
+        },
+        "internal/ghclient/graphql.go": {
+          "default": "trunk",
+          "runs": [
+            "1-80 layer 32"
+          ]
+        },
+        "internal/ghclient/graphql_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-83 layer 32"
+          ]
+        },
+        "internal/ghclient/write.go": {
+          "default": "trunk",
+          "runs": [
+            "90-90 layer 32"
+          ]
+        }
+      }
+    },
+    "33": {
+      "default": "trunk",
+      "files": {
+        "docs/architecture.md": {
+          "default": "trunk",
+          "runs": [
+            "156-156 layer 33"
+          ]
+        },
+        "internal/scip/decode.go": {
+          "default": "trunk"
+        },
+        "internal/scip/decode_test.go": {
+          "default": "trunk"
+        },
+        "internal/scip/symbol.go": {
+          "default": "trunk"
+        },
+        "internal/scip/symbol_test.go": {
+          "default": "trunk"
+        },
+        "internal/scipfetch/scipfetch.go": {
+          "default": "trunk",
+          "runs": [
+            "1-118 layer 33"
+          ]
+        },
+        "internal/scipfetch/scipfetch_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-114 layer 33"
+          ]
+        },
+        "internal/workspace/assistant/assistant_test.go": {
+          "default": "trunk",
+          "runs": [
+            "18-18 layer 33"
+          ]
+        },
+        "internal/workspace/navigation/fetch.go": {
+          "default": "trunk",
+          "runs": [
+            "14-15 layer 33",
+            "19-21 layer 33",
+            "24-24 layer 33",
+            "26-26 layer 33",
+            "28-28 layer 33",
+            "30-30 layer 33",
+            "34-34 layer 33",
+            "135-135 layer 33",
+            "241-241 layer 33"
+          ]
+        },
+        "internal/workspace/navigation/fetch_test.go": {
+          "default": "trunk"
+        },
+        "internal/workspace/navigation/load.go": {
+          "default": "trunk",
+          "runs": [
+            "20-20 layer 33"
+          ]
+        },
+        "internal/workspace/navigation/navigation_test.go": {
+          "default": "trunk",
+          "runs": [
+            "18-18 layer 33"
+          ]
+        },
+        "internal/workspace/navigation/query.go": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 33"
+          ]
+        },
+        "internal/workspace/rules_test.go": {
+          "default": "trunk",
+          "runs": [
+            "16-25 layer 33"
+          ]
+        }
+      }
+    },
+    "34": {
+      "default": "trunk",
+      "files": {
+        "internal/codeowners/codeowners.go": {
+          "default": "trunk",
+          "runs": [
+            "1-172 layer 34"
+          ]
+        },
+        "internal/codeowners/codeowners_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-228 layer 34"
+          ]
+        },
+        "internal/glob/glob.go": {
+          "default": "trunk",
+          "runs": [
+            "1-186 layer 34"
+          ]
+        },
+        "internal/glob/glob_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-217 layer 34"
+          ]
+        },
+        "internal/risk/labels.go": {
+          "default": "trunk",
+          "runs": [
+            "1-44 layer 34"
+          ]
+        },
+        "internal/risk/labels_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-59 layer 34"
+          ]
+        },
+        "internal/risk/reach.go": {
+          "default": "trunk",
+          "runs": [
+            "1-91 layer 34"
+          ]
+        },
+        "internal/risk/reach_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-199 layer 34"
+          ]
+        },
+        "internal/risk/riskmap.go": {
+          "default": "trunk",
+          "runs": [
+            "1-159 layer 34"
+          ]
+        },
+        "internal/risk/riskmap_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-178 layer 34"
+          ]
+        },
+        "internal/risk/signals.go": {
+          "default": "trunk",
+          "runs": [
+            "1-198 layer 34"
+          ]
+        },
+        "internal/risk/signals_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-280 layer 34"
+          ]
+        }
+      }
+    },
+    "35": {
+      "default": "trunk",
+      "files": {
+        "CHANGELOG.md": {
+          "default": "trunk",
+          "runs": [
+            "96-98 layer 30",
+            "99-114 layer 32",
+            "115-125 layer 35"
+          ]
+        },
+        "README.md": {
+          "default": "trunk",
+          "runs": [
+            "60-65 layer 30",
+            "66-66 layer 32",
+            "67-69 layer 30",
+            "70-87 layer 32",
+            "88-88 layer 30",
+            "133-152 layer 35",
+            "194-194 layer 35"
+          ]
+        },
+        "cmd/reviewer/flags.go": {
+          "default": "trunk",
+          "runs": [
+            "39-39 layer 30",
+            "40-40 layer 32",
+            "62-68 layer 30",
+            "69-70 layer 32",
+            "86-86 layer 30",
+            "87-89 layer 32",
+            "90-90 layer 30",
+            "98-103 layer 35",
+            "111-112 layer 35",
+            "122-122 layer 35",
+            "129-132 layer 35",
+            "177-177 layer 30",
+            "178-178 layer 32",
+            "216-221 layer 30",
+            "222-223 layer 32",
+            "230-247 layer 30"
+          ]
+        },
+        "cmd/reviewer/main.go": {
+          "default": "trunk",
+          "runs": [
+            "45-45 layer 35",
+            "49-64 layer 35",
+            "77-79 layer 30",
+            "86-88 layer 35"
+          ]
+        },
+        "cmd/reviewer/owners.go": {
+          "default": "trunk",
+          "runs": [
+            "1-506 layer 35"
+          ]
+        },
+        "cmd/reviewer/owners_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-359 layer 35"
+          ]
+        },
+        "docs/adr/0036-codeowners-lint-exits-nonzero.md": {
+          "default": "trunk",
+          "runs": [
+            "1-80 layer 35"
+          ]
+        },
+        "docs/adr/README.md": {
+          "default": "trunk",
+          "runs": [
+            "52-52 layer 35"
+          ]
+        },
+        "docs/merge-classes.md": {
+          "default": "trunk",
+          "runs": [
+            "1-294 layer 35"
+          ]
+        },
+        "internal/codeowners/codeowners.go": {
+          "default": "trunk",
+          "runs": [
+            "1-68 layer 34",
+            "69-70 layer 35",
+            "71-71 layer 34",
+            "72-89 layer 35",
+            "90-108 layer 34",
+            "109-110 layer 35",
+            "111-114 layer 34",
+            "115-115 layer 35",
+            "116-116 layer 34",
+            "117-117 layer 35",
+            "118-191 layer 34"
+          ]
+        },
+        "internal/codeowners/codeowners_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-228 layer 34",
+            "229-256 layer 35"
+          ]
+        }
+      }
+    },
+    "39": {
+      "default": "trunk",
+      "files": {
+        "docs/adr/0035-advisory-risk-record.md": {
+          "default": "trunk",
+          "runs": [
+            "1-87 layer 39"
+          ]
+        },
+        "docs/adr/README.md": {
+          "default": "trunk",
+          "runs": [
+            "52-52 layer 39",
+            "53-53 layer 35"
+          ]
+        },
+        "internal/ghclient/client_test.go": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 39",
+            "237-237 layer 30",
+            "350-453 layer 30",
+            "454-527 layer 32",
+            "528-601 layer 39"
+          ]
+        },
+        "internal/ghclient/write.go": {
+          "default": "trunk",
+          "runs": [
+            "7-7 layer 39",
+            "10-10 layer 39",
+            "16-19 layer 39",
+            "26-27 layer 39",
+            "94-126 layer 39",
+            "128-128 layer 32"
+          ]
+        },
+        "internal/reporters/github_test.go": {
+          "default": "trunk",
+          "runs": [
+            "26-26 layer 39",
+            "54-56 layer 30",
+            "86-96 layer 39",
+            "141-143 layer 39"
+          ]
+        }
+      }
+    },
+    "40": {
+      "default": "trunk",
+      "files": {
+        "CHANGELOG.md": {
+          "default": "trunk",
+          "runs": [
+            "96-98 layer 30",
+            "99-114 layer 32",
+            "115-125 layer 35",
+            "126-143 layer 40"
+          ]
+        },
+        "README.md": {
+          "default": "trunk",
+          "runs": [
+            "60-65 layer 30",
+            "66-66 layer 32",
+            "67-69 layer 30",
+            "70-87 layer 32",
+            "88-88 layer 30",
+            "133-179 layer 40",
+            "180-199 layer 35",
+            "241-241 layer 35"
+          ]
+        },
+        "action.yml": {
+          "default": "trunk",
+          "runs": [
+            "3-7 layer 40",
+            "11-17 layer 40",
+            "49-60 layer 40",
+            "99-99 layer 40",
+            "115-128 layer 40"
+          ]
+        },
+        "cmd/reviewer/flags.go": {
+          "default": "trunk",
+          "runs": [
+            "39-39 layer 30",
+            "40-40 layer 32",
+            "57-58 layer 40",
+            "62-68 layer 30",
+            "69-70 layer 32",
+            "86-86 layer 30",
+            "87-89 layer 32",
+            "90-90 layer 30",
+            "98-102 layer 40",
+            "103-108 layer 35",
+            "116-117 layer 35",
+            "127-127 layer 40",
+            "134-137 layer 35",
+            "182-182 layer 30",
+            "183-183 layer 32",
+            "221-226 layer 30",
+            "227-228 layer 32",
+            "235-252 layer 30"
+          ]
+        },
+        "cmd/reviewer/main.go": {
+          "default": "trunk",
+          "runs": [
+            "45-45 layer 35",
+            "49-64 layer 35",
+            "77-79 layer 30",
+            "86-88 layer 40",
+            "89-91 layer 35"
+          ]
+        },
+        "cmd/reviewer/riskcmd.go": {
+          "default": "trunk",
+          "runs": [
+            "1-661 layer 40"
+          ]
+        },
+        "cmd/reviewer/riskcmd_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-756 layer 40"
+          ]
+        },
+        "docs/architecture.md": {
+          "default": "trunk",
+          "runs": [
+            "101-116 layer 40",
+            "172-172 layer 33"
+          ]
+        },
+        "examples/review-index.yml": {
+          "default": "trunk",
+          "runs": [
+            "5-7 layer 40"
+          ]
+        },
+        "internal/ghclient/client.go": {
+          "default": "trunk",
+          "runs": [
+            "16-16 layer 40",
+            "61-63 layer 30",
+            "64-74 layer 32",
+            "91-99 layer 32",
+            "114-116 layer 30",
+            "131-144 layer 30",
+            "161-164 layer 32",
+            "165-167 layer 40",
+            "181-181 layer 30",
+            "332-353 layer 30",
+            "354-373 layer 32",
+            "374-396 layer 30",
+            "397-473 layer 40"
+          ]
+        },
+        "internal/ghclient/client_test.go": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 39",
+            "15-15 layer 40",
+            "238-238 layer 30",
+            "351-454 layer 30",
+            "455-528 layer 32",
+            "529-602 layer 39",
+            "603-686 layer 40"
+          ]
+        },
+        "internal/installer/plan.go": {
+          "default": "trunk",
+          "runs": [
+            "114-114 layer 40",
+            "134-134 layer 40"
+          ]
+        },
+        "internal/installer/plan_test.go": {
+          "default": "trunk",
+          "runs": [
+            "38-38 layer 40"
+          ]
+        },
+        "internal/installer/templates/review-index.yml.tmpl": {
+          "default": "trunk",
+          "runs": [
+            "5-7 layer 40"
+          ]
+        },
+        "internal/installer/templates/review.yml.tmpl": {
+          "default": "trunk",
+          "runs": [
+            "7-11 layer 40",
+            "16-18 layer 40",
+            "72-105 layer 40"
+          ]
+        },
+        "internal/installer/workflow_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-148 layer 40"
+          ]
+        },
+        "internal/reporters/risk.go": {
+          "default": "trunk",
+          "runs": [
+            "1-155 layer 40"
+          ]
+        },
+        "internal/reporters/risk_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-104 layer 40"
+          ]
+        },
+        "testdata/golden/review.yml": {
+          "default": "trunk",
+          "runs": [
+            "1-79 layer 40"
+          ]
+        },
+        "testdata/golden/risk.md": {
+          "default": "trunk",
+          "runs": [
+            "1-17 layer 40"
+          ]
+        }
+      }
+    },
+    "41": {
+      "default": "trunk",
+      "files": {
+        "CHANGELOG.md": {
+          "default": "trunk",
+          "runs": [
+            "96-98 layer 30",
+            "99-114 layer 32",
+            "115-116 layer 35",
+            "117-119 layer 41",
+            "120-126 layer 35",
+            "127-144 layer 40"
+          ]
+        },
+        "README.md": {
+          "default": "trunk",
+          "runs": [
+            "60-65 layer 30",
+            "66-66 layer 32",
+            "67-69 layer 30",
+            "70-87 layer 32",
+            "88-88 layer 30",
+            "133-175 layer 40",
+            "176-179 layer 41",
+            "180-180 layer 40",
+            "181-200 layer 35",
+            "242-242 layer 35"
+          ]
+        },
+        "cmd/reviewer/outcomes.go": {
+          "default": "trunk",
+          "runs": [
+            "1-13 layer 30",
+            "14-14 layer 32",
+            "15-20 layer 30",
+            "21-21 layer 32",
+            "22-26 layer 30",
+            "27-28 layer 32",
+            "29-72 layer 30",
+            "73-93 layer 32",
+            "94-97 layer 30",
+            "98-99 layer 32",
+            "100-104 layer 30",
+            "105-105 layer 32",
+            "106-107 layer 30",
+            "108-110 layer 32",
+            "111-116 layer 30",
+            "117-121 layer 32",
+            "122-131 layer 30",
+            "132-132 layer 32",
+            "133-133 layer 30",
+            "134-134 layer 32",
+            "135-140 layer 30",
+            "141-148 layer 32",
+            "149-155 layer 30",
+            "156-158 layer 32",
+            "159-159 layer 30",
+            "160-160 layer 32",
+            "161-161 layer 30",
+            "162-167 layer 32",
+            "168-168 layer 30",
+            "169-175 layer 32",
+            "176-192 layer 30",
+            "193-194 layer 32",
+            "195-195 layer 30",
+            "196-197 layer 32",
+            "198-203 layer 30",
+            "204-205 layer 32",
+            "206-206 layer 30",
+            "207-207 layer 32",
+            "208-211 layer 30",
+            "212-212 layer 32",
+            "213-216 layer 30",
+            "217-222 layer 32",
+            "223-223 layer 30",
+            "224-224 layer 32",
+            "225-228 layer 30",
+            "229-229 layer 32",
+            "230-230 layer 30",
+            "231-231 layer 32",
+            "232-240 layer 30",
+            "241-241 layer 32",
+            "242-258 layer 30",
+            "259-259 layer 32",
+            "260-270 layer 30",
+            "271-271 layer 32",
+            "272-273 layer 30",
+            "274-281 layer 32",
+            "282-282 layer 30",
+            "283-283 layer 32",
+            "284-285 layer 30",
+            "286-286 layer 32",
+            "287-287 layer 30",
+            "288-288 layer 32",
+            "289-295 layer 30",
+            "296-297 layer 32",
+            "298-298 layer 30",
+            "299-299 layer 32",
+            "300-301 layer 30",
+            "302-311 layer 32",
+            "312-316 layer 30",
+            "317-318 layer 32",
+            "319-349 layer 30",
+            "350-355 layer 32",
+            "356-358 layer 30",
+            "359-374 layer 32",
+            "375-467 layer 30",
+            "468-471 layer 41",
+            "472-474 layer 30",
+            "475-479 layer 41",
+            "480-486 layer 30",
+            "487-493 layer 41",
+            "494-495 layer 30",
+            "496-496 layer 41",
+            "497-517 layer 30",
+            "518-530 layer 32",
+            "531-531 layer 30",
+            "532-545 layer 32",
+            "546-546 layer 30",
+            "547-569 layer 32",
+            "570-570 layer 30",
+            "571-579 layer 32",
+            "580-580 layer 30",
+            "581-597 layer 32",
+            "598-598 layer 30",
+            "599-606 layer 32",
+            "607-608 layer 30",
+            "609-614 layer 32",
+            "615-615 layer 30",
+            "616-633 layer 32",
+            "634-635 layer 30",
+            "636-665 layer 32",
+            "666-667 layer 30",
+            "668-676 layer 32",
+            "677-677 layer 30",
+            "678-688 layer 32",
+            "689-689 layer 30",
+            "690-708 layer 32",
+            "709-710 layer 30",
+            "711-722 layer 32",
+            "723-723 layer 30",
+            "724-734 layer 32",
+            "735-735 layer 30",
+            "736-748 layer 32",
+            "749-750 layer 30",
+            "751-755 layer 32",
+            "756-757 layer 30",
+            "758-788 layer 32",
+            "789-790 layer 30",
+            "791-827 layer 32",
+            "828-927 layer 30",
+            "928-975 layer 32",
+            "976-976 layer 30",
+            "977-977 layer 32",
+            "978-980 layer 30",
+            "981-982 layer 32",
+            "983-993 layer 30",
+            "994-994 layer 32",
+            "995-999 layer 30",
+            "1000-1003 layer 32",
+            "1004-1013 layer 30",
+            "1014-1016 layer 32",
+            "1017-1017 layer 30",
+            "1018-1022 layer 32",
+            "1023-1023 layer 30",
+            "1024-1027 layer 32",
+            "1028-1036 layer 30",
+            "1037-1039 layer 32",
+            "1040-1041 layer 30",
+            "1042-1044 layer 32",
+            "1045-1051 layer 30",
+            "1052-1058 layer 32",
+            "1059-1059 layer 30",
+            "1060-1060 layer 32",
+            "1061-1063 layer 30",
+            "1064-1230 layer 32",
+            "1231-1234 layer 30",
+            "1235-1242 layer 32",
+            "1243-1244 layer 30",
+            "1245-1246 layer 32",
+            "1247-1249 layer 30",
+            "1250-1252 layer 32",
+            "1253-1267 layer 30",
+            "1268-1273 layer 32",
+            "1274-1322 layer 30"
+          ]
+        },
+        "cmd/reviewer/outcomes_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-11 layer 30",
+            "12-12 layer 32",
+            "13-24 layer 30",
+            "25-30 layer 32",
+            "31-32 layer 30",
+            "33-43 layer 32",
+            "44-46 layer 30",
+            "47-52 layer 32",
+            "53-69 layer 30",
+            "70-72 layer 32",
+            "73-84 layer 30",
+            "85-111 layer 32",
+            "112-116 layer 30",
+            "117-117 layer 32",
+            "118-121 layer 30",
+            "122-124 layer 32",
+            "125-129 layer 30",
+            "130-130 layer 32",
+            "131-131 layer 30",
+            "132-132 layer 32",
+            "133-144 layer 30",
+            "145-149 layer 32",
+            "150-151 layer 30",
+            "152-152 layer 32",
+            "153-162 layer 30",
+            "163-171 layer 32",
+            "172-212 layer 30",
+            "213-239 layer 41",
+            "240-249 layer 30",
+            "250-277 layer 32",
+            "278-280 layer 30",
+            "281-306 layer 32",
+            "307-311 layer 30",
+            "312-324 layer 32",
+            "325-327 layer 30",
+            "328-329 layer 32",
+            "330-330 layer 30",
+            "331-343 layer 32",
+            "344-346 layer 30",
+            "347-431 layer 32",
+            "432-440 layer 30",
+            "441-443 layer 32",
+            "444-444 layer 30",
+            "445-447 layer 32",
+            "448-450 layer 30",
+            "451-452 layer 32",
+            "453-456 layer 30",
+            "457-457 layer 32",
+            "458-458 layer 30",
+            "459-459 layer 32",
+            "460-463 layer 30",
+            "464-468 layer 32",
+            "469-470 layer 30",
+            "471-604 layer 32",
+            "605-605 layer 30",
+            "606-609 layer 32",
+            "610-612 layer 30",
+            "613-613 layer 32",
+            "614-616 layer 30",
+            "617-617 layer 32",
+            "618-618 layer 30",
+            "619-622 layer 32",
+            "623-623 layer 30",
+            "624-691 layer 32",
+            "692-749 layer 30",
+            "750-791 layer 32",
+            "792-911 layer 30",
+            "912-1076 layer 32",
+            "1077-1089 layer 30",
+            "1090-1090 layer 32",
+            "1091-1122 layer 30",
+            "1123-1123 layer 32",
+            "1124-1144 layer 30",
+            "1145-1145 layer 32",
+            "1146-1150 layer 30",
+            "1151-1153 layer 32",
+            "1154-1156 layer 30",
+            "1157-1159 layer 32",
+            "1160-1164 layer 30",
+            "1165-1168 layer 32",
+            "1169-1171 layer 30",
+            "1172-1173 layer 32",
+            "1174-1175 layer 30",
+            "1176-1176 layer 32",
+            "1177-1181 layer 30",
+            "1182-1184 layer 32",
+            "1185-1186 layer 30",
+            "1187-1187 layer 32",
+            "1188-1193 layer 30",
+            "1194-1196 layer 32",
+            "1197-1200 layer 30",
+            "1201-1202 layer 32",
+            "1203-1205 layer 30",
+            "1206-1206 layer 32",
+            "1207-1209 layer 30",
+            "1210-1211 layer 32",
+            "1212-1274 layer 30",
+            "1275-1275 layer 32",
+            "1276-1277 layer 30",
+            "1278-1278 layer 32",
+            "1279-1279 layer 30",
+            "1280-1280 layer 32",
+            "1281-1281 layer 30",
+            "1282-1301 layer 32",
+            "1302-1305 layer 30",
+            "1306-1307 layer 32",
+            "1308-1308 layer 30",
+            "1309-1313 layer 32",
+            "1314-1317 layer 30",
+            "1318-1319 layer 32",
+            "1320-1322 layer 30",
+            "1323-1331 layer 32",
+            "1332-1333 layer 30",
+            "1334-1338 layer 32",
+            "1339-1339 layer 30",
+            "1340-1342 layer 32",
+            "1343-1345 layer 30",
+            "1346-1346 layer 32",
+            "1347-1375 layer 30",
+            "1376-1376 layer 32",
+            "1377-1377 layer 30",
+            "1378-1381 layer 32",
+            "1382-1382 layer 30",
+            "1383-1384 layer 32",
+            "1385-1389 layer 30",
+            "1390-1392 layer 32",
+            "1393-1396 layer 30"
+          ]
+        },
+        "cmd/reviewer/owners.go": {
+          "default": "trunk",
+          "runs": [
+            "1-94 layer 35",
+            "95-100 layer 41",
+            "101-112 layer 35",
+            "113-114 layer 41",
+            "115-196 layer 35",
+            "197-215 layer 41",
+            "216-224 layer 35",
+            "225-270 layer 41",
+            "271-578 layer 35"
+          ]
+        },
+        "cmd/reviewer/owners_test.go": {
+          "default": "trunk",
+          "runs": [
+            "1-359 layer 35",
+            "360-396 layer 41"
+          ]
+        },
+        "docs/designs/risk-gated-merge.md": {
+          "default": "trunk",
+          "runs": [
+            "1-123 layer 28",
+            "124-126 layer 41",
+            "127-257 layer 28",
+            "258-269 layer 41",
+            "270-274 layer 28",
+            "275-277 layer 41",
+            "278-523 layer 28",
+            "524-528 layer 41",
+            "529-551 layer 28",
+            "552-569 layer 41",
+            "570-588 layer 28",
+            "589-591 layer 41",
+            "592-896 layer 28",
+            "897-897 layer 41",
+            "898-929 layer 28",
+            "930-932 layer 41",
+            "933-1050 layer 28",
+            "1051-1053 layer 41",
+            "1054-1060 layer 28",
+            "1061-1062 layer 41",
+            "1063-1346 layer 28"
+          ]
+        },
+        "docs/designs/trials/risk-gated-merge-baseline.md": {
+          "default": "trunk",
+          "runs": [
+            "1-178 layer 41"
+          ]
+        },
+        "docs/merge-classes.md": {
+          "default": "trunk",
+          "runs": [
+            "1-112 layer 35",
+            "113-121 layer 41",
+            "122-302 layer 35"
+          ]
+        },
+        "internal/ghclient/write.go": {
+          "default": "trunk",
+          "runs": [
+            "7-7 layer 39",
+            "10-10 layer 39",
+            "16-19 layer 39",
+            "26-27 layer 39",
+            "94-97 layer 39",
+            "98-101 layer 41",
+            "102-127 layer 39",
+            "129-129 layer 32"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "CHANGELOG.md": {
+        "default": "trunk",
+        "runs": [
+          "96-98 layer 30",
+          "99-114 layer 32",
+          "115-116 layer 35",
+          "117-119 layer 41",
+          "120-126 layer 35",
+          "127-144 layer 40"
+        ]
+      },
+      "README.md": {
+        "default": "trunk",
+        "runs": [
+          "60-65 layer 30",
+          "66-66 layer 32",
+          "67-69 layer 30",
+          "70-87 layer 32",
+          "88-88 layer 30",
+          "133-175 layer 40",
+          "176-179 layer 41",
+          "180-180 layer 40",
+          "181-200 layer 35",
+          "242-242 layer 35"
+        ]
+      },
+      "action.yml": {
+        "default": "trunk",
+        "runs": [
+          "3-7 layer 40",
+          "11-17 layer 40",
+          "49-60 layer 40",
+          "99-99 layer 40",
+          "115-128 layer 40"
+        ]
+      },
+      "cmd/reviewer/flags.go": {
+        "default": "trunk",
+        "runs": [
+          "39-39 layer 30",
+          "40-40 layer 32",
+          "57-58 layer 40",
+          "62-68 layer 30",
+          "69-70 layer 32",
+          "86-86 layer 30",
+          "87-89 layer 32",
+          "90-90 layer 30",
+          "98-102 layer 40",
+          "103-108 layer 35",
+          "116-117 layer 35",
+          "127-127 layer 40",
+          "134-137 layer 35",
+          "182-182 layer 30",
+          "183-183 layer 32",
+          "221-226 layer 30",
+          "227-228 layer 32",
+          "235-252 layer 30"
+        ]
+      },
+      "cmd/reviewer/main.go": {
+        "default": "trunk",
+        "runs": [
+          "45-45 layer 35",
+          "49-64 layer 35",
+          "77-79 layer 30",
+          "86-88 layer 40",
+          "89-91 layer 35"
+        ]
+      },
+      "cmd/reviewer/outcomes.go": {
+        "default": "trunk",
+        "runs": [
+          "1-13 layer 30",
+          "14-14 layer 32",
+          "15-20 layer 30",
+          "21-21 layer 32",
+          "22-26 layer 30",
+          "27-28 layer 32",
+          "29-72 layer 30",
+          "73-93 layer 32",
+          "94-97 layer 30",
+          "98-99 layer 32",
+          "100-104 layer 30",
+          "105-105 layer 32",
+          "106-107 layer 30",
+          "108-110 layer 32",
+          "111-116 layer 30",
+          "117-121 layer 32",
+          "122-131 layer 30",
+          "132-132 layer 32",
+          "133-133 layer 30",
+          "134-134 layer 32",
+          "135-140 layer 30",
+          "141-148 layer 32",
+          "149-155 layer 30",
+          "156-158 layer 32",
+          "159-159 layer 30",
+          "160-160 layer 32",
+          "161-161 layer 30",
+          "162-167 layer 32",
+          "168-168 layer 30",
+          "169-175 layer 32",
+          "176-192 layer 30",
+          "193-194 layer 32",
+          "195-195 layer 30",
+          "196-197 layer 32",
+          "198-203 layer 30",
+          "204-205 layer 32",
+          "206-206 layer 30",
+          "207-207 layer 32",
+          "208-211 layer 30",
+          "212-212 layer 32",
+          "213-216 layer 30",
+          "217-222 layer 32",
+          "223-223 layer 30",
+          "224-224 layer 32",
+          "225-228 layer 30",
+          "229-229 layer 32",
+          "230-230 layer 30",
+          "231-231 layer 32",
+          "232-240 layer 30",
+          "241-241 layer 32",
+          "242-258 layer 30",
+          "259-259 layer 32",
+          "260-270 layer 30",
+          "271-271 layer 32",
+          "272-273 layer 30",
+          "274-281 layer 32",
+          "282-282 layer 30",
+          "283-283 layer 32",
+          "284-285 layer 30",
+          "286-286 layer 32",
+          "287-287 layer 30",
+          "288-288 layer 32",
+          "289-295 layer 30",
+          "296-297 layer 32",
+          "298-298 layer 30",
+          "299-299 layer 32",
+          "300-301 layer 30",
+          "302-311 layer 32",
+          "312-316 layer 30",
+          "317-318 layer 32",
+          "319-349 layer 30",
+          "350-355 layer 32",
+          "356-358 layer 30",
+          "359-374 layer 32",
+          "375-467 layer 30",
+          "468-471 layer 41",
+          "472-474 layer 30",
+          "475-479 layer 41",
+          "480-486 layer 30",
+          "487-493 layer 41",
+          "494-495 layer 30",
+          "496-496 layer 41",
+          "497-517 layer 30",
+          "518-530 layer 32",
+          "531-531 layer 30",
+          "532-545 layer 32",
+          "546-546 layer 30",
+          "547-569 layer 32",
+          "570-570 layer 30",
+          "571-579 layer 32",
+          "580-580 layer 30",
+          "581-597 layer 32",
+          "598-598 layer 30",
+          "599-606 layer 32",
+          "607-608 layer 30",
+          "609-614 layer 32",
+          "615-615 layer 30",
+          "616-633 layer 32",
+          "634-635 layer 30",
+          "636-665 layer 32",
+          "666-667 layer 30",
+          "668-676 layer 32",
+          "677-677 layer 30",
+          "678-688 layer 32",
+          "689-689 layer 30",
+          "690-708 layer 32",
+          "709-710 layer 30",
+          "711-722 layer 32",
+          "723-723 layer 30",
+          "724-734 layer 32",
+          "735-735 layer 30",
+          "736-748 layer 32",
+          "749-750 layer 30",
+          "751-755 layer 32",
+          "756-757 layer 30",
+          "758-788 layer 32",
+          "789-790 layer 30",
+          "791-827 layer 32",
+          "828-927 layer 30",
+          "928-975 layer 32",
+          "976-976 layer 30",
+          "977-977 layer 32",
+          "978-980 layer 30",
+          "981-982 layer 32",
+          "983-993 layer 30",
+          "994-994 layer 32",
+          "995-999 layer 30",
+          "1000-1003 layer 32",
+          "1004-1013 layer 30",
+          "1014-1016 layer 32",
+          "1017-1017 layer 30",
+          "1018-1022 layer 32",
+          "1023-1023 layer 30",
+          "1024-1027 layer 32",
+          "1028-1036 layer 30",
+          "1037-1039 layer 32",
+          "1040-1041 layer 30",
+          "1042-1044 layer 32",
+          "1045-1051 layer 30",
+          "1052-1058 layer 32",
+          "1059-1059 layer 30",
+          "1060-1060 layer 32",
+          "1061-1063 layer 30",
+          "1064-1230 layer 32",
+          "1231-1234 layer 30",
+          "1235-1242 layer 32",
+          "1243-1244 layer 30",
+          "1245-1246 layer 32",
+          "1247-1249 layer 30",
+          "1250-1252 layer 32",
+          "1253-1267 layer 30",
+          "1268-1273 layer 32",
+          "1274-1322 layer 30"
+        ]
+      },
+      "cmd/reviewer/outcomes_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-11 layer 30",
+          "12-12 layer 32",
+          "13-24 layer 30",
+          "25-30 layer 32",
+          "31-32 layer 30",
+          "33-43 layer 32",
+          "44-46 layer 30",
+          "47-52 layer 32",
+          "53-69 layer 30",
+          "70-72 layer 32",
+          "73-84 layer 30",
+          "85-111 layer 32",
+          "112-116 layer 30",
+          "117-117 layer 32",
+          "118-121 layer 30",
+          "122-124 layer 32",
+          "125-129 layer 30",
+          "130-130 layer 32",
+          "131-131 layer 30",
+          "132-132 layer 32",
+          "133-144 layer 30",
+          "145-149 layer 32",
+          "150-151 layer 30",
+          "152-152 layer 32",
+          "153-162 layer 30",
+          "163-171 layer 32",
+          "172-212 layer 30",
+          "213-239 layer 41",
+          "240-249 layer 30",
+          "250-277 layer 32",
+          "278-280 layer 30",
+          "281-306 layer 32",
+          "307-311 layer 30",
+          "312-324 layer 32",
+          "325-327 layer 30",
+          "328-329 layer 32",
+          "330-330 layer 30",
+          "331-343 layer 32",
+          "344-346 layer 30",
+          "347-431 layer 32",
+          "432-440 layer 30",
+          "441-443 layer 32",
+          "444-444 layer 30",
+          "445-447 layer 32",
+          "448-450 layer 30",
+          "451-452 layer 32",
+          "453-456 layer 30",
+          "457-457 layer 32",
+          "458-458 layer 30",
+          "459-459 layer 32",
+          "460-463 layer 30",
+          "464-468 layer 32",
+          "469-470 layer 30",
+          "471-604 layer 32",
+          "605-605 layer 30",
+          "606-609 layer 32",
+          "610-612 layer 30",
+          "613-613 layer 32",
+          "614-616 layer 30",
+          "617-617 layer 32",
+          "618-618 layer 30",
+          "619-622 layer 32",
+          "623-623 layer 30",
+          "624-691 layer 32",
+          "692-749 layer 30",
+          "750-791 layer 32",
+          "792-911 layer 30",
+          "912-1076 layer 32",
+          "1077-1089 layer 30",
+          "1090-1090 layer 32",
+          "1091-1122 layer 30",
+          "1123-1123 layer 32",
+          "1124-1144 layer 30",
+          "1145-1145 layer 32",
+          "1146-1150 layer 30",
+          "1151-1153 layer 32",
+          "1154-1156 layer 30",
+          "1157-1159 layer 32",
+          "1160-1164 layer 30",
+          "1165-1168 layer 32",
+          "1169-1171 layer 30",
+          "1172-1173 layer 32",
+          "1174-1175 layer 30",
+          "1176-1176 layer 32",
+          "1177-1181 layer 30",
+          "1182-1184 layer 32",
+          "1185-1186 layer 30",
+          "1187-1187 layer 32",
+          "1188-1193 layer 30",
+          "1194-1196 layer 32",
+          "1197-1200 layer 30",
+          "1201-1202 layer 32",
+          "1203-1205 layer 30",
+          "1206-1206 layer 32",
+          "1207-1209 layer 30",
+          "1210-1211 layer 32",
+          "1212-1274 layer 30",
+          "1275-1275 layer 32",
+          "1276-1277 layer 30",
+          "1278-1278 layer 32",
+          "1279-1279 layer 30",
+          "1280-1280 layer 32",
+          "1281-1281 layer 30",
+          "1282-1301 layer 32",
+          "1302-1305 layer 30",
+          "1306-1307 layer 32",
+          "1308-1308 layer 30",
+          "1309-1313 layer 32",
+          "1314-1317 layer 30",
+          "1318-1319 layer 32",
+          "1320-1322 layer 30",
+          "1323-1331 layer 32",
+          "1332-1333 layer 30",
+          "1334-1338 layer 32",
+          "1339-1339 layer 30",
+          "1340-1342 layer 32",
+          "1343-1345 layer 30",
+          "1346-1346 layer 32",
+          "1347-1375 layer 30",
+          "1376-1376 layer 32",
+          "1377-1377 layer 30",
+          "1378-1381 layer 32",
+          "1382-1382 layer 30",
+          "1383-1384 layer 32",
+          "1385-1389 layer 30",
+          "1390-1392 layer 32",
+          "1393-1396 layer 30"
+        ]
+      },
+      "cmd/reviewer/owners.go": {
+        "default": "trunk",
+        "runs": [
+          "1-94 layer 35",
+          "95-100 layer 41",
+          "101-112 layer 35",
+          "113-114 layer 41",
+          "115-196 layer 35",
+          "197-215 layer 41",
+          "216-224 layer 35",
+          "225-270 layer 41",
+          "271-578 layer 35"
+        ]
+      },
+      "cmd/reviewer/owners_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-359 layer 35",
+          "360-396 layer 41"
+        ]
+      },
+      "cmd/reviewer/riskcmd.go": {
+        "default": "trunk",
+        "runs": [
+          "1-661 layer 40"
+        ]
+      },
+      "cmd/reviewer/riskcmd_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-756 layer 40"
+        ]
+      },
+      "docs/adr/0035-advisory-risk-record.md": {
+        "default": "trunk",
+        "runs": [
+          "1-87 layer 39"
+        ]
+      },
+      "docs/adr/0036-codeowners-lint-exits-nonzero.md": {
+        "default": "trunk",
+        "runs": [
+          "1-80 layer 35"
+        ]
+      },
+      "docs/adr/README.md": {
+        "default": "trunk",
+        "runs": [
+          "52-52 layer 39",
+          "53-53 layer 35"
+        ]
+      },
+      "docs/architecture.md": {
+        "default": "trunk",
+        "runs": [
+          "101-116 layer 40",
+          "172-172 layer 33"
+        ]
+      },
+      "docs/designs/briefs/auto-merge-concepts_brief.md": {
+        "default": "trunk",
+        "runs": [
+          "1-1017 layer 26"
+        ]
+      },
+      "docs/designs/briefs/auto-merge-hypothesis.md": {
+        "default": "trunk",
+        "runs": [
+          "1-137 layer 26"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/comprehension_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-200 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/consolidated_review_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-242 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/critic_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-477 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/goldfish_review_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-423 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/implementation_readiness_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-482 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/intermediate_zoom_out_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-257 layer 28"
+        ]
+      },
+      "docs/designs/reviews/risk-gated-merge/zoom_out_report.md": {
+        "default": "trunk",
+        "runs": [
+          "1-351 layer 28"
+        ]
+      },
+      "docs/designs/risk-gated-merge.md": {
+        "default": "trunk",
+        "runs": [
+          "1-123 layer 28",
+          "124-126 layer 41",
+          "127-257 layer 28",
+          "258-269 layer 41",
+          "270-274 layer 28",
+          "275-277 layer 41",
+          "278-523 layer 28",
+          "524-528 layer 41",
+          "529-551 layer 28",
+          "552-569 layer 41",
+          "570-588 layer 28",
+          "589-591 layer 41",
+          "592-896 layer 28",
+          "897-897 layer 41",
+          "898-929 layer 28",
+          "930-932 layer 41",
+          "933-1050 layer 28",
+          "1051-1053 layer 41",
+          "1054-1060 layer 28",
+          "1061-1062 layer 41",
+          "1063-1346 layer 28"
+        ]
+      },
+      "docs/designs/trials/risk-gated-merge-baseline.md": {
+        "default": "trunk",
+        "runs": [
+          "1-178 layer 41"
+        ]
+      },
+      "docs/merge-classes.md": {
+        "default": "trunk",
+        "runs": [
+          "1-112 layer 35",
+          "113-121 layer 41",
+          "122-302 layer 35"
+        ]
+      },
+      "examples/review-index.yml": {
+        "default": "trunk",
+        "runs": [
+          "5-7 layer 40"
+        ]
+      },
+      "internal/codeowners/codeowners.go": {
+        "default": "trunk",
+        "runs": [
+          "1-68 layer 34",
+          "69-70 layer 35",
+          "71-71 layer 34",
+          "72-89 layer 35",
+          "90-108 layer 34",
+          "109-110 layer 35",
+          "111-114 layer 34",
+          "115-115 layer 35",
+          "116-116 layer 34",
+          "117-117 layer 35",
+          "118-191 layer 34"
+        ]
+      },
+      "internal/codeowners/codeowners_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-228 layer 34",
+          "229-256 layer 35"
+        ]
+      },
+      "internal/diff/baselines.go": {
+        "default": "trunk",
+        "runs": [
+          "1-70 layer 32"
+        ]
+      },
+      "internal/diff/baselines_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-100 layer 32"
+        ]
+      },
+      "internal/ghclient/client.go": {
+        "default": "trunk",
+        "runs": [
+          "16-16 layer 40",
+          "61-63 layer 30",
+          "64-74 layer 32",
+          "91-99 layer 32",
+          "114-116 layer 30",
+          "131-144 layer 30",
+          "161-164 layer 32",
+          "165-167 layer 40",
+          "181-181 layer 30",
+          "332-353 layer 30",
+          "354-373 layer 32",
+          "374-396 layer 30",
+          "397-473 layer 40"
+        ]
+      },
+      "internal/ghclient/client_test.go": {
+        "default": "trunk",
+        "runs": [
+          "9-9 layer 39",
+          "15-15 layer 40",
+          "238-238 layer 30",
+          "351-454 layer 30",
+          "455-528 layer 32",
+          "529-602 layer 39",
+          "603-686 layer 40"
+        ]
+      },
+      "internal/ghclient/graphql.go": {
+        "default": "trunk",
+        "runs": [
+          "1-80 layer 32"
+        ]
+      },
+      "internal/ghclient/graphql_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-83 layer 32"
+        ]
+      },
+      "internal/ghclient/write.go": {
+        "default": "trunk",
+        "runs": [
+          "7-7 layer 39",
+          "10-10 layer 39",
+          "16-19 layer 39",
+          "26-27 layer 39",
+          "94-97 layer 39",
+          "98-101 layer 41",
+          "102-127 layer 39",
+          "129-129 layer 32"
+        ]
+      },
+      "internal/glob/glob.go": {
+        "default": "trunk",
+        "runs": [
+          "1-186 layer 34"
+        ]
+      },
+      "internal/glob/glob_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-217 layer 34"
+        ]
+      },
+      "internal/installer/plan.go": {
+        "default": "trunk",
+        "runs": [
+          "114-114 layer 40",
+          "134-134 layer 40"
+        ]
+      },
+      "internal/installer/plan_test.go": {
+        "default": "trunk",
+        "runs": [
+          "38-38 layer 40"
+        ]
+      },
+      "internal/installer/templates/review-index.yml.tmpl": {
+        "default": "trunk",
+        "runs": [
+          "5-7 layer 40"
+        ]
+      },
+      "internal/installer/templates/review.yml.tmpl": {
+        "default": "trunk",
+        "runs": [
+          "7-11 layer 40",
+          "16-18 layer 40",
+          "72-105 layer 40"
+        ]
+      },
+      "internal/installer/workflow_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-148 layer 40"
+        ]
+      },
+      "internal/poller/poller_test.go": {
+        "default": "trunk",
+        "runs": [
+          "37-39 layer 30"
+        ]
+      },
+      "internal/reporters/github_test.go": {
+        "default": "trunk",
+        "runs": [
+          "26-26 layer 39",
+          "54-56 layer 30",
+          "86-96 layer 39",
+          "141-143 layer 39"
+        ]
+      },
+      "internal/reporters/risk.go": {
+        "default": "trunk",
+        "runs": [
+          "1-155 layer 40"
+        ]
+      },
+      "internal/reporters/risk_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-104 layer 40"
+        ]
+      },
+      "internal/risk/labels.go": {
+        "default": "trunk",
+        "runs": [
+          "1-44 layer 34"
+        ]
+      },
+      "internal/risk/labels_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-59 layer 34"
+        ]
+      },
+      "internal/risk/reach.go": {
+        "default": "trunk",
+        "runs": [
+          "1-91 layer 34"
+        ]
+      },
+      "internal/risk/reach_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-199 layer 34"
+        ]
+      },
+      "internal/risk/riskmap.go": {
+        "default": "trunk",
+        "runs": [
+          "1-159 layer 34"
+        ]
+      },
+      "internal/risk/riskmap_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-178 layer 34"
+        ]
+      },
+      "internal/risk/signals.go": {
+        "default": "trunk",
+        "runs": [
+          "1-198 layer 34"
+        ]
+      },
+      "internal/risk/signals_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-280 layer 34"
+        ]
+      },
+      "internal/scip/decode.go": {
+        "default": "trunk"
+      },
+      "internal/scip/decode_test.go": {
+        "default": "trunk"
+      },
+      "internal/scip/symbol.go": {
+        "default": "trunk"
+      },
+      "internal/scip/symbol_test.go": {
+        "default": "trunk"
+      },
+      "internal/scipfetch/scipfetch.go": {
+        "default": "trunk",
+        "runs": [
+          "1-118 layer 33"
+        ]
+      },
+      "internal/scipfetch/scipfetch_test.go": {
+        "default": "trunk",
+        "runs": [
+          "1-114 layer 33"
+        ]
+      },
+      "internal/workspace/assistant/assistant_test.go": {
+        "default": "trunk",
+        "runs": [
+          "18-18 layer 33"
+        ]
+      },
+      "internal/workspace/navigation/fetch.go": {
+        "default": "trunk",
+        "runs": [
+          "14-15 layer 33",
+          "19-21 layer 33",
+          "24-24 layer 33",
+          "26-26 layer 33",
+          "28-28 layer 33",
+          "30-30 layer 33",
+          "34-34 layer 33",
+          "135-135 layer 33",
+          "241-241 layer 33"
+        ]
+      },
+      "internal/workspace/navigation/fetch_test.go": {
+        "default": "trunk"
+      },
+      "internal/workspace/navigation/load.go": {
+        "default": "trunk",
+        "runs": [
+          "20-20 layer 33"
+        ]
+      },
+      "internal/workspace/navigation/navigation_test.go": {
+        "default": "trunk",
+        "runs": [
+          "18-18 layer 33"
+        ]
+      },
+      "internal/workspace/navigation/query.go": {
+        "default": "trunk",
+        "runs": [
+          "9-9 layer 33"
+        ]
+      },
+      "internal/workspace/rules_test.go": {
+        "default": "trunk",
+        "runs": [
+          "16-25 layer 33"
+        ]
+      },
+      "testdata/golden/review.yml": {
+        "default": "trunk",
+        "runs": [
+          "1-79 layer 40"
+        ]
+      },
+      "testdata/golden/risk.md": {
+        "default": "trunk",
+        "runs": [
+          "1-17 layer 40"
+        ]
+      }
+    }
+  }
+}

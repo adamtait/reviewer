@@ -12,7 +12,7 @@ inputs:
     description: >
       "review" (the default) runs the review. "risk" runs `reviewer risk`,
       the advisory risk record, in place of the review; give it its own job,
-      with contents: read, pull-requests: write and actions: read (ADR-0035).
+      with contents: read, pull-requests: write and actions: read (ADR-0039).
     required: false
     default: review
   version:
@@ -27,7 +27,11 @@ inputs:
       move a tag.
     required: true
   base:
-    description: The ref to diff against. Defaults to the pull request's base.
+    description: >
+      The branch to diff against. Defaults to the pull request's base. On the
+      default pull_request checkout the review is measured from GitHub's test
+      merge commit, so a pull request in a stack is reviewed on its own, not
+      together with the pull requests below it.
     required: false
     default: ""
   reporter:

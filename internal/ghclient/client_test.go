@@ -800,3 +800,76 @@ func TestListCommits(t *testing.T) {
 		t.Errorf("asked for %s?%s", s.requests[0].URL.Path, s.requests[0].URL.RawQuery)
 	}
 }
+
+// A commit's time is its committer's, read from the git data endpoint.
+func TestCommitTime(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"sha":"abc","committer":{"date":"2026-03-04T05:06:07Z"},"author":{"date":"2026-01-01T00:00:00Z"}}`)
+	})
+	got, err := c.CommitTime(context.Background(), Repo{"o", "r"}, "abc")
+	if err != nil || !got.Equal(time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)) {
+		t.Errorf("CommitTime = %v, %v", got, err)
+	}
+	if s.requests[0].URL.Path != "/repos/o/r/git/commits/abc" {
+		t.Errorf("asked for %s", s.requests[0].URL.Path)
+	}
+
+	_, c = newServer(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"sha":"abc"}`) })
+	if _, err := c.CommitTime(context.Background(), Repo{"o", "r"}, "abc"); err == nil {
+		t.Error("want an error for a commit with no committer date")
+	}
+}
+
+// A pull request's commits carry the message, the git author and the account.
+func TestListPullRequestCommits(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"sha":"a","commit":{"message":"Add x\n\nCo-authored-by: Claude <noreply@anthropic.com>","author":{"name":"Ann","email":"ann@example.com"}},"author":{"login":"ann","type":"User"}},
+			{"sha":"b","commit":{"message":"Fix","author":{"name":"Nobody","email":"n@example.com"}},"author":null}]`)
+	})
+	got, more, err := c.ListPullRequestCommits(context.Background(), Repo{"o", "r"}, 7)
+	if err != nil || more || len(got) != 2 {
+		t.Fatalf("got %+v, %v, %v", got, more, err)
+	}
+	if got[0].Author == nil || got[0].Author.Login != "ann" || got[0].Commit.Author.Email != "ann@example.com" ||
+		!strings.Contains(got[0].Commit.Message, "Co-authored-by") || got[1].Author != nil {
+		t.Errorf("commits = %+v", got)
+	}
+	if s.requests[0].URL.Path != "/repos/o/r/pulls/7/commits" {
+		t.Errorf("asked for %s", s.requests[0].URL.Path)
+	}
+}
+
+// Check runs come wrapped in an object; a total above what was read says some
+// were not.
+func TestListCheckRuns(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"total_count":2,"check_runs":[{"name":"test","status":"completed","conclusion":"success"},{"name":"lint","status":"in_progress","conclusion":null}]}`)
+	})
+	runs, more, err := c.ListCheckRuns(context.Background(), Repo{"o", "r"}, "abc")
+	if err != nil || more || len(runs) != 2 || runs[0].Conclusion != "success" || runs[1].Status != "in_progress" {
+		t.Errorf("got %+v, %v, %v", runs, more, err)
+	}
+	if s.requests[0].URL.Path != "/repos/o/r/commits/abc/check-runs" {
+		t.Errorf("asked for %s", s.requests[0].URL.Path)
+	}
+
+	_, c = newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"total_count":500,"check_runs":[{"name":"test","status":"completed","conclusion":"success"}]}`)
+	})
+	if _, more, err := c.ListCheckRuns(context.Background(), Repo{"o", "r"}, "abc"); err != nil || !more {
+		t.Errorf("want more reported when GitHub counts runs that were not read: %v, %v", more, err)
+	}
+}
+
+func TestGetCombinedStatus(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"state":"failure","total_count":2,"statuses":[{"context":"ci/a","state":"success"},{"context":"ci/b","state":"error"}]}`)
+	})
+	got, err := c.GetCombinedStatus(context.Background(), Repo{"o", "r"}, "abc")
+	if err != nil || got.State != "failure" || got.TotalCount != 2 || got.Statuses[1].State != "error" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if s.requests[0].URL.Path != "/repos/o/r/commits/abc/status" {
+		t.Errorf("asked for %s", s.requests[0].URL.Path)
+	}
+}

@@ -12,6 +12,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/adamtait/reviewer/internal/policy"
 )
 
 // templateCodeowners is the shape docs/merge-classes.md tells a repository to
@@ -201,7 +203,7 @@ func TestOwnersCheckWithNoConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("want a pass, got %v\n%s", err, out)
 	}
-	want := fmt.Sprintf(", %d never-allowlist paths", len(neverAllowlist)+1)
+	want := fmt.Sprintf(", %d never-allowlist paths", len(policy.NeverQualify)+1)
 	if !strings.Contains(out, want) {
 		t.Errorf("want %q, got:\n%s", want, out)
 	}

@@ -515,6 +515,53 @@ func (c *REST) ListCommits(ctx context.Context, repo Repo, ref, path string, sin
 		repo, url.QueryEscape(ref), url.QueryEscape(path), url.QueryEscape(since.UTC().Format(time.RFC3339))))
 }
 
+// CommitTime is when a commit was made, by its committer's clock: the time
+// the risk record's history window is measured back from, so that a record
+// computed long after a pull request merged reads the history it had then.
+// It reads the git data endpoint, which carries the commit alone and not its
+// files.
+func (c *REST) CommitTime(ctx context.Context, repo Repo, sha string) (time.Time, error) {
+	var commit struct {
+		Committer struct {
+			Date time.Time `json:"date"`
+		} `json:"committer"`
+	}
+	path := fmt.Sprintf("/repos/%s/git/commits/%s", repo, url.PathEscape(sha))
+	if err := c.get(ctx, path, &commit); err != nil {
+		return time.Time{}, err
+	}
+	if commit.Committer.Date.IsZero() {
+		return time.Time{}, fmt.Errorf("GET %s: no committer date", redact(c.BaseURL+path))
+	}
+	return commit.Committer.Date, nil
+}
+
+// PullCommit is one commit of a pull request, as outcome measurement reads it.
+type PullCommit struct {
+	SHA    string `json:"sha"`
+	Commit struct {
+		Message string `json:"message"`
+		Author  struct {
+			Name  string `json:"name"`
+			Email string `json:"email"`
+		} `json:"author"`
+	} `json:"commit"`
+	// Author is the GitHub account the commit's author email belongs to, and
+	// nil when GitHub knows of none.
+	Author *User `json:"author"`
+}
+
+// maxPullCommits is the most commits GitHub lists for one pull request. A pull
+// request with this many may have more.
+const maxPullCommits = 250
+
+// ListPullRequestCommits returns a pull request's commits, oldest first. The
+// bool says the list may be cut short: GitHub lists at most 250.
+func (c *REST) ListPullRequestCommits(ctx context.Context, repo Repo, number int) ([]PullCommit, bool, error) {
+	commits, err := paginate[PullCommit](ctx, c, fmt.Sprintf("/repos/%s/pulls/%d/commits", repo, number))
+	return commits, len(commits) >= maxPullCommits, err
+}
+
 // paginate follows GitHub's Link headers to the end.
 //
 // Not optional: a pull request with more than thirty existing comments would

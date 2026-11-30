@@ -41,6 +41,9 @@ type options struct {
 	byBot        bool
 	snapshot     string
 	agents       string
+	from         string
+	to           string
+	deployment   int64
 	yes          bool
 	version      bool
 }
@@ -64,8 +67,8 @@ flags:
   --write           with baseline, record the measurement
   --since WINDOW    with metrics or outcomes, how far back to look: 7d, 2w, 36h
                     (default: 7d for metrics, 90d for outcomes)
-  --repo OWNER/NAME with metrics or outcomes, the repository, overriding config
-  --format NAME     with metrics or outcomes, markdown or csv (default: markdown)
+  --repo OWNER/NAME with metrics, outcomes or release, the repository, overriding config
+  --format NAME     with metrics, outcomes or release, markdown or csv (default: markdown)
   --allowlist DIR   with outcomes, a directory whose files count as docs-only,
                     such as docs/. Repeatable. A directory, never a file
                     extension
@@ -80,6 +83,11 @@ flags:
                     every pull request with no-owners-snapshot
   --agents FILE     with outcomes, the agent register rule stage 1 reads
                     (.review/agents.yaml); without it, no bot passes stage 1
+  --from REF, --to REF
+                    with release, the range to list: two tags, two commits
+  --deployment ID   with release, list what a GitHub deployment shipped: the
+                    range since the last successful deployment to the same
+                    environment
   --no-invalidate   skip the model lane's second, disproving pass. For debugging
                     what the first pass produces; the run says its findings are
                     unchecked
@@ -99,6 +107,10 @@ subcommands:
                     approval, docs-only candidates, reverts, later changes to
                     their lines and hotfixes, whether the first review changed
                     anything, risk records and risk/ labels. Read-only
+
+  release           what a deploy shipped: the merged pull requests between two
+                    refs or in one deployment, unreviewed first, with their risk
+                    labels and outcomes so far. Read-only
 
   baseline --write  record the type-coverage ratchet's mark, which future runs
                     compare against
@@ -136,7 +148,7 @@ they exit 1 when what they check fails.
 // --dry-run unparsed and report it as a stray argument.
 var subcommands = map[string]bool{
 	"init": true, "watch": true, "version": true, "rules": true, "baseline": true,
-	"metrics": true, "outcomes": true, "owners": true, "risk": true,
+	"metrics": true, "outcomes": true, "release": true, "owners": true, "risk": true,
 }
 
 // twoWordSubcommands take a second bare word. Recognised before flag parsing for
@@ -196,6 +208,9 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.byBot, "by-bot", false, "")
 	fs.StringVar(&o.snapshot, "owners-snapshot", "", "")
 	fs.StringVar(&o.agents, "agents", "", "")
+	fs.StringVar(&o.from, "from", "", "")
+	fs.StringVar(&o.to, "to", "", "")
+	fs.Int64Var(&o.deployment, "deployment", 0, "")
 	fs.BoolVar(&o.yes, "yes", false, "")
 	fs.BoolVar(&o.version, "version", false, "")
 
@@ -233,8 +248,12 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return options{}, errUsage{fmt.Errorf("--rules applies to `rules test`; a review reads the rule directory from config")}
 	case o.write && o.subcommand != "baseline":
 		return options{}, errUsage{fmt.Errorf("--write applies to baseline; a review never writes to the repository")}
+	case o.since != "" && o.subcommand == "release":
+		return options{}, errUsage{fmt.Errorf("release lists a range of refs or a deployment; --since applies to metrics and outcomes")}
 	case (o.since != "" || o.format != "") && !measures(o.subcommand):
-		return options{}, errUsage{fmt.Errorf("--since and --format apply to metrics and outcomes")}
+		return options{}, errUsage{fmt.Errorf("--since and --format apply to metrics, outcomes and release")}
+	case (o.from != "" || o.to != "" || o.deployment != 0) && o.subcommand != "release":
+		return options{}, errUsage{fmt.Errorf("--from, --to and --deployment apply to release")}
 	case o.repo != "" && !measures(o.subcommand):
 		return options{}, errUsage{fmt.Errorf("--repo applies to metrics and outcomes; a review reads the repository from config")}
 	case len(o.allowlist) > 0 && o.subcommand != "outcomes":
@@ -254,7 +273,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 // measures reports whether a subcommand is one of the read-only measurements,
 // which share --since, --format and --repo.
 func measures(subcommand string) bool {
-	return subcommand == "metrics" || subcommand == "outcomes"
+	return subcommand == "metrics" || subcommand == "outcomes" || subcommand == "release"
 }
 
 // repeated is a flag that may be given more than once, each value kept.

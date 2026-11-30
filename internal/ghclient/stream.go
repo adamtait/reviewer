@@ -343,3 +343,81 @@ func (c *REST) GetCombinedStatus(ctx context.Context, repo Repo, sha string) (Co
 	err := c.get(ctx, fmt.Sprintf("/repos/%s/commits/%s/status?per_page=100", repo, url.PathEscape(sha)), &out)
 	return out, err
 }
+
+// CommitRange is the commits between two refs, oldest first, and how the
+// second relates to the first.
+type CommitRange struct {
+	// Status is GitHub's: "ahead", "behind", "identical" or "diverged",
+	// describing head relative to base.
+	Status string
+	// TotalCommits is GitHub's count of the commits head has that base does
+	// not. Commits holds them, unless Truncated.
+	TotalCommits int
+	Commits      []Commit
+	Truncated    bool
+}
+
+// maxRangePages bounds a commit range read: 50 pages of 100 commits. A
+// release of more than 5,000 commits is listed in part and says so.
+const maxRangePages = 50
+
+// ListCommitsBetween reads the commits head has that base does not, through
+// the comparison GitHub pages with per_page and page. Without paging the
+// comparison stops at 250 commits (FW-0 row 14). Only the first page carries
+// the changed files, which this does not read.
+func (c *REST) ListCommitsBetween(ctx context.Context, repo Repo, base, head string) (CommitRange, error) {
+	var out CommitRange
+	for page := 1; page <= maxRangePages; page++ {
+		path := fmt.Sprintf("/repos/%s/compare/%s...%s?per_page=100&page=%d",
+			repo, url.PathEscape(base), url.PathEscape(head), page)
+		var body struct {
+			Status       string   `json:"status"`
+			TotalCommits int      `json:"total_commits"`
+			Commits      []Commit `json:"commits"`
+		}
+		if err := c.get(ctx, path, &body); err != nil {
+			return out, err
+		}
+		out.Status, out.TotalCommits = body.Status, body.TotalCommits
+		out.Commits = append(out.Commits, body.Commits...)
+		if len(body.Commits) == 0 || len(out.Commits) >= out.TotalCommits {
+			return out, nil
+		}
+	}
+	out.Truncated = len(out.Commits) < out.TotalCommits
+	return out, nil
+}
+
+// Deployment is one GitHub deployment record.
+type Deployment struct {
+	ID          int64     `json:"id"`
+	SHA         string    `json:"sha"`
+	Ref         string    `json:"ref"`
+	Environment string    `json:"environment"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// DeploymentStatus is one status of a deployment.
+type DeploymentStatus struct {
+	// State is "success", "failure", "error", "inactive", "in_progress",
+	// "queued" or "pending".
+	State     string    `json:"state"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// GetDeployment reads one deployment.
+func (c *REST) GetDeployment(ctx context.Context, repo Repo, id int64) (Deployment, error) {
+	var d Deployment
+	err := c.get(ctx, fmt.Sprintf("/repos/%s/deployments/%d", repo, id), &d)
+	return d, err
+}
+
+// ListDeployments returns an environment's deployments, newest first.
+func (c *REST) ListDeployments(ctx context.Context, repo Repo, environment string) ([]Deployment, error) {
+	return paginate[Deployment](ctx, c, fmt.Sprintf("/repos/%s/deployments?environment=%s", repo, url.QueryEscape(environment)))
+}
+
+// ListDeploymentStatuses returns a deployment's statuses, newest first.
+func (c *REST) ListDeploymentStatuses(ctx context.Context, repo Repo, id int64) ([]DeploymentStatus, error) {
+	return paginate[DeploymentStatus](ctx, c, fmt.Sprintf("/repos/%s/deployments/%d/statuses", repo, id))
+}

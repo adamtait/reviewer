@@ -349,3 +349,69 @@ func TestCompareFilesWantsAMergeBase(t *testing.T) {
 		t.Error("want a response with no merge base to be an error")
 	}
 }
+
+// A range past 250 commits is read page by page, as GitHub pages the
+// comparison, and stops when every commit GitHub counted is read.
+func TestListCommitsBetweenPages(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		page := r.URL.Query().Get("page")
+		n := map[string]int{"1": 100, "2": 100, "3": 50}[page]
+		var commits []string
+		for i := 0; i < n; i++ {
+			commits = append(commits, fmt.Sprintf(`{"sha":"p%s-%d","commit":{"message":"m"}}`, page, i))
+		}
+		fmt.Fprintf(w, `{"status":"ahead","total_commits":250,"commits":[%s]}`, strings.Join(commits, ","))
+	})
+	got, err := c.ListCommitsBetween(context.Background(), Repo{"o", "r"}, "v1.0.0", "v1.1.0")
+	if err != nil || got.Status != "ahead" || got.TotalCommits != 250 || len(got.Commits) != 250 || got.Truncated {
+		t.Fatalf("got %s %d %d %v, %v", got.Status, got.TotalCommits, len(got.Commits), got.Truncated, err)
+	}
+	if len(s.requests) != 3 || s.requests[0].URL.Path != "/repos/o/r/compare/v1.0.0...v1.1.0" || s.requests[2].URL.Query().Get("per_page") != "100" {
+		t.Errorf("requests: %d, first %s", len(s.requests), s.requests[0].URL)
+	}
+}
+
+// A range larger than the bound is listed in part and says so.
+func TestListCommitsBetweenStopsAtItsBound(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		var commits []string
+		for i := 0; i < 100; i++ {
+			commits = append(commits, `{"sha":"x","commit":{"message":"m"}}`)
+		}
+		fmt.Fprintf(w, `{"status":"ahead","total_commits":999999,"commits":[%s]}`, strings.Join(commits, ","))
+	})
+	got, err := c.ListCommitsBetween(context.Background(), Repo{"o", "r"}, "a", "b")
+	if err != nil || !got.Truncated || len(got.Commits) != 100*maxRangePages {
+		t.Fatalf("truncated %v, %d commits, %v", got.Truncated, len(got.Commits), err)
+	}
+}
+
+func TestDeployments(t *testing.T) {
+	s, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/o/r/deployments/9":
+			fmt.Fprint(w, `{"id":9,"sha":"abc","ref":"v1.1.0","environment":"production","created_at":"2026-11-30T10:00:00Z"}`)
+		case "/repos/o/r/deployments":
+			fmt.Fprint(w, `[{"id":9,"sha":"abc","environment":"production"},{"id":8,"sha":"def","environment":"production"}]`)
+		case "/repos/o/r/deployments/8/statuses":
+			fmt.Fprint(w, `[{"state":"success","created_at":"2026-11-29T10:00:00Z"},{"state":"in_progress"}]`)
+		default:
+			t.Errorf("unexpected %s", r.URL)
+		}
+	})
+	d, err := c.GetDeployment(context.Background(), Repo{"o", "r"}, 9)
+	if err != nil || d.SHA != "abc" || d.Environment != "production" || d.Ref != "v1.1.0" {
+		t.Errorf("GetDeployment = %+v, %v", d, err)
+	}
+	list, err := c.ListDeployments(context.Background(), Repo{"o", "r"}, "production")
+	if err != nil || len(list) != 2 || list[1].ID != 8 {
+		t.Errorf("ListDeployments = %+v, %v", list, err)
+	}
+	if q := s.requests[1].URL.Query().Get("environment"); q != "production" {
+		t.Errorf("asked for environment %q", q)
+	}
+	statuses, err := c.ListDeploymentStatuses(context.Background(), Repo{"o", "r"}, 8)
+	if err != nil || len(statuses) != 2 || statuses[0].State != "success" {
+		t.Errorf("ListDeploymentStatuses = %+v, %v", statuses, err)
+	}
+}

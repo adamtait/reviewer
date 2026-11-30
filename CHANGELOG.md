@@ -72,6 +72,12 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- `reviewer release --from REF --to REF` and `--deployment ID`: the merged pull
+  requests a deploy shipped, unreviewed first, with risk labels and outcomes so
+  far; a rollback is listed in reverse and said. The `deploy-record` action
+  records a deploy from a job that names no `environment:`, and
+  `examples/incident.yml` is an incident issue form
+  (`docs/release-record.md`; `docs/designs/data-flywheel.md`, FW-4).
 - `reviewer outcomes` reports, per pull request, the author's account type, the
   head and merge commits, CI at the merge commit, rule stages 1 and 2 replayed
   at the revision first reviewed (`--owners-snapshot FILE`, `--agents FILE`),

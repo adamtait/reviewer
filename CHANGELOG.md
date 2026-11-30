@@ -31,6 +31,25 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Fixed
 
+- **The model lane no longer takes instructions from the change it reviews.**
+  Guidance files were read from the checkout under review, so a pull request
+  could edit one, or the `guidance:` list or `laneB.promptDir` in
+  `.review/config.yaml`, and rewrite the instructions its own review followed.
+  Guidance is now read as committed where the change started (the merge base,
+  or `HEAD` for `--staged`); a change that edits `.review/config.yaml` is
+  reviewed with no guidance and the built-in prompts; a guidance file that is a
+  symbolic link is refused. Each case is stated in the summary. The
+  `claude-code` and `codex` paths now start their CLI in an empty temporary
+  directory, so it cannot read agent instruction files from the checkout. A
+  checkout without the base commit gets no guidance, and says so.
+- **`claude-code` finds Claude Code without configuration.** The provider
+  looked for an executable named `claude-code`; Claude Code installs itself as
+  `claude`, so the lane reported it missing unless `tools.claude-code.path`
+  was set. `codex exec` is now given `--skip-git-repo-check`, without which it
+  refuses to start in the empty directory above. The `codex` adapter reads the
+  event stream current versions print (the answer as an `agent_message`
+  item), and reports a failure Codex states, such as a model the account
+  cannot use, instead of reading it as the reply.
 - **A pull request in a GitHub stack is reviewed on its own.** For a stacked pull
   request, the `pull_request` event's `base_ref` is the stack's trunk, not the
   branch below it, and the Action passed it as `--base`. Each layer was reviewed

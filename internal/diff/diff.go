@@ -13,6 +13,9 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	pathpkg "path"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/adamtait/reviewer/pkg/finding"
@@ -111,6 +114,83 @@ func Staged(ctx context.Context, root string) ([]File, error) {
 		return nil, err
 	}
 	return parse(out)
+}
+
+// MergeBase returns the commit a branch forked from base at: what Changed and
+// Unified measure the change against.
+func MergeBase(ctx context.Context, root, base string) (string, error) {
+	if base == "" {
+		return "", fmt.Errorf("no base ref given")
+	}
+	out, err := git(ctx, root, "merge-base", base, "HEAD")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out), nil
+}
+
+// ShowFile returns a file's contents as committed at rev, read from git's object
+// store and never from the working tree.
+//
+// The model lane reads its guidance through this, at the commit the change is
+// measured from, so a pull request that edits a guidance file cannot rewrite the
+// instructions its own review follows. Reading committed objects also closes what
+// readUnder in internal/laneb has to guard against on disk: a symbolic link is
+// refused here rather than followed, and a device file cannot be committed.
+//
+// path is repository-relative and comes from configuration, so a path that
+// leaves the repository is refused before git is asked. A file larger than limit
+// is refused rather than read.
+func ShowFile(ctx context.Context, root, rev, path string, limit int64) ([]byte, error) {
+	clean := pathpkg.Clean(filepath.ToSlash(path))
+	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || pathpkg.IsAbs(clean) {
+		return nil, fmt.Errorf("resolves outside the repository")
+	}
+	// Literal, because ls-tree reads its paths as patterns: "docs/*.md" would
+	// otherwise match a file the configuration never named.
+	out, err := git(ctx, root, "--literal-pathspecs", "ls-tree", "-z", rev, "--", clean)
+	if err != nil {
+		return nil, err
+	}
+	// One entry: "<mode> <type> <object>\t<path>\x00". None means the path is not
+	// in that commit.
+	entry, _, _ := strings.Cut(out, "\x00")
+	meta, name, ok := strings.Cut(entry, "\t")
+	fields := strings.Fields(meta)
+	if !ok || name != clean || len(fields) != 3 {
+		return nil, fmt.Errorf("does not exist at %s", short(rev))
+	}
+	mode, kind, object := fields[0], fields[1], fields[2]
+	switch {
+	case mode == "120000":
+		return nil, fmt.Errorf("is a symbolic link at %s, which is not followed", short(rev))
+	case kind != "blob":
+		return nil, fmt.Errorf("is not a file at %s", short(rev))
+	}
+	sizeOut, err := git(ctx, root, "cat-file", "-s", object)
+	if err != nil {
+		return nil, err
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(sizeOut), 10, 64)
+	if err != nil {
+		return nil, fmt.Errorf("reading its size at %s: %w", short(rev), err)
+	}
+	if size > limit {
+		return nil, fmt.Errorf("is %d bytes, over the %d-byte limit for a document", size, limit)
+	}
+	body, err := git(ctx, root, "cat-file", "blob", object)
+	if err != nil {
+		return nil, err
+	}
+	return []byte(body), nil
+}
+
+// short abbreviates a full commit hash for a message; anything else is kept.
+func short(rev string) string {
+	if len(rev) == 40 {
+		return rev[:7]
+	}
+	return rev
 }
 
 func git(ctx context.Context, root string, args ...string) (string, error) {

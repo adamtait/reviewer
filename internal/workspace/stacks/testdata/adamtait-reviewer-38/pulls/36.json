@@ -1,0 +1,34 @@
+{
+  "number": 36,
+  "title": "web: a switch on a Markdown file's bar in the diff to draw it",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "web/markdown-diff-toggle",
+    "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+  },
+  "base": {
+    "ref": "web/markdown-preview",
+    "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4230424,
+    "number": 38,
+    "position": 2,
+    "size": 4
+  },
+  "changed_files": 5,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nStacked on #31, which lets the code view draw a Markdown file. The pull request's diff still showed every Markdown file only as its source. This puts a \"Rendered\" switch on a Markdown file's bar in the diff, where one version of the file is shown:\n\n- an added file (its new version), or a deleted file (its old version), in the diff;\n- any Markdown file under \"Show new code only\" (its new version), except a deleted one, which has nothing to draw.\n\nA file changed in place gets the switch in #37, which draws both versions with the changes marked.\n\n- `FileDiff` (`web/src/components/DiffView.tsx`) keeps the switch's state for each file, and draws through the `MarkdownFile` component from #31: the same allowlist, no images loaded, and only links to the workspace or GitHub followable.\n- The file's bar was one button. It's now that button beside the switch (`.file-header` is a flex row), so the switch isn't nested in the button that closes the file. A closed file has no switch.\n- A drawn file has no code pane, so `j`/`k` pass it by, as they pass a closed file.\n- `docs/workspace.md` is updated to match.\n\n**What it would take to be wrong about this**\n\nEach file starts as text, because the diff is where code is reviewed, line comments are made, and lookups start, and none of those work on a drawn file. If most Markdown files in a pull request are prose for reading, a switch for the whole page (or remembering the last choice) would beat one click per file. The switch reads \"Rendered\" with `aria-pressed`, rather than a label that changes, because it sits on every Markdown file's bar and a toggle button's name should stay the same.\n\n**Checklist**\n\n- [ ] `make check` passes: not run. It covers the Go side, which this change doesn't touch. The CI `web` job's steps were run: lint, typecheck, `test` (136 passed), `build`, and `e2e` (72 passed, 19 skipped by design).\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change: `FileDiff` unit tests (draws and returns to text, draws the new version under \"new code only\", no switch on other files, on a deleted file under \"new code only\", or on a closed file), and e2e journeys for the switch on the deleted `docs/old.md` and for only Markdown files having one\n- [ ] An ADR, if this decides something significant: not needed\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/36",
+  "created_at": "2026-11-27T08:40:18Z",
+  "updated_at": "2026-11-27T08:40:46Z"
+}

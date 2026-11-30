@@ -1,0 +1,35 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "385a1cefb98cda1fd3111a6e94c78790771a31a0"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-26.ts",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-b.ts",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-e.ts",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "385a1cefb98cda1fd3111a6e94c78790771a31a0"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

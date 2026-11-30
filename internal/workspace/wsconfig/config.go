@@ -55,6 +55,31 @@ type Config struct {
 	AllowedLogins []string     `yaml:"allowedLogins"`
 	Limits        Limits       `yaml:"limits"`
 	Repositories  []Repository `yaml:"repositories"`
+	// Stacks turns on support for GitHub's stacked pull requests. Absent, or
+	// present with no value, means off, so a configuration written before stack
+	// support starts and behaves as it did.
+	Stacks *StacksConfig `yaml:"stacks"`
+}
+
+// StacksConfig bounds stack support. MaxLayers has no default, like every
+// bound here: a stack with more layers gets the ordinary pull request page.
+type StacksConfig struct {
+	MaxLayers int `yaml:"maxLayers"`
+}
+
+// StacksEnabled reports whether stack support is on. It is off, with no reason
+// to show, when the block is absent. It is off with a reason when the cache
+// cannot hold one stack view's worst case: three archives and two indexes. The
+// service still starts then, because the shipped example must keep working.
+func StacksEnabled(c Config) (enabled bool, reason string) {
+	if c.Stacks == nil {
+		return false, ""
+	}
+	l := c.Limits
+	if need := 3*l.ArchiveBytes + 2*l.IndexBytes; l.CacheBytes < need {
+		return false, fmt.Sprintf("stack support is off: limits.cacheBytes (%d) is less than three archives and two indexes (%d)", l.CacheBytes, need)
+	}
+	return true, ""
 }
 
 // GitHub says where GitHub is. Supplied rather than compiled in, so no host
@@ -204,6 +229,10 @@ func (c Config) Problems() []string {
 	}
 	if l.CacheBytes > 0 && l.IndexBytes > l.CacheBytes {
 		add("limits.indexBytes (%d) is larger than limits.cacheBytes (%d), so no index could be held", l.IndexBytes, l.CacheBytes)
+	}
+
+	if c.Stacks != nil && c.Stacks.MaxLayers <= 0 {
+		add("stacks.maxLayers must be greater than zero: it has no default, because the service does not choose a value that costs money or bounds memory")
 	}
 
 	if len(c.Repositories) == 0 {

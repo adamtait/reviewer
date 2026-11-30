@@ -1,0 +1,38 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "50e6e330a88dbb7786bce05cd9590c0f767560f4"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-46.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 46;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-b.ts",
+      "patch": "@@ -51,6 +51,8 @@ export function b3(x: number): number {\n   // layer 11 step 1\n   }\n   }\n+  // layer 46 step 1\n+  }\n }\n     return x * 40;  // layer 40\n   }\n@@ -65,9 +67,8 @@ export function b7(x: number): number {\n   if (x \u003e 0) {\n     return x + 7;\n   }\n-    return x * 25;  // layer 25\n   }\n-  // layer 45 step 2\n+    return x * 46;  // layer 46\n   }\n     return x * 25;  // layer 25\n     return x * 16;  // layer 16",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-e.ts",
+      "patch": "@@ -1,4 +1,6 @@\n   }\n+  // layer 46 step 1\n+  }\n   // layer 16 step 1\n     return x * 16;  // layer 16\n   if (x \u003e 0) {\n@@ -30,13 +32,12 @@ export function e3(x: number): number {\n   }\n   return 0;\n }\n-  if (x \u003e 0) {\n+    return x * 46;  // layer 46\n   }\n   // layer 9 step 1\n     return x * 21;  // layer 21\n     return x * 11;  // layer 11\n export function e5(x: number): number {\n-  }\n   // layer 31 step 1\n   if (x \u003e 0) {\n     return x + 5;",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "50e6e330a88dbb7786bce05cd9590c0f767560f4"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

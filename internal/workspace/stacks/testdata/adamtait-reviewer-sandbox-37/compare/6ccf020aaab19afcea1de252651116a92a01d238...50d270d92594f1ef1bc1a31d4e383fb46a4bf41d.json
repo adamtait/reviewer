@@ -1,0 +1,30 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "6ccf020aaab19afcea1de252651116a92a01d238"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h2-middle.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"h2-middle\";",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h3-top.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"h3-top\";",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "6ccf020aaab19afcea1de252651116a92a01d238"
+  },
+  "status": "ahead",
+  "total_commits": 2
+}

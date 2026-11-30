@@ -1,0 +1,26 @@
+{
+  "number": 22,
+  "title": "Price an order",
+  "body": "",
+  "author": "alice",
+  "state": "open",
+  "draft": false,
+  "headSha": "a200000000000000000000000000000000000000",
+  "baseRef": "orders",
+  "mergeBaseSha": "a100000000000000000000000000000000000000",
+  "files": [
+    {
+      "path": "src/pricing.ts",
+      "previousPath": "",
+      "status": "added"
+    }
+  ],
+  "filesTruncated": false,
+  "webUrl": "https://github.example/example/alpha/pull/22",
+  "stack": {
+    "number": 5,
+    "position": 2,
+    "size": 2,
+    "trunk": "main"
+  }
+}

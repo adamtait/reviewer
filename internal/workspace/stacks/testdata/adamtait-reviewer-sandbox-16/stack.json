@@ -1,0 +1,39 @@
+{
+  "number": 16,
+  "open": true,
+  "base": {
+    "ref": "stacks/trunk"
+  },
+  "pull_requests": [
+    {
+      "number": 14,
+      "title": "B1: add taxRate config",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-11-28T00:04:39Z",
+      "head": {
+        "ref": "stacks/b1-config",
+        "sha": "f192db2b73679c421e5201f94c504b798a8aabdd"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "9ee75b63b88529f2702f21868df83d57cddb38db"
+      }
+    },
+    {
+      "number": 15,
+      "title": "B2: add gross, using taxRate",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/b2-feature",
+        "sha": "288f2031a0e8b6e4c33093d9abfef7d8a7da2c79"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "672ebab27f9a225b6e7fe0b8db1a8afc3f9ecf44"
+      }
+    }
+  ]
+}

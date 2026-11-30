@@ -49,3 +49,7 @@ precede any code land in PR-00.
 | [0032](0032-identity-behind-one-interface.md) | Sign users in with their own GitHub token, sealed in the session cookie | Proposed | PR-49 |
 | [0033](0033-conversation-interface-beside-provider.md) | A conversation interface beside `Provider` | Proposed | PR-53 |
 | [0034](0034-scip-index-built-on-push.md) | Build a SCIP navigation index in CI on every push | Proposed | PR-47 |
+| [0035](0035-stack-snapshot-checked-by-the-service.md) | Review a stack from one snapshot, which the service checks against GitHub before every stack-wide answer | Proposed | #46 (S1) |
+| [0036](0036-layer-labels-composed-from-github-patches.md) | Label each changed line with its layer by composing GitHub's patches, and say "unknown" rather than guess | Proposed | #46 (S1) |
+| [0037](0037-navigation-answers-from-another-commit.md) | Answer find-references on a layer from the stack tip's index, and say where each result is | Proposed | #49 (S4) |
+| [0038](0038-excerpts-carry-their-commit.md) | Let the assistant read a stack's tip, and scan every excerpt at the commit it is quoted from | Proposed | #50 (S5) |

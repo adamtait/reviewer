@@ -73,6 +73,50 @@ func TestThePromptArrivesOnStdinAndNeverOnArgv(t *testing.T) {
 	}
 }
 
+// These tools are coding agents that read instruction files from the directory
+// they start in, and the review runs inside the checkout under review. So they
+// start in an empty directory of their own, which is gone afterwards.
+func TestTheCLIStartsInAnEmptyDirectoryOfItsOwn(t *testing.T) {
+	for _, provider := range []string{"claude-code", "codex"} {
+		t.Run(provider, func(t *testing.T) {
+			cfg, dir := stub(t, provider, "#!/bin/sh\n"+
+				"pwd -P > "+filepath.Join("$(dirname \"$0\")", "cwd")+"\n"+
+				"ls -A > "+filepath.Join("$(dirname \"$0\")", "entries")+"\n"+
+				"cat > /dev/null\n"+
+				replyFor(provider, "ok")+"\n")
+			// A relative tool path must still be found from the new directory.
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, err := filepath.Rel(wd, cfg.Tools[provider].Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Tools = map[string]config.Tool{provider: {Path: rel}}
+
+			p, err := New(cfg, config.Secrets{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := p.Complete(context.Background(), []Message{{Role: RoleUser, Content: "the diff"}}, Options{Model: "a-model"}); err != nil {
+				t.Fatal(err)
+			}
+
+			cwd := strings.TrimSpace(read(t, filepath.Join(dir, "cwd")))
+			if realWD, _ := filepath.EvalSymlinks(wd); cwd == realWD || cwd == "" {
+				t.Fatalf("the CLI started in %q, the caller's directory", cwd)
+			}
+			if entries := strings.TrimSpace(read(t, filepath.Join(dir, "entries"))); entries != "" {
+				t.Errorf("the CLI's directory was not empty: %q", entries)
+			}
+			if _, err := os.Stat(cwd); !os.IsNotExist(err) {
+				t.Errorf("the CLI's directory %s was left behind (err %v)", cwd, err)
+			}
+		})
+	}
+}
+
 func TestClaudeCodeReadsItsEnvelope(t *testing.T) {
 	cfg, _ := stub(t, "claude-code", "#!/bin/sh\ncat > /dev/null\n"+
 		`printf '%s' '{"type":"result","subtype":"success","is_error":false,"result":"the answer"}'`+"\n")

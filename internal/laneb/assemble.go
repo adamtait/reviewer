@@ -40,9 +40,13 @@ type Input struct {
 	// what is already covered and can spend its attention elsewhere.
 	Findings []finding.Finding
 	// Guidance is the destination repository's own documents, in the order config
-	// named them. The paths come from config and the contents from the working
-	// tree; neither ever lives in this repository (ADR-0004, ADR-0010).
+	// named them. The paths come from config and the contents from the commit the
+	// change is measured from, never the working tree the change wrote; neither
+	// ever lives in this repository (ADR-0004, ADR-0010).
 	Guidance []Document
+	// ConfigChanged says the change edits the configuration file. Such a run reads
+	// no guidance and no prompt overrides, because the configuration names both.
+	ConfigChanged bool
 	// Docs are documentation files this change may have invalidated.
 	Docs []StaleDoc
 	// MaxDiffBytes and MaxGuidanceBytes bound the prompt. Zero means the defaults.

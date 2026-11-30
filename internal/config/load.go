@@ -50,6 +50,7 @@ func Resolve(root, path string, getenv func(string) string) (Config, Secrets, er
 		}
 		c.Root = abs // never settable from the file
 	}
+	c.File = path
 
 	var secrets Secrets
 	if err := applyEnv(&c, &secrets, getenv); err != nil {

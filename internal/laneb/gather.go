@@ -36,19 +36,83 @@ func Gather(ctx context.Context, cfg config.Config, base string, staged bool, fi
 	}
 	in.Diff = text
 
+	// The configuration names the guidance files and the prompt directory, so a
+	// change that edits it could point the lane at instructions of its own. Such a
+	// run reads neither; Review and Invalidate see ConfigChanged and leave the
+	// prompt overrides alone too.
+	if rel, ok := configPath(cfg); ok && touches(files, rel) {
+		in.ConfigChanged = true
+		warnings = append(warnings, fmt.Sprintf(
+			"this change edits %s, so the model lane reads no guidance and no prompt overrides for this run", rel))
+		in.Docs = staleDocs(cfg, files)
+		return in, warnings
+	}
+
+	if len(cfg.Guidance) > 0 {
+		in.Guidance, warnings = readGuidance(ctx, cfg, base, staged, files, warnings)
+	}
+
+	in.Docs = staleDocs(cfg, files)
+	return in, warnings
+}
+
+// readGuidance reads each guidance file as committed at the commit the change is
+// measured from: the merge base for a branch, HEAD for a staged change. Never from
+// the working tree, which the change under review has written.
+func readGuidance(ctx context.Context, cfg config.Config, base string, staged bool, files []diff.File, warnings []string) ([]Document, []string) {
+	rev := "HEAD"
+	if !staged {
+		mb, err := diff.MergeBase(ctx, cfg.Root, base)
+		if err != nil {
+			return nil, append(warnings, fmt.Sprintf(
+				"no guidance was read: the commit this change is measured from is not in this checkout (%v)", err))
+		}
+		rev = mb
+	} else if !diff.HasCommit(ctx, cfg.Root, rev) {
+		return nil, append(warnings, "no guidance was read: the repository has no commit to read it from")
+	}
+
+	var docs []Document
 	for _, rel := range cfg.Guidance {
-		body, err := readUnder(cfg.Root, rel)
+		body, err := diff.ShowFile(ctx, cfg.Root, rev, rel, maxDocumentBytes)
 		if err != nil {
 			// A guidance file the repository names and does not have is worth
 			// saying: the review is quietly weaker than its configuration claims.
 			warnings = append(warnings, fmt.Sprintf("guidance file %s: %v", rel, err))
 			continue
 		}
-		in.Guidance = append(in.Guidance, Document{Path: filepath.ToSlash(rel), Body: body})
+		if touches(files, path.Clean(filepath.ToSlash(rel))) {
+			warnings = append(warnings, fmt.Sprintf(
+				"this change edits guidance file %s; the version it started from was used", rel))
+		}
+		docs = append(docs, Document{Path: filepath.ToSlash(rel), Body: string(body)})
 	}
+	return docs, warnings
+}
 
-	in.Docs = staleDocs(cfg, files)
-	return in, warnings
+// configPath is the configuration file's path relative to the repository, and
+// false when it lives outside the repository, where no change can edit it. A
+// configuration not read from a file (tests) is taken to be at the default path.
+func configPath(cfg config.Config) (string, bool) {
+	if cfg.File == "" {
+		return config.DefaultPath, true
+	}
+	rel, err := filepath.Rel(cfg.Root, cfg.File)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.ToSlash(rel), true
+}
+
+// touches reports whether the change adds, edits, removes or renames rel, at
+// either end of a rename.
+func touches(files []diff.File, rel string) bool {
+	for _, f := range files {
+		if filepath.ToSlash(f.Path) == rel || (f.OldPath != "" && filepath.ToSlash(f.OldPath) == rel) {
+			return true
+		}
+	}
+	return false
 }
 
 // maxDocumentBytes bounds a single file this package will read.

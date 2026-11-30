@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -88,7 +90,30 @@ func (p *cliProvider) Complete(ctx context.Context, messages []Message, opts Opt
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, p.binary, p.args...)
+	// An empty directory of its own, removed afterwards. These tools are coding
+	// agents that read instruction files (CLAUDE.md, AGENTS.md and the like) from
+	// the directory they start in, and the review runs inside the checkout of the
+	// change under review: a pull request could otherwise add a file that steers
+	// the model judging it. Whether a given tool reads them in this mode is not
+	// verified; starting somewhere empty makes the question moot.
+	//
+	// The binary is resolved first, because a relative path would otherwise be
+	// looked up from the new directory.
+	binary, err := exec.LookPath(p.binary)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", p.name, err)
+	}
+	if binary, err = filepath.Abs(binary); err != nil {
+		return "", fmt.Errorf("%s: %w", p.name, err)
+	}
+	dir, err := os.MkdirTemp("", "reviewer-cli-") // 0700
+	if err != nil {
+		return "", fmt.Errorf("%s: a directory to start in: %w", p.name, err)
+	}
+	defer os.RemoveAll(dir)
+
+	cmd := exec.CommandContext(ctx, binary, p.args...)
+	cmd.Dir = dir
 
 	// The prompt goes on stdin, never on argv.
 	//

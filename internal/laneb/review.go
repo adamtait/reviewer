@@ -76,6 +76,10 @@ type candidate struct {
 // discards half of what it is told looks identical to one that found nothing, and
 // the difference matters when deciding whether the lane earns its cost.
 func (r Reviewer) Review(ctx context.Context, in Input) ([]finding.Finding, []string, error) {
+	if in.ConfigChanged {
+		// The configuration names the prompt directory, and this change edits it.
+		r.PromptDir = ""
+	}
 	system, err := r.prompt("review.md", nil)
 	if err != nil {
 		return nil, nil, err

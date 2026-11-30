@@ -36,10 +36,17 @@ const (
 // fakeRisk is the GitHub a risk run talks to. Every method can be made to
 // fail by name, and every write is recorded.
 type fakeRisk struct {
-	pr        ghclient.PullRequest
-	files     []ghclient.ChangedFile
-	contents  map[string]string
-	commits   map[string][]ghclient.Commit
+	pr       ghclient.PullRequest
+	files    []ghclient.ChangedFile
+	contents map[string]string
+	commits  map[string][]ghclient.Commit
+	// commitDates dates commits by SHA; ListCommits leaves out one made
+	// before since, as GitHub does. An undated commit is always listed.
+	commitDates map[string]time.Time
+	// baseTime is when the merge base was made. Zero means a fixed date.
+	baseTime time.Time
+	// since is the since ListCommits was last asked with.
+	since     time.Time
 	runs      []ghclient.WorkflowRun
 	artifacts []ghclient.Artifact
 	archive   []byte
@@ -93,14 +100,34 @@ func (f *fakeRisk) GetContentsAt(_ context.Context, _ ghclient.Repo, path, sha s
 	body, ok := f.contents[path]
 	return []byte(body), ok, nil
 }
-func (f *fakeRisk) ListCommits(_ context.Context, _ ghclient.Repo, ref, path string, _ time.Time) ([]ghclient.Commit, error) {
+func (f *fakeRisk) ListCommits(_ context.Context, _ ghclient.Repo, ref, path string, since time.Time) ([]ghclient.Commit, error) {
 	if err := f.call("ListCommits"); err != nil {
 		return nil, err
 	}
 	if ref != riskMergeBase {
 		return nil, fmt.Errorf("history of %s read from %s", path, ref)
 	}
-	return f.commits[path], nil
+	f.since = since
+	var out []ghclient.Commit
+	for _, c := range f.commits[path] {
+		if at, dated := f.commitDates[c.SHA]; dated && at.Before(since) {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+func (f *fakeRisk) CommitTime(_ context.Context, _ ghclient.Repo, sha string) (time.Time, error) {
+	if err := f.call("CommitTime"); err != nil {
+		return time.Time{}, err
+	}
+	if sha != riskMergeBase {
+		return time.Time{}, fmt.Errorf("asked the time of %s, not the merge base", sha)
+	}
+	if f.baseTime.IsZero() {
+		return time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC), nil
+	}
+	return f.baseTime, nil
 }
 func (f *fakeRisk) ListWorkflowRuns(context.Context, ghclient.Repo, string, string, string) ([]ghclient.WorkflowRun, error) {
 	if err := f.call("ListWorkflowRuns"); err != nil {
@@ -225,7 +252,7 @@ func zipped(t *testing.T, files map[string][]byte) []byte {
 	return buf.Bytes()
 }
 
-func revert(subject string) ghclient.Commit {
+func revertCommit(subject string) ghclient.Commit {
 	var c ghclient.Commit
 	c.SHA = "r1"
 	c.Commit.Message = subject + "\n\nThis reverts commit x."
@@ -251,7 +278,7 @@ func happyRisk(t *testing.T) *fakeRisk {
 			".github/CODEOWNERS": "* @o/team\n",
 		},
 		commits: map[string][]ghclient.Commit{
-			"src/auth/session.ts": {revert(`Revert "Add sessions"`)},
+			"src/auth/session.ts": {revertCommit(`Revert "Add sessions"`)},
 		},
 		runs: []ghclient.WorkflowRun{{
 			ID: 3, HeadSHA: riskMergeBase, Event: "push", Path: ".github/workflows/review-index.yml",
@@ -268,8 +295,7 @@ func runJob(t *testing.T, f *fakeRisk, dryRun bool) (stdout, stderr string) {
 	var out, log bytes.Buffer
 	riskJob{
 		gh: f, repo: ghclient.Repo{Owner: "o", Name: "r"}, number: 7, dryRun: dryRun,
-		runURL: "https://github.example/o/r/actions/runs/1",
-		now:    time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC), indexBytes: defaultIndexBytes,
+		runURL: "https://github.example/o/r/actions/runs/1", indexBytes: defaultIndexBytes,
 		out: &out, log: &log,
 	}.run(context.Background())
 	return out.String(), log.String()
@@ -396,8 +422,7 @@ func TestRiskErrorWalk(t *testing.T) {
 // would: nothing, whatever happened after the first call.
 func runRiskWith(f *fakeRisk, out, log io.Writer) error {
 	riskJob{
-		gh: f, repo: ghclient.Repo{Owner: "o", Name: "r"}, number: 7,
-		now: time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC), indexBytes: defaultIndexBytes,
+		gh: f, repo: ghclient.Repo{Owner: "o", Name: "r"}, number: 7, indexBytes: defaultIndexBytes,
 		out: out, log: log,
 	}.run(context.Background())
 	return nil
@@ -499,8 +524,9 @@ func TestRiskLabelSyncKeepsALabelItCouldNotJudge(t *testing.T) {
 }
 
 // History is read for at most 20 files, most-changed first, and never for a
-// file the pull request adds. The cap is said, and, being a choice rather than
-// a failure, does not keep a risk/history label that no longer applies.
+// file the pull request adds. The cap is said, in the comment and in the
+// hidden marker, and keeps a risk/history label set before: the revert that
+// set it may be in a file that was not read.
 func TestRiskHistoryReadsTheTwentyMostChanged(t *testing.T) {
 	f := happyRisk(t)
 	f.files = []ghclient.ChangedFile{{Filename: "docs/new.md", Status: "added", Changes: 1000}}
@@ -508,7 +534,7 @@ func TestRiskHistoryReadsTheTwentyMostChanged(t *testing.T) {
 		f.files = append(f.files, ghclient.ChangedFile{Filename: fmt.Sprintf("docs/f%02d.md", i), Status: "modified", Changes: i})
 	}
 	f.pr.ChangedFiles = len(f.files)
-	f.commits = map[string][]ghclient.Commit{"docs/f01.md": {revert(`Revert "x"`)}} // least changed: not read
+	f.commits = map[string][]ghclient.Commit{"docs/f01.md": {revertCommit(`Revert "x"`)}} // least changed: not read
 	f.pr.Labels = []ghclient.Label{{Name: "risk/history"}}
 	f.comments = []ghclient.IssueComment{ownComment(f, risk.LabelHistory)}
 	runJob(t, f, false)
@@ -522,11 +548,88 @@ func TestRiskHistoryReadsTheTwentyMostChanged(t *testing.T) {
 	if reads != historyFiles {
 		t.Errorf("read the history of %d files, want %d", reads, historyFiles)
 	}
-	if !reflect.DeepEqual(f.removed, []string{"risk/history"}) {
-		t.Errorf("removed %v; the cap should not keep risk/history", f.removed)
+	if len(f.removed) != 0 {
+		t.Errorf("removed %v; a capped read keeps risk/history", f.removed)
 	}
-	if body := f.updated[11]; !strings.Contains(body, "5 of the 25 files that existed before were not read") {
+	body := f.updated[11]
+	if !strings.Contains(body, "5 of the 25 files that existed before were not read") {
 		t.Errorf("want the cap said:\n%s", body)
+	}
+	if got := reporters.ParseRiskIncomplete(body); !reflect.DeepEqual(got, []string{"history"}) {
+		t.Errorf("want the incomplete marker, got %v:\n%s", got, body)
+	}
+	if owned, _ := reporters.ParseRiskLabels(body); !contains(owned, risk.LabelHistory) {
+		t.Errorf("risk/history should stay on the list, got %v", owned)
+	}
+}
+
+// A capped read still sets risk/history from a revert in a file it did read.
+func TestRiskCappedHistoryStillLabelsWhatItRead(t *testing.T) {
+	f := happyRisk(t)
+	for i := 1; i <= 25; i++ {
+		f.files = append(f.files, ghclient.ChangedFile{Filename: fmt.Sprintf("docs/f%02d.md", i), Status: "modified", Changes: 100 + i})
+	}
+	f.pr.ChangedFiles = len(f.files)
+	f.commits = map[string][]ghclient.Commit{"docs/f25.md": {revertCommit(`Revert "x"`)}} // most changed: read
+	runJob(t, f, false)
+	if !contains(labelsOf(f.added), risk.LabelHistory) {
+		t.Errorf("added %v; want risk/history from the file that was read", f.added)
+	}
+	if got := reporters.ParseRiskIncomplete(f.created[0]); !reflect.DeepEqual(got, []string{"history"}) {
+		t.Errorf("want the incomplete marker, got %v", got)
+	}
+}
+
+func labelsOf(names []string) []risk.Label {
+	var out []risk.Label
+	for _, n := range names {
+		out = append(out, risk.Label(n))
+	}
+	return out
+}
+
+// The history window ends at the merge base, not at the time of the run: a
+// backfill of a pull request merged long ago sees the revert its file had then.
+func TestRiskHistoryWindowIsAnchoredAtTheMergeBase(t *testing.T) {
+	f := happyRisk(t)
+	f.baseTime = time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC) // well over 180 days before any run
+	f.commitDates = map[string]time.Time{"r1": time.Date(2025, 1, 15, 0, 0, 0, 0, time.UTC)}
+	runJob(t, f, false)
+	if want := f.baseTime.Add(-historyWindow); !f.since.Equal(want) {
+		t.Errorf("history read since %v, want %v (180 days before the merge base)", f.since, want)
+	}
+	if !contains(labelsOf(f.added), risk.LabelHistory) {
+		t.Errorf("added %v; want risk/history from a revert 45 days before the merge base", f.added)
+	}
+
+	// A revert more than 180 days before the merge base is out of the window.
+	f = happyRisk(t)
+	f.baseTime = time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC)
+	f.commitDates = map[string]time.Time{"r1": time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)}
+	runJob(t, f, false)
+	if contains(labelsOf(f.added), risk.LabelHistory) {
+		t.Errorf("added %v; a revert 273 days before the merge base is outside the window", f.added)
+	}
+}
+
+// Without the merge base's time there is no window to read, and the label is
+// held rather than dropped.
+func TestRiskHistoryWithoutTheMergeBaseTime(t *testing.T) {
+	f := happyRisk(t)
+	f.fail = map[string]error{"CommitTime": errors.New("rate limit")}
+	f.pr.Labels = []ghclient.Label{{Name: "risk/history"}}
+	f.comments = []ghclient.IssueComment{ownComment(f, risk.LabelHistory)}
+	runJob(t, f, false)
+	if len(f.removed) != 0 {
+		t.Errorf("removed %v on a run that could not read history", f.removed)
+	}
+	for _, c := range f.calls {
+		if c == "ListCommits" {
+			t.Fatal("history was read with no window")
+		}
+	}
+	if body := f.updated[11]; !strings.Contains(body, "could not read when the merge base was made") {
+		t.Errorf("want the reason said:\n%s", body)
 	}
 }
 
@@ -655,7 +758,12 @@ func TestRiskEndToEndWithArtifactsForbidden(t *testing.T) {
 		case strings.HasPrefix(p, "/repos/o/r/contents/"):
 			w.WriteHeader(http.StatusNotFound)
 			fmt.Fprint(w, `{"message":"Not Found"}`)
+		case p == "/repos/o/r/git/commits/"+riskMergeBase:
+			fmt.Fprint(w, `{"committer":{"date":"2026-11-20T00:00:00Z"}}`)
 		case p == "/repos/o/r/commits":
+			if got := r.URL.Query().Get("since"); got != "2026-05-24T00:00:00Z" {
+				t.Errorf("history read since %s, want 180 days before the merge base", got)
+			}
 			fmt.Fprint(w, `[]`)
 		case p == "/repos/o/r/actions/workflows/review-index.yml/runs":
 			fmt.Fprintf(w, `{"workflow_runs":[{"id":3,"head_sha":%q,"event":"push","path":".github/workflows/review-index.yml","status":"completed","conclusion":"success"}]}`, riskMergeBase)

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -20,6 +21,9 @@ import (
 	"github.com/adamtait/reviewer/internal/config"
 	"github.com/adamtait/reviewer/internal/diff"
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/policy"
+	"github.com/adamtait/reviewer/internal/reporters"
+	"github.com/adamtait/reviewer/internal/revert"
 )
 
 // outcomes measures what happened to the pull requests that merged in a window:
@@ -58,6 +62,10 @@ func outcomes(ctx context.Context, o options, stdout, stderr io.Writer, getenv f
 	if err != nil {
 		return errUsage{err}
 	}
+	snapshot, agents, err := readStageFiles(o.snapshot, o.agents)
+	if err != nil {
+		return errUsage{err}
+	}
 
 	cfg, secrets, err := config.Resolve(o.root, o.config, getenv)
 	if err != nil {
@@ -74,8 +82,41 @@ func outcomes(ctx context.Context, o options, stdout, stderr io.Writer, getenv f
 		Since: since, Now: time.Now(), Allow: allow,
 		Self:       identify(ctx, client, cfg),
 		Unreviewed: o.unreviewed,
+		ByBot:      o.byBot,
+		Snapshot:   snapshot, Agents: agents,
 	}
 	return reportOutcomes(ctx, client, repo, q, o.format, stdout, stderr)
+}
+
+// readStageFiles reads the ownership snapshot and the agent register rule stage
+// 1 is replayed with, when they are given. Either may be absent; a file given
+// and not readable is a usage error, found before any call to GitHub.
+func readStageFiles(snapshotPath, agentsPath string) (*policy.Snapshot, *policy.Agents, error) {
+	var snapshot *policy.Snapshot
+	var agents *policy.Agents
+	if snapshotPath != "" {
+		raw, err := os.ReadFile(snapshotPath)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--owners-snapshot: %w", err)
+		}
+		s, err := policy.DecodeSnapshot(raw)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--owners-snapshot %s: %w", snapshotPath, err)
+		}
+		snapshot = &s
+	}
+	if agentsPath != "" {
+		raw, err := os.ReadFile(agentsPath)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--agents: %w", err)
+		}
+		a, err := policy.DecodeAgents(raw)
+		if err != nil {
+			return nil, nil, fmt.Errorf("--agents %s: %w", agentsPath, err)
+		}
+		agents = &a
+	}
+	return snapshot, agents, nil
 }
 
 // outcomeQuery is what one run measures, and how it reports it.
@@ -91,6 +132,12 @@ type outcomeQuery struct {
 	// changes what is printed, not what is read: a later pull request still
 	// has to be read to label an earlier one.
 	Unreviewed bool
+	// ByBot prints one row per bot account instead of the summary.
+	ByBot bool
+	// Snapshot and Agents are what rule stage 1 is replayed with. Nil when
+	// not given.
+	Snapshot *policy.Snapshot
+	Agents   *policy.Agents
 }
 
 // outcomeReader is the part of the GitHub API outcomes reads. Narrower than
@@ -108,6 +155,9 @@ type outcomeReader interface {
 	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
 	Blame(ctx context.Context, repo ghclient.Repo, sha, path string) ([]ghclient.BlameRange, error)
 	PullRequestsForCommit(ctx context.Context, repo ghclient.Repo, sha string) ([]int, error)
+	ListPullRequestCommits(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.PullCommit, bool, error)
+	ListCheckRuns(ctx context.Context, repo ghclient.Repo, sha string) ([]ghclient.CheckRun, bool, error)
+	GetCombinedStatus(ctx context.Context, repo ghclient.Repo, sha string) (ghclient.CombinedStatus, error)
 }
 
 // compareBytes bounds one comparison's response. A comparison larger than this
@@ -132,6 +182,20 @@ const (
 	// compare, usually because a force-push left it unreachable, or whose
 	// comparison was too large to list in full. Neither label would be true.
 	reviewUnknown = "unknown"
+
+	// CI at the merge commit.
+	ciSuccess = "success"
+	ciFailure = "failure"
+	ciNone    = "none"
+	// ciUnknown is CI that could not be read, usually because the token
+	// has no checks or statuses permission.
+	ciUnknown = "unknown"
+
+	// stagePass is a rule stage passed; any other stage value is a reason
+	// code from internal/policy, or stageUnknown.
+	stagePass = "pass"
+	// stageUnknown is a stage whose revision's files could not be read.
+	stageUnknown = "unknown"
 )
 
 // laterWindow is how long after a merge a change to its lines counts against
@@ -176,8 +240,42 @@ type prOutcome struct {
 	// one, so its absence is expected.
 	RiskRecord bool
 	Fork       bool
-	// RiskLabels are its labels under risk/.
+	// RiskLabels are its labels under risk/, as GitHub shows them: anybody
+	// can set one.
 	RiskLabels []string
+
+	// Author and AuthorType are the account that opened it: "User" or "Bot".
+	Author, AuthorType string
+	HeadSHA, MergeSHA  string
+	// CI is the conclusion at the merge commit: success, failure, none or
+	// unknown. ciErr says why it is unknown.
+	CI    string
+	ciErr string
+	// Stage1 and Stage2 are the rule stages replayed at the revision first
+	// reviewed, or the merged head when nobody reviewed it: pass, a reason
+	// code, or unknown.
+	Stage1, Stage2 string
+	// ToolLabels are the labels in the hidden list of this tool's own risk
+	// comment. Empty when this tool's login is not known, because then no
+	// comment's list can be trusted. RiskIncomplete says that comment marks
+	// its history as read in part.
+	ToolLabels     []string
+	RiskIncomplete bool
+	// FirstReviewer is the first human reviewer. AgentTrailers says whether
+	// that account's own merged pull requests in the window carry an agent's
+	// Co-authored-by trailer: yes, no, unknown when it merged none, or empty
+	// when nobody reviewed.
+	FirstReviewer string
+	AgentTrailers string
+	// ChangesRequested is whether a human requested changes at any point.
+	ChangesRequested bool
+	// RevertHint is the later pull request whose title or body says it
+	// reverted this one, and RevertMatch what their content says: reverted,
+	// partial or unknown. Only reverted and partial make the outcome reverted.
+	RevertHint  int
+	RevertMatch string
+	// agentTrailer is whether this pull request's own commits carry one.
+	agentTrailer bool
 }
 
 // approved reports whether a human approved it, and so whether it has a time
@@ -221,7 +319,15 @@ func reportOutcomes(ctx context.Context, client outcomeReader, repo ghclient.Rep
 		// reads the numbers.
 		fmt.Fprintf(stderr, "reviewer: %s and %s %s. %s %s.\n",
 			outcomeModified, outcomeHotfixed, attributionCaveat, outcomeHotfixed, intentCaveat)
+		fmt.Fprintf(stderr, "reviewer: stage1 and stage2 replay the rule stages without checking %s.\n",
+			strings.Join(replayNotChecked, ", "))
+		if q.ByBot {
+			return writeByBotCSV(stdout, report, q)
+		}
 		return writeOutcomesCSV(stdout, report, q)
+	}
+	if q.ByBot {
+		return writeByBotMarkdown(stdout, report, repo, q)
 	}
 	if q.Unreviewed {
 		return writeUnreviewedMarkdown(stdout, report, repo, q)
@@ -277,8 +383,16 @@ func measureOutcomes(ctx context.Context, client outcomeReader, repo ghclient.Re
 	for i := range report.PRs {
 		p := &report.PRs[i]
 		if by := reverts[p.Number]; by != 0 {
-			// A revert removed every line, so blame has nothing more to say.
-			p.Outcome, p.By = outcomeReverted, by
+			// The title is a hint; the content decides. A revert that was not
+			// read, or whose patches cannot be compared, is not counted.
+			p.RevertHint, p.RevertMatch = by, revert.Unknown.String()
+			if later, read := files[by]; read {
+				p.RevertMatch = revert.Match(files[p.Number], later).String()
+			}
+		}
+		if p.RevertMatch == revert.Reverted.String() || p.RevertMatch == revert.Partial.String() {
+			// A revert removed its lines, so blame has nothing more to say.
+			p.Outcome, p.By = outcomeReverted, p.RevertHint
 		} else {
 			// report.PRs[i] is merged[i]: both are in merge order, and the
 			// read stops at the first failure.
@@ -295,15 +409,47 @@ func measureOutcomes(ctx context.Context, client outcomeReader, repo ghclient.Re
 			}
 		}
 	}
+	agentTrailers(report.PRs)
 	return report
 }
+
+// agentTrailers fills in, for each pull request a person reviewed, whether
+// that reviewer's own merged pull requests in the window carry an agent's
+// Co-authored-by trailer: a reviewer who works with an agent may review an
+// agent's work differently.
+func agentTrailers(prs []prOutcome) {
+	authored, trailer := map[string]bool{}, map[string]bool{}
+	for _, p := range prs {
+		login := strings.ToLower(p.Author)
+		authored[login] = true
+		trailer[login] = trailer[login] || p.agentTrailer
+	}
+	for i := range prs {
+		reviewer := strings.ToLower(prs[i].FirstReviewer)
+		switch {
+		case reviewer == "":
+		case !authored[reviewer]:
+			prs[i].AgentTrailers = "unknown"
+		default:
+			prs[i].AgentTrailers = yesNo(trailer[reviewer])
+		}
+	}
+}
+
+// agentTrailer finds a Co-authored-by trailer naming a coding agent. The
+// names are the ones agents write themselves; an agent that writes none, or
+// a person who deletes the line, is not seen.
+var agentTrailer = regexp.MustCompile(`(?im)^co-authored-by:.*\b(claude|anthropic|copilot|codex|openai|cursor|devin|aider|gemini|jules)\b`)
 
 // readOutcome reads one pull request's files, reviews and comments and works
 // out every label that does not depend on later pull requests.
 func readOutcome(ctx context.Context, client outcomeReader, repo ghclient.Repo, pr ghclient.PullRequest,
 	q outcomeQuery) (prOutcome, []ghclient.ChangedFile, error) {
 
-	record := prOutcome{Number: pr.Number, MergedAt: pr.MergedAt}
+	record := prOutcome{
+		Number: pr.Number, MergedAt: pr.MergedAt,
+		Author: pr.User.Login, AuthorType: pr.User.Type, HeadSHA: pr.Head.SHA, MergeSHA: pr.MergeCommitSHA,
+	}
 	// A deleted fork's head repository reads as null, so its pull request
 	// counts as the repository's own and its missing record is reported:
 	// listing one too many is the safer error for a check that every pull
@@ -327,6 +473,22 @@ func readOutcome(ctx context.Context, client outcomeReader, repo ghclient.Repo, 
 		return record, nil, fmt.Errorf("reading the reviews of #%d: %w", pr.Number, err)
 	}
 	human := humanReviews(reviews, pr.User.Login)
+	for _, r := range human {
+		record.ChangesRequested = record.ChangesRequested || r.State == "CHANGES_REQUESTED"
+	}
+	if len(human) > 0 {
+		record.FirstReviewer = human[0].User.Login
+	}
+
+	commits, commitsMore, err := client.ListPullRequestCommits(ctx, repo, pr.Number)
+	if err != nil {
+		return record, nil, fmt.Errorf("reading the commits of #%d: %w", pr.Number, err)
+	}
+	for _, c := range commits {
+		record.agentTrailer = record.agentTrailer || agentTrailer.MatchString(c.Commit.Message)
+	}
+	record.Stage1, record.Stage2 = ruleStages(ctx, client, repo, pr, files, human, commits, commitsMore, q, record.Fork)
+	record.CI, record.ciErr = ciAt(ctx, client, repo, pr.MergeCommitSHA)
 
 	for _, r := range human {
 		if r.State != "APPROVED" {
@@ -358,7 +520,131 @@ func readOutcome(ctx context.Context, client outcomeReader, repo ghclient.Repo, 
 		return record, nil, fmt.Errorf("reading the comments of #%d: %w", pr.Number, err)
 	}
 	record.RiskRecord = hasRiskRecord(comments, q.Self)
+	if own, labels := findRiskComment(comments, q.Self); own != nil && q.Self != "" {
+		for _, l := range labels {
+			record.ToolLabels = append(record.ToolLabels, string(l))
+		}
+		record.RiskIncomplete = len(reporters.ParseRiskIncomplete(own.Body)) > 0
+	}
 	return record, files, nil
+}
+
+// ruleStages replays rule stages 1 and 2 as they would have decided at the
+// revision a person first reviewed, which is the head a gate would have been
+// asked about: before that review, nothing a person did had excluded it. With
+// no human review, the revision is the merged head.
+//
+// What a replay cannot know is left out and said: write permission now says
+// nothing about a pull request merged months ago, and the kill switch,
+// pauses, incidents, caps and size limits are what the gate reads live.
+// Whether the revision was a draft is not known either.
+func ruleStages(ctx context.Context, client outcomeReader, repo ghclient.Repo, pr ghclient.PullRequest,
+	files []ghclient.ChangedFile, human []ghclient.Review, commits []ghclient.PullCommit, commitsMore bool,
+	q outcomeQuery, fork bool) (string, string) {
+
+	revision, at := pr.Head.SHA, pr.MergedAt
+	if len(human) > 0 {
+		revision, at = human[0].CommitID, human[0].SubmittedAt
+	}
+	stageFiles, complete := files, len(files) < maxListedFiles
+	if revision != pr.Head.SHA {
+		compared, err := client.CompareFiles(ctx, repo, pr.Base.SHA, revision, compareBytes)
+		if err != nil {
+			// Usually a revision a force-push left unreachable.
+			return stageUnknown, stageUnknown
+		}
+		stageFiles, complete = compared.Files, !compared.Truncated
+	}
+
+	in := policy.Input{
+		At: at, Author: pr.User.Login, AuthorIsBot: pr.User.Type == "Bot", Fork: fork,
+		Agents: q.Agents, Snapshot: q.Snapshot, FilesComplete: complete,
+	}
+	if !commitsMore {
+		// The commits up to the revision, oldest first. A revision not
+		// among them was force-pushed away, and its commits are not known.
+		for _, c := range commits {
+			login := ""
+			if c.Author != nil {
+				login = c.Author.Login
+			}
+			in.CommitAuthors = append(in.CommitAuthors, login)
+			if c.SHA == revision {
+				in.CommitsKnown = true
+				break
+			}
+		}
+		if !in.CommitsKnown {
+			in.CommitAuthors = nil
+		}
+	}
+	for _, f := range stageFiles {
+		in.Files = append(in.Files, policy.File{
+			Path: f.Filename, PreviousPath: f.PreviousFilename, Status: f.Status,
+			PatchMissing: f.Patch == "", Changes: f.Changes,
+		})
+	}
+	return stageResult(policy.Stage1(in)), stageResult(policy.Stage2(in))
+}
+
+func stageResult(passed bool, why policy.Reason) string {
+	if passed {
+		return stagePass
+	}
+	return string(why)
+}
+
+// replayNotChecked is what every replayed stage leaves out, said wherever the
+// stages are counted.
+var replayNotChecked = append(policy.NotChecked(policy.Input{CommitsKnown: true}), "drafts")
+
+// ciAt is the CI conclusion at a commit: failure if any check run or status
+// failed, success if every one succeeded, and otherwise none. Neutral and
+// skipped check runs count as succeeded, as GitHub's required checks treat
+// them. A read that fails gives unknown, with why, and does not stop the run:
+// a token without checks permission would otherwise stop every one.
+func ciAt(ctx context.Context, client outcomeReader, repo ghclient.Repo, sha string) (string, string) {
+	if sha == "" {
+		return ciNone, ""
+	}
+	runs, more, err := client.ListCheckRuns(ctx, repo, sha)
+	if err != nil {
+		return ciUnknown, fmt.Sprintf("reading the check runs of %s: %v", shortSHA(sha), err)
+	}
+	status, err := client.GetCombinedStatus(ctx, repo, sha)
+	if err != nil {
+		return ciUnknown, fmt.Sprintf("reading the statuses of %s: %v", shortSHA(sha), err)
+	}
+	return ciConclusion(runs, more, status), ""
+}
+
+func ciConclusion(runs []ghclient.CheckRun, more bool, status ghclient.CombinedStatus) string {
+	total, ok := 0, 0
+	for _, r := range runs {
+		total++
+		if r.Status != "completed" {
+			continue
+		}
+		switch r.Conclusion {
+		case "failure", "timed_out", "cancelled", "action_required", "startup_failure":
+			return ciFailure
+		case "success", "neutral", "skipped":
+			ok++
+		}
+	}
+	for _, st := range status.Statuses {
+		total++
+		switch st.State {
+		case "failure", "error":
+			return ciFailure
+		case "success":
+			ok++
+		}
+	}
+	if total > 0 && ok == total && !more {
+		return ciSuccess
+	}
+	return ciNone
 }
 
 // hasRiskRecord reports whether one of the comments is this tool's risk record.
@@ -1023,8 +1309,18 @@ func writeOutcomesMarkdown(w io.Writer, r outcomeReport, repo ghclient.Repo, q o
 		fmt.Fprintf(b, "| docs-only candidates, strict | %d |\n", strict)
 		fmt.Fprintf(b, "| docs-only candidates, native | %d |\n", native)
 	}
+	unconfirmed := 0
+	for _, p := range r.PRs {
+		if p.RevertHint != 0 && p.Outcome != outcomeReverted {
+			unconfirmed++
+		}
+		counts["ci "+p.CI]++
+	}
 	for _, label := range []string{outcomeReverted, outcomeHotfixed, outcomeModified} {
 		fmt.Fprintf(b, "| %s | %d |\n", label, counts[label])
+	}
+	if unconfirmed > 0 {
+		fmt.Fprintf(b, "| titled as reverted, not confirmed by content | %d |\n", unconfirmed)
 	}
 	if counts[outcomeUnchecked] > 0 {
 		fmt.Fprintf(b, "| %s | %d |\n", outcomeUnchecked, counts[outcomeUnchecked])
@@ -1034,6 +1330,12 @@ func writeOutcomesMarkdown(w io.Writer, r outcomeReport, repo ghclient.Repo, q o
 	}
 	if counts[reviewUnknown] > 0 {
 		fmt.Fprintf(b, "| first review %s | %d |\n", reviewUnknown, counts[reviewUnknown])
+	}
+	for _, c := range []string{ciSuccess, ciFailure, ciNone} {
+		fmt.Fprintf(b, "| CI at the merge commit: %s | %d |\n", c, counts["ci "+c])
+	}
+	if counts["ci "+ciUnknown] > 0 {
+		fmt.Fprintf(b, "| CI at the merge commit: %s | %d |\n", ciUnknown, counts["ci "+ciUnknown])
 	}
 
 	fmt.Fprintf(b, "\nHours to first approval run from the last time a pull request was marked ready "+
@@ -1055,6 +1357,16 @@ func writeOutcomesMarkdown(w io.Writer, r outcomeReport, repo ghclient.Repo, q o
 			"with the merged head, or the comparison was too large to list.")
 	}
 
+	fmt.Fprintf(b, "\n\n`%s` means a later pull request whose title or description says it reverted this one "+
+		"undid it in content: every file, or part of one and nothing else there.", outcomeReverted)
+	if unconfirmed > 0 {
+		fmt.Fprintf(b, " A pull request titled as reverted whose content does not show it, or whose revert "+
+			"was not read or had a patch GitHub left out, is not counted as reverted; the later change is "+
+			"judged as any other.")
+	}
+	if ciErr := firstCIError(r.PRs); ciErr != "" {
+		fmt.Fprintf(b, " CI is unknown where it could not be read, for example %s.", ciErr)
+	}
 	fmt.Fprintf(b, "\n\n`%s` means a pull request merged within 14 days removed or changed a line of "+
 		"this one; `%s` means that pull request also says it is a fix, with a word such as fix, bug or revert "+
 		"in its title or branch, or a phrase such as \"fixes #N\" naming this one in its description. "+
@@ -1067,10 +1379,69 @@ func writeOutcomesMarkdown(w io.Writer, r outcomeReport, repo ghclient.Repo, q o
 	}
 	fmt.Fprintf(b, "\n")
 	writeUnchecked(b, r)
+	writeStages(b, r, q)
 	writeRiskRecords(b, r, q)
-	writeRiskLabels(b, r)
+	writeRiskLabels(b, r, q)
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func firstCIError(prs []prOutcome) string {
+	for _, p := range prs {
+		if p.ciErr != "" {
+			return p.ciErr
+		}
+	}
+	return ""
+}
+
+// writeStages counts the pull requests rule stages 1 and 2 would have admitted
+// at the revision first reviewed: the share of the team's history a rule class
+// could take, before anybody asks how often it would have been wrong.
+func writeStages(b *strings.Builder, r outcomeReport, q outcomeQuery) {
+	fmt.Fprintf(b, "\n## Rule stages\n\n")
+	stage1, stage2, both := 0, 0, 0
+	reasons := map[string]int{}
+	for _, p := range r.PRs {
+		if p.Stage1 == stagePass {
+			stage1++
+		} else {
+			reasons["stage 1: "+p.Stage1]++
+		}
+		if p.Stage2 == stagePass {
+			stage2++
+		} else {
+			reasons["stage 2: "+p.Stage2]++
+		}
+		if p.Stage1 == stagePass && p.Stage2 == stagePass {
+			both++
+		}
+	}
+	fmt.Fprintf(b, "| stage | passed |\n|---|--:|\n")
+	fmt.Fprintf(b, "| 1, author and source | %d of %d |\n", stage1, len(r.PRs))
+	fmt.Fprintf(b, "| 2, hard exclusions | %d of %d |\n", stage2, len(r.PRs))
+	fmt.Fprintf(b, "| both | %d of %d |\n", both, len(r.PRs))
+	if len(reasons) > 0 {
+		keys := make([]string, 0, len(reasons))
+		for k := range reasons {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		fmt.Fprintf(b, "\n| not passed because | pull requests |\n|---|--:|\n")
+		for _, k := range keys {
+			fmt.Fprintf(b, "| %s | %d |\n", k, reasons[k])
+		}
+	}
+	fmt.Fprintf(b, "\nEach stage is replayed at the revision a person first reviewed, or the merged head when "+
+		"nobody did, with the rules in internal/policy. Not checked, because a replay cannot know them: %s.",
+		strings.Join(replayNotChecked, ", "))
+	if q.Snapshot == nil {
+		fmt.Fprintf(b, " No --owners-snapshot was given, so stage 1 has no ownership to check and passes nothing.")
+	}
+	if q.Agents == nil {
+		fmt.Fprintf(b, " No --agents was given, so no bot is registered.")
+	}
+	fmt.Fprintf(b, " Unknown means the revision's files could not be read, usually after a force-push.\n")
 }
 
 // writeUnchecked names the pull requests whose blame could not all be read, and
@@ -1144,7 +1515,7 @@ type riskLabelRow struct {
 func riskLabelRows(prs []prOutcome) []riskLabelRow {
 	fired := map[string]int{}
 	for _, p := range prs {
-		for _, l := range p.RiskLabels {
+		for _, l := range p.ToolLabels {
 			fired[l]++
 		}
 	}
@@ -1174,7 +1545,7 @@ func riskLabelRows(prs []prOutcome) []riskLabelRow {
 }
 
 func hasLabel(p prOutcome, label string) bool {
-	for _, l := range p.RiskLabels {
+	for _, l := range p.ToolLabels {
 		if l == label {
 			return true
 		}
@@ -1182,11 +1553,17 @@ func hasLabel(p prOutcome, label string) bool {
 	return false
 }
 
-func writeRiskLabels(b *strings.Builder, r outcomeReport) {
+func writeRiskLabels(b *strings.Builder, r outcomeReport, q outcomeQuery) {
 	fmt.Fprintf(b, "\n## Risk labels\n\n")
+	if q.Self == "" {
+		fmt.Fprintf(b, "No labels were read: they come from the hidden list in this tool's own risk comment, "+
+			"and this tool's login is not known, so no comment's list can be trusted (set `github.selfLogin`).\n")
+		return
+	}
 	rows := riskLabelRows(r.PRs)
 	if len(rows) == 0 {
-		fmt.Fprintf(b, "No merged pull request read carried a `%s` label.\n", riskLabelPrefix)
+		fmt.Fprintf(b, "No merged pull request read has a `%s` label in the hidden list of a risk comment by `%s`.\n",
+			riskLabelPrefix, q.Self)
 		return
 	}
 	fmt.Fprintf(b, "| label | pull requests | median hours to first approval, with | without |\n")
@@ -1195,8 +1572,35 @@ func writeRiskLabels(b *strings.Builder, r outcomeReport) {
 		fmt.Fprintf(b, "| %s | %d of %d | %s | %s |\n", row.Label, row.Count, len(r.PRs),
 			hoursOf(row.With), hoursOf(row.Without))
 	}
-	fmt.Fprintf(b, "\nWith and without compare the approved pull requests that carried the label "+
-		"with the approved ones that did not.\n")
+	fmt.Fprintf(b, "\nThe labels are the ones in the hidden list of the risk comment by `%s`, not the pull "+
+		"request's labels, which anybody can set. With and without compare the approved pull requests that "+
+		"carried the label with the approved ones that did not.\n", q.Self)
+
+	// What happened to the pull requests each label fired on: whether the
+	// labels point at the changes that later went wrong.
+	fmt.Fprintf(b, "\n| label | %s | %s | %s |\n|---|--:|--:|--:|\n", outcomeReverted, outcomeHotfixed, outcomeModified)
+	for _, row := range rows {
+		n := map[string]int{}
+		for _, p := range r.PRs {
+			if hasLabel(p, row.Label) {
+				n[p.Outcome]++
+			}
+		}
+		fmt.Fprintf(b, "| %s | %d of %d | %d of %d | %d of %d |\n", row.Label,
+			n[outcomeReverted], row.Count, n[outcomeHotfixed], row.Count, n[outcomeModified], row.Count)
+	}
+	incomplete := 0
+	for _, p := range r.PRs {
+		if p.RiskIncomplete {
+			incomplete++
+		}
+	}
+	fmt.Fprintf(b, "\nEach count is out of the merged pull requests read that carried the label.")
+	if incomplete > 0 {
+		fmt.Fprintf(b, " %s read only part of the file history, so `risk/history` may be missing there.",
+			plural(incomplete, "risk record", "risk records"))
+	}
+	fmt.Fprintf(b, "\n")
 }
 
 // writeUnreviewedMarkdown lists the merges no human reviewed, which are the
@@ -1248,7 +1652,9 @@ func writeOutcomesCSV(w io.Writer, r outcomeReport, q outcomeQuery) error {
 	out := csv.NewWriter(w)
 	if err := out.Write([]string{"number", "merged_at", "ready_at", "first_approval_at",
 		"hours_to_first_approval", "docs_only_strict", "docs_only_native", "outcome", "outcome_by",
-		"not_checked", "first_review", "risk_record", "from_fork", "risk_labels"}); err != nil {
+		"not_checked", "first_review", "risk_record", "from_fork", "risk_labels",
+		"author_type", "head_sha", "merge_sha", "ci_at_merge", "stage1", "stage2", "risk_labels_tool",
+		"reviewer_agent_trailers", "revert_match"}); err != nil {
 		return err
 	}
 	for _, p := range r.PRs {
@@ -1276,7 +1682,99 @@ func writeOutcomesCSV(w io.Writer, r outcomeReport, q outcomeQuery) error {
 			// rather than a comma, so splitting the field is not confused
 			// with splitting the row.
 			strings.Join(p.RiskLabels, ";"),
+			p.AuthorType, p.HeadSHA, p.MergeSHA, p.CI, p.Stage1, p.Stage2,
+			strings.Join(p.ToolLabels, ";"), p.AgentTrailers, p.RevertMatch,
 		}); err != nil {
+			return err
+		}
+	}
+	out.Flush()
+	return out.Error()
+}
+
+// botRow is one bot account's record over the window: what the agent register
+// is reviewed with when the bot is onboarded.
+type botRow struct {
+	Login                                      string
+	Merged, Reverted, Hotfixed, Modified, Sent int
+	Registered                                 string
+}
+
+func botRows(r outcomeReport, q outcomeQuery) []botRow {
+	rows := map[string]*botRow{}
+	var order []string
+	for _, p := range r.PRs {
+		if p.AuthorType != "Bot" {
+			continue
+		}
+		key := strings.ToLower(p.Author)
+		row, ok := rows[key]
+		if !ok {
+			row = &botRow{Login: p.Author, Registered: "n/a"}
+			if q.Agents != nil {
+				_, found := q.Agents.Find(p.Author)
+				row.Registered = yesNo(found)
+			}
+			rows[key] = row
+			order = append(order, key)
+		}
+		row.Merged++
+		switch p.Outcome {
+		case outcomeReverted:
+			row.Reverted++
+		case outcomeHotfixed:
+			row.Hotfixed++
+		case outcomeModified:
+			row.Modified++
+		}
+		if p.ChangesRequested {
+			row.Sent++
+		}
+	}
+	sort.Strings(order)
+	out := make([]botRow, 0, len(order))
+	for _, k := range order {
+		out = append(out, *rows[k])
+	}
+	return out
+}
+
+// writeByBotMarkdown prints one row per bot account.
+func writeByBotMarkdown(w io.Writer, r outcomeReport, repo ghclient.Repo, q outcomeQuery) error {
+	b := &strings.Builder{}
+	fmt.Fprintf(b, "# Merged pull requests by bot account\n\n")
+	fmt.Fprintf(b, "%s, %s merged since %s.\n\n",
+		repo.String(), plural(r.Merged, "pull request", "pull requests"), q.Since.Format(time.DateOnly))
+	writeGap(b, r)
+	rows := botRows(r, q)
+	if len(rows) == 0 {
+		fmt.Fprintf(b, "No pull request read was opened by a bot account.\n")
+		_, err := io.WriteString(w, b.String())
+		return err
+	}
+	fmt.Fprintf(b, "| account | merged | %s | %s | %s | changes requested | in the agent register |\n",
+		outcomeReverted, outcomeHotfixed, outcomeModified)
+	fmt.Fprintf(b, "|---|--:|--:|--:|--:|--:|---|\n")
+	for _, row := range rows {
+		fmt.Fprintf(b, "| %s | %d | %d | %d | %d | %d | %s |\n", row.Login, row.Merged, row.Reverted,
+			row.Hotfixed, row.Modified, row.Sent, row.Registered)
+	}
+	fmt.Fprintf(b, "\nA bot account is one GitHub reports as a bot. Changes requested counts the pull requests a "+
+		"person requested changes on at any point. `%s` and `%s` %s. `%s` %s.\n",
+		outcomeModified, outcomeHotfixed, attributionCaveat, outcomeHotfixed, intentCaveat)
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+func writeByBotCSV(w io.Writer, r outcomeReport, q outcomeQuery) error {
+	out := csv.NewWriter(w)
+	if err := out.Write([]string{"account", "merged", "reverted", "hotfixed", "modified_later",
+		"changes_requested", "in_agent_register"}); err != nil {
+		return err
+	}
+	for _, row := range botRows(r, q) {
+		if err := out.Write([]string{row.Login, strconv.Itoa(row.Merged), strconv.Itoa(row.Reverted),
+			strconv.Itoa(row.Hotfixed), strconv.Itoa(row.Modified), strconv.Itoa(row.Sent), row.Registered}); err != nil {
 			return err
 		}
 	}

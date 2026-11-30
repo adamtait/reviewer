@@ -38,6 +38,9 @@ type options struct {
 	format       string
 	allowlist    []string
 	unreviewed   bool
+	byBot        bool
+	snapshot     string
+	agents       string
 	yes          bool
 	version      bool
 }
@@ -68,6 +71,15 @@ flags:
                     extension
   --only-unreviewed with outcomes, list only the merged pull requests no
                     human reviewed: the ones to sample by hand
+  --by-bot          with outcomes, one row per bot account: what merged, what
+                    was reverted or hotfixed, what a person sent back. The
+                    record a bot is onboarded to the agent register with
+  --owners-snapshot FILE
+                    with outcomes, the ownership snapshot rule stage 1 reads
+                    (.review/owners-snapshot.yaml); without it, stage 1 fails
+                    every pull request with no-owners-snapshot
+  --agents FILE     with outcomes, the agent register rule stage 1 reads
+                    (.review/agents.yaml); without it, no bot passes stage 1
   --no-invalidate   skip the model lane's second, disproving pass. For debugging
                     what the first pass produces; the run says its findings are
                     unchecked
@@ -181,6 +193,9 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.format, "format", "", "")
 	fs.Var((*repeated)(&o.allowlist), "allowlist", "")
 	fs.BoolVar(&o.unreviewed, "only-unreviewed", false, "")
+	fs.BoolVar(&o.byBot, "by-bot", false, "")
+	fs.StringVar(&o.snapshot, "owners-snapshot", "", "")
+	fs.StringVar(&o.agents, "agents", "", "")
 	fs.BoolVar(&o.yes, "yes", false, "")
 	fs.BoolVar(&o.version, "version", false, "")
 
@@ -226,6 +241,10 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return options{}, errUsage{fmt.Errorf("--allowlist applies to outcomes")}
 	case o.unreviewed && o.subcommand != "outcomes":
 		return options{}, errUsage{fmt.Errorf("--only-unreviewed applies to outcomes")}
+	case (o.byBot || o.snapshot != "" || o.agents != "") && o.subcommand != "outcomes":
+		return options{}, errUsage{fmt.Errorf("--by-bot, --owners-snapshot and --agents apply to outcomes")}
+	case o.byBot && o.unreviewed:
+		return options{}, errUsage{fmt.Errorf("--by-bot and --only-unreviewed are different reports; pass one")}
 	case o.yes && o.subcommand != "init":
 		return options{}, errUsage{fmt.Errorf("--yes applies to init, which is the only subcommand that asks anything")}
 	}

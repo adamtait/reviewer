@@ -290,3 +290,56 @@ func (c *REST) wrapped(ctx context.Context, path string, page func(raw []byte) e
 func (c *REST) DownloadArtifact(ctx context.Context, repo Repo, artifactID int64) (io.ReadCloser, error) {
 	return c.download(ctx, fmt.Sprintf("/repos/%s/actions/artifacts/%d/zip", repo, artifactID), "application/vnd.github+json")
 }
+
+// CheckRun is one check run on a commit, as far as outcome measurement reads it.
+type CheckRun struct {
+	Name string `json:"name"`
+	// Status is "completed" once the run has ended.
+	Status string `json:"status"`
+	// Conclusion is set once Status is "completed": "success", "failure",
+	// "neutral", "skipped", "cancelled", "timed_out", "action_required" and so on.
+	Conclusion string `json:"conclusion"`
+}
+
+// ListCheckRuns returns the check runs on a commit, up to the wrapped-list
+// bound. The bool says whether GitHub reported more than were read, in which
+// case one of the unread runs could have failed.
+func (c *REST) ListCheckRuns(ctx context.Context, repo Repo, sha string) ([]CheckRun, bool, error) {
+	path := fmt.Sprintf("/repos/%s/commits/%s/check-runs?per_page=100", repo, url.PathEscape(sha))
+	var all []CheckRun
+	total := 0
+	err := c.wrapped(ctx, path, func(raw []byte) error {
+		var page struct {
+			TotalCount int        `json:"total_count"`
+			CheckRuns  []CheckRun `json:"check_runs"`
+		}
+		if err := json.Unmarshal(raw, &page); err != nil {
+			return err
+		}
+		total = page.TotalCount
+		all = append(all, page.CheckRuns...)
+		return nil
+	})
+	return all, total > len(all), err
+}
+
+// CombinedStatus is GitHub's combined commit status: the statuses posted
+// through the statuses API, which check runs are not part of.
+type CombinedStatus struct {
+	// State is "success", "failure" or "pending"; "pending" also when no
+	// status was ever posted.
+	State      string `json:"state"`
+	TotalCount int    `json:"total_count"`
+	Statuses   []struct {
+		Context string `json:"context"`
+		// State is "success", "failure", "error" or "pending".
+		State string `json:"state"`
+	} `json:"statuses"`
+}
+
+// GetCombinedStatus returns the combined status of a commit.
+func (c *REST) GetCombinedStatus(ctx context.Context, repo Repo, sha string) (CombinedStatus, error) {
+	var out CombinedStatus
+	err := c.get(ctx, fmt.Sprintf("/repos/%s/commits/%s/status?per_page=100", repo, url.PathEscape(sha)), &out)
+	return out, err
+}

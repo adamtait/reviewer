@@ -102,3 +102,34 @@ func TestParseRiskLabelsKeepsOnlyKnownLabels(t *testing.T) {
 		t.Error("a list that is not the last line is not the list")
 	}
 }
+
+// A record read in part says so on a hidden line just above the labels list,
+// and the list stays the last line.
+func TestRiskIncompleteMarker(t *testing.T) {
+	c := sampleRisk()
+	c.Record.Incomplete = []string{"history"}
+	body := RenderRisk(c)
+	lines := strings.Split(strings.TrimRight(body, "\n"), "\n")
+	if got := lines[len(lines)-2]; got != "<!-- rv:risk-incomplete history -->" {
+		t.Errorf("the line above the list is %q", got)
+	}
+	if got := ParseRiskIncomplete(body); !reflect.DeepEqual(got, []string{"history"}) {
+		t.Errorf("ParseRiskIncomplete = %v", got)
+	}
+	if owned, ok := ParseRiskLabels(body); !ok || !reflect.DeepEqual(owned, c.Owned) {
+		t.Errorf("the list is still read: %v, %v", owned, ok)
+	}
+	if got := ParseRiskIncomplete(RenderRisk(sampleRisk())); got != nil {
+		t.Errorf("a complete record has no marker, got %v", got)
+	}
+}
+
+// A warning naming a file cannot pass for the marker: warnings are list items,
+// escaped, and never the line just above the list.
+func TestRiskIncompleteMarkerCannotBeForged(t *testing.T) {
+	c := sampleRisk()
+	c.Record.Warnings = append(c.Record.Warnings, "<!-- rv:risk-incomplete history -->")
+	if got := ParseRiskIncomplete(RenderRisk(c)); got != nil {
+		t.Errorf("a warning was read as the marker: %v", got)
+	}
+}

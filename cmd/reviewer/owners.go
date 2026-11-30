@@ -19,21 +19,8 @@ import (
 	"github.com/adamtait/reviewer/internal/codeowners"
 	"github.com/adamtait/reviewer/internal/config"
 	"github.com/adamtait/reviewer/internal/glob"
+	"github.com/adamtait/reviewer/internal/policy"
 )
-
-// neverAllowlist is the part of the never-allowlist compiled into the binary:
-// files a coding agent reads as instructions, and the directories that decide
-// how the repository is built, reviewed and merged (docs/merge-classes.md). A
-// path here must stay owned whatever the repository's configuration says, so it
-// is not configurable; the configuration can only add to it.
-//
-// `**/SKILL.md` also matches a SKILL.md at the root, so the root one needs no
-// entry of its own. AGENTS.md, CLAUDE.md and GEMINI.md are the root files only,
-// as the risk map has them.
-var neverAllowlist = []string{
-	"AGENTS.md", "CLAUDE.md", "GEMINI.md", "**/SKILL.md", ".cursorrules",
-	".claude/", ".github/", ".review/", "docs/adr/",
-}
 
 // neverEntry is one path on the never-allowlist: a path no CODEOWNERS rule may
 // leave unowned, because a model, an agent or the build reads it.
@@ -557,7 +544,7 @@ func embedTargets(root, dir, pattern, source string) []neverEntry {
 func dedupeEntries(extra []neverEntry) []neverEntry {
 	var out []neverEntry
 	seen := map[string]bool{}
-	for _, p := range neverAllowlist {
+	for _, p := range policy.NeverQualify {
 		seen[p] = true
 		out = append(out, neverEntry{path: p, source: "compiled in"})
 	}

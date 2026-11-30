@@ -64,13 +64,17 @@ anything to GitHub:
 reviewer outcomes --since 90d --allowlist docs/                   # a summary in markdown
 reviewer outcomes --allowlist docs/ --allowlist guides/ --format csv   # one row per pull request
 reviewer outcomes --only-unreviewed                               # the merges nobody reviewed
+reviewer outcomes --by-bot --agents .review/agents.yaml           # one row per bot account
 ```
 
 It reports the median and 90th percentile hours from ready for review to the first
 human approval; how many pull requests only touched the `--allowlist` directories
 (a directory, never a file extension), counted strictly (only added or modified
 files) and natively (every changed path, removals and renames included); whether
-each was `reverted` (GitHub's revert title and body), `modified-later` (a pull
+each was `reverted` (a later pull request whose title or description says it
+reverts this one, by GitHub's convention or a title starting "Revert #N", and whose
+content undoes it: every file, or part of one and nothing else there; a title the
+content does not bear out is counted apart and not as reverted), `modified-later` (a pull
 request merged within 14 days removed or changed a line that GitHub's blame, at
 that pull request's merge base, credits to a commit this one introduced, whether it
 was squashed, rebased or merged with a merge commit), `hotfixed` (modified later by
@@ -83,8 +87,28 @@ merged never saw its lines and does not count. It reports whether the first huma
 review was followed by changes to the files it commented on
 (`changed-after-review`, `unchanged-after-review`, `no-review`). It also lists the
 merged pull requests with no `<!-- rv:risk -->` comment from this tool, and, per
-`risk/` label, how often it fired and the median hours to first approval with and
-without it. It reads the repository from config, or from `--repo OWNER/NAME`.
+`risk/` label, how often it fired, the median hours to first approval with and
+without it, and how many of the pull requests it fired on were reverted, hotfixed
+or modified later. The labels are the ones in the hidden list of this tool's own
+risk comment, not the pull request's labels, which anybody can set; without
+`github.selfLogin` (or a token that can say who it is) no list is trusted and none
+is read.
+
+Per pull request it also reports the author's account type, the head and merge
+commits, the CI conclusion at the merge commit (`failure` if any check run or
+status failed, `success` if every one succeeded, otherwise `none`; `unknown` if the
+token cannot read checks or statuses), and whether rule stages 1 and 2 of
+`merge-gate` would have admitted it at the revision a person first reviewed
+(`pass` or a reason code). Stage 1 needs the ownership snapshot and the agent
+register, given with `--owners-snapshot FILE` and `--agents FILE`; a snapshot made
+after the pull requests replays them all, and one more than 30 days older than a
+revision is stale for it, as the gate would find. A replay cannot know write
+permission at the time, the kill switch, pauses, incidents, caps, size limits or
+drafts, and says so. For each pull request a person reviewed, it says whether that
+reviewer's own merged pull requests in the window carry an agent's
+`Co-authored-by` trailer. `--by-bot` prints one row per bot account instead: what
+merged, what was reverted, hotfixed or modified later, and what a person sent
+back. It reads the repository from config, or from `--repo OWNER/NAME`.
 
 ## What you get
 
@@ -141,7 +165,7 @@ to look:
 | `risk/auth`, `risk/data`, `risk/ci`, `risk/deps`, `risk/infra` | a changed path, at either end of a rename, matches that label's patterns |
 | `risk/wide` | the change crosses 3 or more CODEOWNERS groups, or more than 40 files change |
 | `risk/reach` | a changed TypeScript symbol is used from 10 or more other files |
-| `risk/history` | a changed file had a `Revert "…"` commit in the last 180 days |
+| `risk/history` | a changed file had a `Revert "…"` commit in the 180 days before the merge base |
 | `risk/review-config` | the change touches `.review/`, `.github/` or a CODEOWNERS file |
 
 ```
@@ -157,7 +181,10 @@ request, so a pull request cannot change its own record: the built-in patterns
 plus a repository's additions in `.review/risk.yaml` (which can add patterns to the
 five path labels and nothing else), CODEOWNERS, the base branch's history, and the
 index `review-index.yml` builds on every push (without it, `risk/reach` is not
-available and the comment says why).
+available and the comment says why). History is read for the 20 most-changed
+files; when there are more, the comment says so, a hidden
+`<!-- rv:risk-incomplete history -->` line marks the record, and a
+`risk/history` label set earlier is kept rather than removed.
 
 ```yaml
 # .review/risk.yaml

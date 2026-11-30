@@ -61,6 +61,7 @@ type riskGitHub interface {
 	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
 	GetContentsAt(ctx context.Context, repo ghclient.Repo, path, sha string) ([]byte, bool, error)
 	ListCommits(ctx context.Context, repo ghclient.Repo, ref, path string, since time.Time) ([]ghclient.Commit, error)
+	CommitTime(ctx context.Context, repo ghclient.Repo, sha string) (time.Time, error)
 	ListWorkflowRuns(ctx context.Context, repo ghclient.Repo, workflowFile, headSHA, event string) ([]ghclient.WorkflowRun, error)
 	ListRunArtifacts(ctx context.Context, repo ghclient.Repo, runID int64, name string) ([]ghclient.Artifact, error)
 	DownloadArtifact(ctx context.Context, repo ghclient.Repo, artifactID int64) (io.ReadCloser, error)
@@ -99,8 +100,8 @@ func runRisk(ctx context.Context, o options, stdout, stderr io.Writer, getenv fu
 	riskJob{
 		gh: client, repo: repo, number: o.pr, dryRun: o.dryRun,
 		selfLogin: cfg.GitHub.SelfLogin, runURL: runURL(getenv),
-		now: time.Now(), indexBytes: defaultIndexBytes,
-		out: stdout, log: stderr,
+		indexBytes: defaultIndexBytes,
+		out:        stdout, log: stderr,
 	}.run(ctx)
 	return nil
 }
@@ -122,7 +123,6 @@ type riskJob struct {
 	dryRun     bool
 	selfLogin  string
 	runURL     string
-	now        time.Time
 	indexBytes int64
 	out, log   io.Writer
 }
@@ -200,9 +200,17 @@ func (j riskJob) run(ctx context.Context) {
 		in.Map, mapProblems = j.riskMap(ctx, mergeBase, held)
 		warnings = append(warnings, mapProblems...)
 		in.Owners, in.OwnersUnavailable = j.owners(ctx, mergeBase, held)
-		var historyFailed bool
-		in.Reverted, in.HistoryUnavailable, historyFailed = j.history(ctx, mergeBase, files)
-		if historyFailed {
+		// The window ends at the merge base, not at now: a record computed
+		// long after the pull request was opened, as a backfill is, reads the
+		// history the pull request had.
+		if baseTime, err := j.gh.CommitTime(ctx, j.repo, mergeBase); err != nil {
+			in.HistoryUnavailable = fmt.Sprintf("could not read when the merge base was made: %v", err)
+		} else {
+			in.Reverted, in.HistoryIncomplete, in.HistoryUnavailable = j.history(ctx, mergeBase, baseTime.Add(-historyWindow), files)
+		}
+		if in.HistoryUnavailable != "" || in.HistoryIncomplete != "" {
+			// A revert may be in what was not read, so a label set before
+			// is kept rather than dropped.
 			held[risk.LabelHistory] = true
 		}
 		var judged bool
@@ -288,15 +296,15 @@ func (j riskJob) owners(ctx context.Context, mergeBase string, held map[risk.Lab
 }
 
 // history finds which changed files had a revert on the base branch in the
-// last 180 days, reading at most historyFiles of them, most-changed first. A
-// file the pull request adds has no history to read, and costs no call. The
-// first failed read stops the rest: it is most likely a rate limit, which the
-// next call would meet too.
+// 180 days before the merge base was made, reading at most historyFiles of
+// them, most-changed first. A file the pull request adds has no history to
+// read, and costs no call. The first failed read stops the rest: it is most
+// likely a rate limit, which the next call would meet too.
 //
-// The reason is set both for a failure and for the cap; failed is true only
-// for a failure. A cap is a choice, not a failure, so it does not hold the
-// label, but it is still said, because a label may be missing for it.
-func (j riskJob) history(ctx context.Context, mergeBase string, files []ghclient.ChangedFile) (reverted map[string]bool, why string, failed bool) {
+// incomplete says what the cap left unread, and failed why a read failed.
+// Either keeps an earlier risk/history label: a revert may be in what was not
+// read. A revert in what was read still sets the label.
+func (j riskJob) history(ctx context.Context, mergeBase string, since time.Time, files []ghclient.ChangedFile) (reverted map[string]bool, incomplete, failed string) {
 	var candidates []ghclient.ChangedFile
 	for _, f := range files {
 		if f.Status != "added" {
@@ -310,18 +318,17 @@ func (j riskJob) history(ctx context.Context, mergeBase string, files []ghclient
 		return candidates[a].Filename < candidates[b].Filename
 	})
 	if len(candidates) > historyFiles {
-		why = fmt.Sprintf("%d of the %d files that existed before were not read; only the %d most-changed are",
+		incomplete = fmt.Sprintf("%d of the %d files that existed before were not read; only the %d most-changed are",
 			len(candidates)-historyFiles, len(candidates), historyFiles)
 		candidates = candidates[:historyFiles]
 	}
 
 	reverted = map[string]bool{}
-	since := j.now.Add(-historyWindow)
 	for _, f := range candidates {
 		at := basePath(f)
 		commits, err := j.gh.ListCommits(ctx, j.repo, mergeBase, at, since)
 		if err != nil {
-			return reverted, fmt.Sprintf("could not read the history of %s: %v", at, err), true
+			return reverted, incomplete, fmt.Sprintf("could not read the history of %s: %v", at, err)
 		}
 		for _, c := range commits {
 			if strings.HasPrefix(c.Subject(), `Revert "`) {
@@ -330,7 +337,7 @@ func (j riskJob) history(ctx context.Context, mergeBase string, files []ghclient
 			}
 		}
 	}
-	return reverted, why, false
+	return reverted, incomplete, ""
 }
 
 // basePath is where a changed file was at the merge base.

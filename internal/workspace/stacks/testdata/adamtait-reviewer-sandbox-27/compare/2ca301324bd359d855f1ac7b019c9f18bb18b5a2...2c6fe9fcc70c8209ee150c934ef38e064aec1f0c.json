@@ -1,0 +1,22 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 2,
+      "changes": 2,
+      "deletions": 0,
+      "filename": "src/e1.ts",
+      "patch": "@@ -0,0 +1,2 @@\n+export const e1 = \"amended\";\n+export const e1b = 2;",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

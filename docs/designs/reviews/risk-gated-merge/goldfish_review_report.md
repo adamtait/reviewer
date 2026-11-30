@@ -246,15 +246,15 @@ justification.
 ### [A14] [`comprehension`, `design`, `implementation-readiness`] - Severity: Major
 *   **Affected Scope:** Lines 23, 465, 630, 1034-1043; ADR entries
 *   **Discrepancy Description:** ADR relationships unrecorded; supersessions would fail
-    `tools/checkadrs`; ADR-0039 wording conflicts with `owners check`.
+    `tools/checkadrs`; ADR-0043 wording conflicts with `owners check`.
 *   **Rationale:** Superseded ADRs' status blocks must change and are not listed.
 *   ***AI Suggestion:*** PROPOSE FIX
 *   ***Justification:*** Valid.
 *   ***Proposed Edit:***
     *   Location: new "Changes to recorded decisions" table; PR-63 entry (or sketch).
-    *   Change: v1 rows: ADR-0035 (advisory risk record, new verbs, risk job permissions; relates
-        to ADR-0018), ADR-0036 (ownership lint exits 1; relates to ADR-0009). Later rows list each
-        supersession and name the superseded files whose status blocks change. ADR-0039 says
+    *   Change: v1 rows: ADR-0039 (advisory risk record, new verbs, risk job permissions; relates
+        to ADR-0018), ADR-0040 (ownership lint exits 1; relates to ADR-0009). Later rows list each
+        supersession and name the superseded files whose status blocks change. ADR-0043 says
         "`reviewer` reviews never block", which `owners check` (a check, not a review) does not
         contradict.
 

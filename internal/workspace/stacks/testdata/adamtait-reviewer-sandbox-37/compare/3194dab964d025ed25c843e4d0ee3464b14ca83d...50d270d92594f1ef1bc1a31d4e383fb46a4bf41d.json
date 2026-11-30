@@ -1,0 +1,22 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "3194dab964d025ed25c843e4d0ee3464b14ca83d"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h3-top.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = \"h3-top\";",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "3194dab964d025ed25c843e4d0ee3464b14ca83d"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

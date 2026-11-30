@@ -1,0 +1,56 @@
+{
+  "states": {
+    "14": {
+      "state": "closed",
+      "merged": true,
+      "left_behind": true,
+      "up_to_date": false,
+      "readable": false,
+      "changed_files": 0
+    },
+    "15": {
+      "state": "open",
+      "needs_rebase": true,
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "9ee75b63b88529f2702f21868df83d57cddb38db",
+      "changed_files": 2
+    }
+  },
+  "layers": {
+    "15": {
+      "default": "trunk",
+      "files": {
+        "src/config.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-1 already_merged 14"
+          ]
+        },
+        "src/feature.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-9 layer 15"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "src/config.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-1 already_merged 14"
+        ]
+      },
+      "src/feature.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-9 layer 15"
+        ]
+      }
+    }
+  }
+}

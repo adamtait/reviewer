@@ -53,15 +53,15 @@ meaningful share; if not, Part 2 can be dropped. Then twelve stacked pull reques
 existing plan's numbering.
 
 **v1 (PR-55 to PR-60):** PR-55 `outcomes` with new API reads and heuristic tests; PR-56
-`AddLabels`/`RemoveLabel` and ADR-0035, waiting on Q3; PR-57 a CODEOWNERS parser and the pure
+`AddLabels`/`RemoveLabel` and ADR-0039, waiting on Q3; PR-57 a CODEOWNERS parser and the pure
 `internal/risk` library with a test banning "safe/low/ok" labels; PR-58 the `reviewer risk`
 command, its reporter, a `mode` action input and a commented-out `risk` job in the installer
-template; PR-59 `reviewer owners check` (exits 1), ADR-0036 and `docs/merge-classes.md`; PR-60 a
+template; PR-59 `reviewer owners check` (exits 1), ADR-0040 and `docs/merge-classes.md`; PR-60 a
 trials file with the baseline, a 30-item hand audit and sandbox results.
 
 **Later (PR-61 to PR-66, only if Q4 is yes):** PR-61 gate-only REST reads and a one-method
 `StatusWriter`; PR-62 policy decoder and predicates; PR-63 `merge-gate` (exit 0 pass, 2 waiting,
-1 error), the human-rule truth table, import allowlist, decision records, and ADR-0037 to ADR-0040
+1 error), the human-rule truth table, import allowlist, decision records, and ADR-0041 to ADR-0044
 superseding ADR-0026, ADR-0009 and ADR-0018; PR-64 gate action, release artifact and workflow
 template; PR-65 audit and sweep; PR-66 runbooks.
 

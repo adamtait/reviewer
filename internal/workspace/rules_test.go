@@ -195,3 +195,25 @@ func TestOnlyTheBinaryRevealsTheKeys(t *testing.T) {
 		t.Fatal("nothing calls Reveal, so the rule checked nothing")
 	}
 }
+
+// The stack package's pure half imports only the standard library, so that its
+// rules can be read and tested without GitHub, the cache or anything that runs
+// git (docs/designs/pr-stacks.md, "Layer labels"). A standard library import
+// has no dot in its first path element; every module path does.
+func TestStackmapImportsOnlyTheStandardLibrary(t *testing.T) {
+	checked := 0
+	forEachServiceFile(t, func(path string, imports []string) {
+		if filepath.Dir(path) != "stackmap" {
+			return
+		}
+		checked++
+		for _, name := range imports {
+			if first, _, _ := strings.Cut(name, "/"); strings.Contains(first, ".") {
+				t.Errorf("%s imports %s: stackmap must import only the standard library", path, name)
+			}
+		}
+	})
+	if checked == 0 {
+		t.Fatal("no stackmap source files were found, so the rule checked nothing")
+	}
+}

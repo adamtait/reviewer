@@ -1,0 +1,23 @@
+{
+  "error": {
+    "code": "stack_changed",
+    "message": "This stack changed on GitHub."
+  },
+  "stack": {
+    "number": 5,
+    "layers": [
+      {
+        "number": 21,
+        "state": "open",
+        "baseRef": "main",
+        "headSha": "a100000000000000000000000000000000000000"
+      },
+      {
+        "number": 22,
+        "state": "open",
+        "baseRef": "orders",
+        "headSha": "a300000000000000000000000000000000000000"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "number": 34,
+  "title": "Add glob, codeowners and risk: the libraries behind risk labels",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/06-risk-signals",
+    "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+  },
+  "base": {
+    "ref": "risk-merge/05-scip-shared",
+    "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 6,
+    "size": 10
+  },
+  "changed_files": 12,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-57 of `docs/designs/risk-gated-merge.md`: the libraries `reviewer risk` (PR-58) and the CODEOWNERS lint (PR-59) build on. None of this is user-visible yet.\n\n- **`internal/glob`:** one pattern grammar for repository paths. `*` matches within a segment and `**` across segments. A trailing `/` means a directory, a leading `!` excludes, and the last match wins. Patterns match from the root. It is table-driven, so `**` cannot blow up on long paths, and it rejects patterns it does not define.\n- **`internal/codeowners`:** a CODEOWNERS reader on that grammar, with gitignore-style anchoring and \"a rule with no owners is unowned\". It rejects syntax GitHub does not support, and also `?`; that last one is a known gap, reported rather than mismatched. Tests follow GitHub's documented example file.\n- **`internal/risk`:**\n  - the default risk map, with strict `.review/risk.yaml` parsing (`version: 1`, `add:` only);\n  - the nine `risk/` labels;\n  - `Compute`, a pure function from inputs to a record with reasons and warnings;\n  - `Reach`: symbols defined on removed lines, and how many other files reference them, read from a decoded SCIP index with no commit archive.\n\n`diff.BaseLines` was planned here, but it landed in #32, which this sits on.\n\n**What it would take to be wrong about this**\n\n- **The 40-file boundary:** the design says \"more than 40\", so 40 files gets no `risk/wide` and 41 does.\n- **Owner groups:** a group is the deciding rule's owner set, compared without regard to order or case. Unowned paths belong to no group.\n\nIf either should be read differently, it's a one-line change.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (`make plugin` needs npm modules). Run separately and passing: `go vet ./...`, `go test ./...`, gofmt, staticcheck, addlicense, `tools/checkadrs`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (deliberate breaks of `**` matching and Reach's line conversion each failed tests)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (ADR-0035 lands with the risk command)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/34",
+  "created_at": "2026-11-27T08:21:41Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

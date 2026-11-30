@@ -3,11 +3,12 @@
 import { javascript } from '@codemirror/lang-javascript';
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { MergeView, getChunks, unifiedMergeView } from '@codemirror/merge';
-import { EditorSelection, EditorState, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, highlightSpecialChars, lineNumbers } from '@codemirror/view';
+import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
+import { Decoration, EditorView, GutterMarker, gutter, highlightSpecialChars, lineNumbers } from '@codemirror/view';
 import { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 
 import type { Side } from '../github/links';
+import type { GutterLabel, GutterSource } from '../nav/labels';
 
 // The code and diff display. Everything CodeMirror is in this file, so the
 // rest of the application deals in text, paths and line numbers.
@@ -146,6 +147,71 @@ function base(path: string, label: string, onLine: (line: number) => void, click
   ];
 }
 
+/** One line's layer label in the gutter. */
+class LabelMarker extends GutterMarker {
+  constructor(readonly label: GutterLabel) {
+    super();
+  }
+
+  override eq(other: GutterMarker): boolean {
+    return (
+      other instanceof LabelMarker &&
+      other.label.text === this.label.text &&
+      other.label.tone === this.label.tone &&
+      other.label.title === this.label.title
+    );
+  }
+
+  override toDOM(): Node {
+    const span = document.createElement('span');
+    span.className = `layer-label layer-label-${this.label.tone}`;
+    span.textContent = this.label.text;
+    if (this.label.title) {
+      span.title = this.label.title;
+      span.setAttribute('aria-label', `${this.label.text}: ${this.label.title}`);
+    }
+    // An unknown line's reason is reached by keyboard as well as by hover.
+    if (this.label.tone === 'unknown') span.tabIndex = 0;
+    return span;
+  }
+}
+
+/**
+ * The layer label gutter, on the head side of a stacked layer's page: which
+ * layer each line came from. Nothing at all outside a stack.
+ */
+function labelGutter(source: GutterSource | undefined): Extension {
+  if (!source) return [];
+  return gutter({
+    class: 'cm-layer-labels',
+    lineMarker(view, line) {
+      return new LabelMarker(source(view.state.doc.lineAt(line.from).number - 1));
+    },
+    initialSpacer: () => new LabelMarker({ text: 'labels loading', tone: 'muted' }),
+  });
+}
+
+/** Keeps a pane's label gutter in step with its labels, without remaking the editor. */
+function useLabelGutter(labels: GutterSource | undefined) {
+  const compartment = useRef(new Compartment());
+  const current = useRef(labels);
+  const views = useRef<EditorView[]>([]);
+  useEffect(() => {
+    current.current = labels;
+    for (const view of views.current) {
+      view.dispatch({ effects: compartment.current.reconfigure(labelGutter(labels)) });
+    }
+  }, [labels]);
+  return {
+    /** The extension for an editor about to be made, with the labels as they are now. */
+    extension: () => compartment.current.of(labelGutter(current.current)),
+    /** The head side's editor, once made, or none once destroyed. */
+    attach: (view: EditorView | null) => {
+      views.current = view ? [view] : [];
+    },
+  };
+}
+
 const targetLine = Decoration.line({ class: 'cm-target-line' });
 
 /** Marks one line and scrolls it into view. Out-of-range lines are ignored. */
@@ -222,11 +288,14 @@ export interface CodePaneProps {
   onSymbolAction?: ((ref: LineRef, intent: SymbolIntent) => void) | undefined;
   /** Whether a plain tap on a word opens the list of actions. */
   tapMenu?: boolean | undefined;
+  /** Layer labels for a stacked layer's head; none outside a stack. */
+  labels?: GutterSource | undefined;
   ref?: Ref<PaneHandle>;
 }
 
 /** One file's text, read-only. */
-export function CodePane({ path, text, side = 'new', line, onLineAction, onSymbolAction, tapMenu, ref }: CodePaneProps) {
+export function CodePane({ path, text, side = 'new', line, onLineAction, onSymbolAction, tapMenu, labels, ref }: CodePaneProps) {
+  const labelled = useLabelGutter(side === 'new' ? labels : undefined);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   // Asked for focus before the editor was made: it takes focus once it is.
@@ -264,11 +333,13 @@ export function CodePane({ path, text, side = 'new', line, onLineAction, onSymbo
               () => menu.current === true,
             ),
           ),
+          labelled.extension(),
           ...marked,
         ],
       }),
     });
     view.current = editor;
+    labelled.attach(editor);
     showLine(editor, line);
     if (focusWhenMade.current) {
       focusWhenMade.current = false;
@@ -277,7 +348,10 @@ export function CodePane({ path, text, side = 'new', line, onLineAction, onSymbo
     return () => {
       editor.destroy();
       view.current = null;
+      labelled.attach(null);
     };
+    // labelled is not a dependency: its labels change through the compartment,
+    // not by remaking the editor.
   }, [path, text, side, line]);
 
   useImperativeHandle(ref, () => ({
@@ -306,6 +380,8 @@ export interface MergePaneProps {
   onLineAction?: ((ref: LineRef) => void) | undefined;
   onSymbolAction?: ((ref: LineRef, intent: SymbolIntent) => void) | undefined;
   tapMenu?: boolean | undefined;
+  /** Layer labels for the head side, on a stacked layer's page. */
+  labels?: GutterSource | undefined;
   ref?: Ref<PaneHandle>;
 }
 
@@ -313,7 +389,8 @@ export interface MergePaneProps {
 const collapse = { margin: 3, minSize: 6 };
 
 /** Two versions of one file, with what changed between them marked. */
-export function MergePane({ path, oldText, newText, layout, line, onLineAction, onSymbolAction, tapMenu, ref }: MergePaneProps) {
+export function MergePane({ path, oldText, newText, layout, line, onLineAction, onSymbolAction, tapMenu, labels, ref }: MergePaneProps) {
+  const labelled = useLabelGutter(labels);
   const host = useRef<HTMLDivElement>(null);
   const newSide = useRef<EditorView | null>(null);
   const oldSide = useRef<EditorView | null>(null);
@@ -349,35 +426,41 @@ export function MergePane({ path, oldText, newText, layout, line, onLineAction, 
           doc: newText,
           extensions: [
             ...base(path, path, act('new'), clicks('new')),
+            labelled.extension(),
             unifiedMergeView({ original: oldText, mergeControls: false, gutter: true, collapseUnchanged: collapse }),
           ],
         }),
       });
       newSide.current = editor;
+      labelled.attach(editor);
       showLine(editor, line);
       takeFocus(editor);
       return () => {
         editor.destroy();
         newSide.current = null;
+        labelled.attach(null);
       };
     }
 
     const merge = new MergeView({
       parent: host.current,
       a: { doc: oldText, extensions: base(path, `${path}, before`, act('old'), clicks('old')) },
-      b: { doc: newText, extensions: base(path, `${path}, after`, act('new'), clicks('new')) },
+      b: { doc: newText, extensions: [...base(path, `${path}, after`, act('new'), clicks('new')), labelled.extension()] },
       gutter: true,
       collapseUnchanged: collapse,
     });
     newSide.current = merge.b;
     oldSide.current = merge.a;
+    labelled.attach(merge.b);
     showLine(merge.b, line);
     takeFocus(merge.b);
     return () => {
       merge.destroy();
       newSide.current = null;
       oldSide.current = null;
+      labelled.attach(null);
     };
+    // labelled is not a dependency: see CodePane.
   }, [path, oldText, newText, layout, line]);
 
   useImperativeHandle(ref, () => ({

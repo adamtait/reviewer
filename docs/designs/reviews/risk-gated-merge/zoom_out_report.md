@@ -59,7 +59,7 @@ Both reviewers checked these against code and found them accurate:
   * exit codes and a `StatusWriter` method signature;
   * a kill-switch variable and a sweep job;
   * six reserved PR numbers (PR-61 to PR-66);
-  * four reserved ADRs (ADR-0037 to ADR-0040) that supersede ADR-0009, ADR-0018 and ADR-0026.
+  * four reserved ADRs (ADR-0041 to ADR-0044) that supersede ADR-0009, ADR-0018 and ADR-0026.
 
   The details depend on answers to Q4, Q5 and Q7, none of which exist yet. Alternative D1 (628-632) says a separate repository "keeps every existing ADR true". It is then rejected with no reason given ("Rejected by author: build it in this repository"). ADR-0009's "Revisit when" section points to a team's own CI step, not to a feature in this tool.
 * **Rationale & Recommendation**: Building this before it is needed (YAGNI), at a level of detail the design cannot yet support. The detail will be rewritten after Q4, Q5 and Q7 are answered, but reviewers have to read and argue about it now.
@@ -125,7 +125,7 @@ Both reviewers checked these against code and found them accurate:
   * Then do one of these:
     * grant `pull-requests: write` and name the comment method in the gate's import allowlist; or
     * drop the comment, since Q7 already says it is not proof.
-  * Consider dropping the commit status too. That removes the need for ADR-0040 to supersede ADR-0018.
+  * Consider dropping the commit status too. That removes the need for ADR-0044 to supersede ADR-0018.
 
 ### The `risk/reach` signal (and to a lesser degree `risk/history`) brings in more machinery than an advisory v1 needs - Severity: Major
 * **Reviewer Lens:** `egm-zoom-out`, `egm-inventive-catalyst`
@@ -173,7 +173,7 @@ Both reviewers checked these against code and found them accurate:
 
   To catch those two cases, the design builds a full gitignore-style matcher (`internal/codeowners`) and runs every `git ls-files` path through it.
 
-  Separately, Part 2's ruleset requires only "existing CI checks" (393). The new `reviewer owners check` is never made a required check, so ADR-0036's argument that "the check is what keeps G5 true" (963-964) does not hold.
+  Separately, Part 2's ruleset requires only "existing CI checks" (393). The new `reviewer owners check` is never made a required check, so ADR-0040's argument that "the check is what keeps G5 true" (963-964) does not hold.
 
   The matcher's other consumer is `risk/wide` ("3 or more CODEOWNERS groups"). In repositories that follow this template, nearly every path belongs to the single `*` team, so that label will rarely fire.
 * **Rationale & Recommendation**: A structural lint of the CODEOWNERS file catches the same failures without matching any paths.
@@ -323,11 +323,11 @@ Both reviewers checked these against code and found them accurate:
 * **Discrepancy Description**: Checking that the approver "did not push to the pull request" needs a commit or timeline listing that is not in the "about 6 calls" estimate. `Variable(ctx, repo, name)` reads a repository variable over REST. Unverified: whether `GITHUB_TOKEN` with the listed permissions can do that.
 * **Rationale & Recommendation**: Add the listing call to the estimate. Pass `vars.MERGE_GATE_CLASSES` into the action as an input instead of reading it over REST.
 
-### ADR-0035 should cross-reference ADR-0018's permission statement - Severity: Nit
+### ADR-0039 should cross-reference ADR-0018's permission statement - Severity: Nit
 * **Reviewer Lens:** `egm-inventive-catalyst`
 * **Affected Scope:** `Lines 378-381`, `862-869`
-* **Discrepancy Description**: ADR-0018 (lines 32-33) describes its permissions as "the minimum the job needs" in general terms. ADR-0035 adds a job that holds `actions: read` and says it "supersedes nothing".
-* **Rationale & Recommendation**: Have ADR-0035 explicitly amend or cross-reference ADR-0018's permission sentence, so readers do not see two permission statements that appear to conflict.
+* **Discrepancy Description**: ADR-0018 (lines 32-33) describes its permissions as "the minimum the job needs" in general terms. ADR-0039 adds a job that holds `actions: read` and says it "supersedes nothing".
+* **Rationale & Recommendation**: Have ADR-0039 explicitly amend or cross-reference ADR-0018's permission sentence, so readers do not see two permission statements that appear to conflict.
 
 ## Synthesis notes
 

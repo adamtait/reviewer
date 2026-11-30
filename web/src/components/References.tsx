@@ -2,11 +2,28 @@
 
 import { useState } from 'react';
 
-import type { Definition, Label, LookupKind, Match, References } from '../api/types';
+import type { Definition, Label, LabelValue, LookupKind, Match, References, StackReferences } from '../api/types';
 import { type Arrival, type Context, type Origin, goTo, labelText, sendReport, targetHref } from '../nav/navigation';
 import { isPlainClick } from '../router';
 
-export type LookupResult = { kind: 'definition'; result: Definition } | { kind: 'references'; result: References };
+export type LookupResult =
+  | { kind: 'definition'; result: Definition }
+  | { kind: 'references'; result: References }
+  /** Find-references on an open layer of a stack: `layer` is its number, `tip` the stack's tip. */
+  | { kind: 'references'; stack: true; result: StackReferences; layer: number; tip: string };
+
+/** What the second group's source is called, by where it came from. */
+const aboveNote: Record<StackReferences['aboveFrom'], string> = {
+  local_symbol: 'This name is local to its file, so uses above this layer are not looked up.',
+  no_index_yet: 'The stack’s tip has no index yet. These lines, changed above this layer, contain the word.',
+  index: 'From the CI-built index at the stack’s tip.',
+  index_without_version:
+    'From the CI-built index at the stack’s tip, matched without the package version, because a layer above changed it.',
+  text_search:
+    'The tip’s index found nothing for this name above this layer, which does not mean it is unused there. These lines, changed above it, contain the word; they are not known to use it.',
+};
+
+const layerName = (n: number) => (n === 0 ? 'A layer not known' : `#${String(n)}`);
 
 export interface LookupResultsProps {
   context: Context;
@@ -25,22 +42,26 @@ export interface LookupResultsProps {
  * complete set of uses.
  */
 export function LookupResults({ context, origin, lookup, onClose }: LookupResultsProps) {
-  const how = (label: Label): Arrival => ({
+  const how = (label: Label, layer?: LabelValue): Arrival => ({
     label,
     kind: lookup.kind,
     origin: { sha: context.sha, path: origin.path, line: origin.line, character: origin.character },
+    ...(layer ? { layer } : {}),
   });
 
-  const places = (label: Label, list: readonly { path: string; line: number; text?: string }[]) => (
+  const places = (
+    label: Label,
+    list: readonly { path: string; line: number; text?: string; sha?: string | undefined; layer?: LabelValue | undefined }[],
+  ) => (
     <ol className="lookup-list">
       {list.map((at) => (
-        <li key={`${at.path}:${at.line}:${at.text ?? ''}`}>
+        <li key={`${at.sha ?? ''}:${at.path}:${at.line}:${at.text ?? ''}`}>
           <a
             href={targetHref(context, at)}
             onClick={(event) => {
               if (!isPlainClick(event)) return;
               event.preventDefault();
-              goTo(context, at, how(label));
+              goTo(context, at, how(label, at.layer));
             }}
           >
             <span className="match-place">
@@ -74,8 +95,12 @@ export function LookupResults({ context, origin, lookup, onClose }: LookupResult
         For {origin.path}:{origin.line + 1}
         {origin.side === 'old' ? ', before the change' : ''}.
       </p>
-      {lookup.kind === 'definition' ? definition(lookup.result) : references(lookup.result)}
-      <ReportWrong context={context} how={how(lookup.result.label)} />
+      {lookup.kind === 'definition'
+        ? definition(lookup.result)
+        : 'stack' in lookup
+          ? stackReferences(lookup.result, lookup.layer, lookup.tip)
+          : references(lookup.result)}
+      <ReportWrong context={context} how={how('stack' in lookup ? lookup.result.atLayer.label : lookup.result.label)} />
     </section>
   );
 
@@ -142,6 +167,57 @@ export function LookupResults({ context, origin, lookup, onClose }: LookupResult
         </section>
         {textMatches(result.matches, result.matchesTruncated, 'Lines that contain the word, whatever the index says.')}
       </div>
+    );
+  }
+
+  function stackReferences(result: StackReferences, layer: number, tip: string) {
+    const count = result.above.reduce((n, g) => n + g.references.length, 0);
+    return (
+      <>
+        <section className="lookup-group" aria-label={`At #${String(layer)}`}>
+          <h3>At #{layer}, this layer</h3>
+          {references(result.atLayer)}
+        </section>
+        <section className="lookup-group" aria-label="Above this layer">
+          <h3>Added or changed above #{layer}, at the stack’s tip</h3>
+          <p className="muted">{aboveNote[result.aboveFrom]}</p>
+          {result.outOfDateAbove && result.outOfDateAbove.length > 0 ? (
+            <p className="muted out-of-date-note">
+              {result.outOfDateAbove.map((n) => `#${String(n)}`).join(', ')}{' '}
+              {result.outOfDateAbove.length === 1 ? 'is' : 'are'} out of date with the layer below, so the tip may lack
+              their newest version of this code.
+            </p>
+          ) : null}
+          {result.above.length > 0 ? (
+            <>
+              <p className="muted">
+                {count} {count === 1 ? 'place' : 'places'} in {result.above.length}{' '}
+                {result.above.length === 1 ? 'layer' : 'layers'}.
+                {result.aboveTruncated ? ' The list stopped at its limit; there are more.' : ''}
+              </p>
+              {result.above.map((group) => (
+                <section key={group.number} aria-label={layerName(group.number)}>
+                  <h4>
+                    {layerName(group.number)}{' '}
+                    <span className="muted">({group.references.length})</span>
+                  </h4>
+                  {places('index', group.references)}
+                </section>
+              ))}
+            </>
+          ) : null}
+          {result.aboveMatches ? (
+            result.aboveMatches.length === 0 ? (
+              <p className="muted">No line changed above this layer contains the word.</p>
+            ) : (
+              places(
+                'text_search',
+                result.aboveMatches.map((m) => ({ ...m, sha: tip })),
+              )
+            )
+          ) : null}
+        </section>
+      </>
     );
   }
 }

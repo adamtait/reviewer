@@ -1,0 +1,76 @@
+{
+  "states": {
+    "34": {
+      "state": "closed",
+      "merged": true,
+      "left_behind": true,
+      "up_to_date": false,
+      "readable": false,
+      "changed_files": 0
+    },
+    "35": {
+      "state": "closed",
+      "merged": true,
+      "left_behind": true,
+      "up_to_date": false,
+      "readable": false,
+      "changed_files": 0
+    },
+    "36": {
+      "state": "open",
+      "needs_rebase": true,
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "5d2da248ef40e2044eb6419e3b632ad423bbbf80",
+      "changed_files": 3
+    }
+  },
+  "layers": {
+    "36": {
+      "default": "trunk",
+      "files": {
+        "src/h1-base.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-1 already_merged 34"
+          ]
+        },
+        "src/h2-middle.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-1 already_merged 35"
+          ]
+        },
+        "src/h3-top.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-1 layer 36"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "src/h1-base.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-1 already_merged 34"
+        ]
+      },
+      "src/h2-middle.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-1 already_merged 35"
+        ]
+      },
+      "src/h3-top.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-1 layer 36"
+        ]
+      }
+    }
+  }
+}

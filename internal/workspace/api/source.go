@@ -47,6 +47,7 @@ func (s *Server) commit(w http.ResponseWriter, r *http.Request) (*source.Commit,
 		s.fail(w, r, err)
 		return nil, false
 	}
+	obs.From(r.Context()).AddLoads(1, 0)
 	return commit, true
 }
 

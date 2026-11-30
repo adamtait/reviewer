@@ -1,0 +1,23 @@
+[
+  {
+    "additions": 1,
+    "changes": 1,
+    "deletions": 0,
+    "filename": "src/h1-base.ts",
+    "status": "added"
+  },
+  {
+    "additions": 1,
+    "changes": 1,
+    "deletions": 0,
+    "filename": "src/h2-middle.ts",
+    "status": "added"
+  },
+  {
+    "additions": 1,
+    "changes": 1,
+    "deletions": 0,
+    "filename": "src/h3-top.ts",
+    "status": "added"
+  }
+]

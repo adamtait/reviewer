@@ -41,6 +41,9 @@ func (s *Server) indexFor(w http.ResponseWriter, r *http.Request) (*source.Commi
 		s.fail(w, r, err)
 		return nil, nil, navigation.Status{}, false
 	}
+	if index != nil {
+		obs.From(r.Context()).AddLoads(0, 1)
+	}
 	return commit, index, status, true
 }
 

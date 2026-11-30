@@ -1,0 +1,34 @@
+{
+  "number": 40,
+  "title": "Add reviewer risk, the advisory risk record",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/09-risk-command",
+    "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+  },
+  "base": {
+    "ref": "risk-merge/08-label-verbs",
+    "sha": "16d85a3ecf27df1535b6956d4e7f2fbaae784756"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 9,
+    "size": 10
+  },
+  "changed_files": 20,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "> **Q3 passed (2026-11-27).** In a scratch repository, a workflow token with only `pull-requests: write` created, removed and re-added a label and posted a comment; removing a missing label returned 404 and `GET /user` returned 403. Details in `docs/designs/trials/risk-gated-merge-baseline.md` (#41). The merge gate on this PR is lifted.\n\n**What this changes, and why**\n\nPR-58 of `docs/designs/risk-gated-merge.md`: `reviewer risk`, the advisory risk record.\n\nOn a non-draft PR, it reads the changed files and finds the merge base. Then, at the merge base, it reads `.review/risk.yaml` and CODEOWNERS, revert history for the 20 most-changed files over 180 days, and reach. Reach comes from the `review-index.yml` push run at exactly the merge base: the tool downloads the index, decodes it, and counts references to symbols defined on removed lines.\n\nIt writes one sticky `<!-- rv:risk -->` comment. The comment carries the head SHA, a run link, each label with its reasons, the sentence \"No label means no rule matched. It does not mean the change is safe.\", any warnings, and a hidden list of the labels it set. It also syncs `risk/` labels, removing only those its own earlier comment lists, and only when that comment's author is the token's login.\n\nExit codes: usage and configuration errors exit 2. Everything after the first API call becomes a warning in the comment, and the command exits 0.\n\nAlso in this PR:\n\n- **`action.yml`:** a `mode` input (`review` or `risk`).\n- **`reviewer init`:** writes a commented-out `risk` job (parallel, own permissions including `actions: read`, draft guard) and adds `types:` to the trigger.\n- **Docs:** README \"Risk labels\", an architecture note, CHANGELOG.\n\n**What it would take to be wrong about this**\n\nLive dry runs on three non-draft PRs in this repository (read-only, nothing posted):\n\n- reach worked end to end on a TypeScript PR;\n- an infrastructure PR got `risk/infra`;\n- a 236-file PR got six labels, each with named reasons.\n\nKnown weaknesses:\n\n- **The tool's own login is unknown in Actions.** A workflow token can't read `/user`, so unless `github.selfLogin` is set the job only ever adds labels. The comment says so.\n- **Config comes from the PR head.** `selfLogin` and `apiBaseUrl` are read from the head's config, as the review job already does.\n- **Q3 is still unverified.**\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (npm plugin and web builds). Run separately and passing: vet, `go test ./...` (41 packages), gofmt, staticcheck, addlicense, `tools/checkadrs`, `tools/checklicenses`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (breaking label-sync ownership failed four tests)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (covered by ADR-0035 in #39)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/40",
+  "created_at": "2026-11-27T09:08:58Z",
+  "updated_at": "2026-11-28T00:00:34Z"
+}

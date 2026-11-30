@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // server records the requests it receives, so the tests can assert on headers and
@@ -296,6 +297,40 @@ func TestPullRequestCarriesWhatTheWorkspaceShows(t *testing.T) {
 	}
 }
 
+// The stack object is what tells a stacked pull request's own base (the branch
+// below it) apart from the trunk, which is what a pull_request event reports as
+// its base_ref. Shape as GitHub returned it for a pull request in a stack.
+func TestPullRequestCarriesItsStack(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"number":36,"base":{"ref":"web/markdown-preview","sha":"7fc5557"},`+
+			`"stack":{"base":{"ref":"main","sha":"d1fa551"},"id":4230424,"number":38,"position":2,"size":4}}`)
+	})
+	pr, err := c.GetPullRequest(context.Background(), Repo{"o", "r"}, 36)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Stack{Number: 38, Position: 2, Size: 4, Base: Ref{Ref: "main", SHA: "d1fa551"}}
+	if pr.Stack == nil || *pr.Stack != want {
+		t.Errorf("stack = %+v, want %+v", pr.Stack, want)
+	}
+	if pr.Base.Ref != "web/markdown-preview" {
+		t.Errorf("base = %+v; the pull request's own base must stay the branch below it", pr.Base)
+	}
+}
+
+func TestPullRequestOutsideAStackHasNoStack(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"number":27,"base":{"ref":"main","sha":"143d98c"}}`)
+	})
+	pr, err := c.GetPullRequest(context.Background(), Repo{"o", "r"}, 27)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pr.Stack != nil {
+		t.Errorf("stack = %+v, want nil", pr.Stack)
+	}
+}
+
 func TestListOpenPullRequestsStopsAtTheLimit(t *testing.T) {
 	var asked []string
 	var srv *httptest.Server
@@ -344,6 +379,111 @@ func TestListOpenPullRequestsSaysWhenItHasThemAll(t *testing.T) {
 	pulls, more, err := c.ListOpenPullRequests(context.Background(), Repo{Owner: "o", Name: "r"}, 2)
 	if err != nil || len(pulls) != 2 || more {
 		t.Errorf("pulls %d, more %v, err %v; want 2, false, nil", len(pulls), more, err)
+	}
+}
+
+// Shaped as GitHub returned stack 13 in the sandbox: a merged bottom layer and
+// two open ones, each naming the branch below it as its base.
+func TestGetStackReadsEveryLayerWithItsBase(t *testing.T) {
+	var asked string
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path
+		fmt.Fprint(w, `{"number":13,"open":true,"base":{"ref":"stacks/trunk"},"pull_requests":[
+			{"number":10,"title":"A1","state":"closed","draft":false,"merged_at":"2026-11-28T00:06:09Z",
+			 "head":{"ref":"stacks/a1-order","sha":"018f960"},"base":{"ref":"stacks/trunk","sha":"672ebab"}},
+			{"number":11,"title":"A2","state":"open","draft":false,"merged_at":null,
+			 "head":{"ref":"stacks/a2-pricing","sha":"c2e4950"},"base":{"ref":"stacks/trunk","sha":"539c8ae"}},
+			{"number":12,"title":"A3","state":"open","draft":true,"merged_at":null,
+			 "head":{"ref":"stacks/a3-api","sha":"fa320e6"},"base":{"ref":"stacks/a2-pricing","sha":"c2e4950"}}]}`)
+	})
+	s, err := c.GetStack(context.Background(), Repo{"o", "r"}, 13)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/repos/o/r/stacks/13" {
+		t.Errorf("asked for %q", asked)
+	}
+	if s.Number != 13 || !s.Open || s.Base.Ref != "stacks/trunk" || len(s.PullRequests) != 3 {
+		t.Fatalf("stack = %+v", s)
+	}
+	merged, top := s.PullRequests[0], s.PullRequests[2]
+	if merged.MergedAt == nil || merged.State != "closed" {
+		t.Errorf("merged layer = %+v", merged)
+	}
+	if top.Base.Ref != "stacks/a2-pricing" || top.Head.SHA != "fa320e6" || !top.Draft || top.MergedAt != nil {
+		t.Errorf("top layer = %+v", top)
+	}
+}
+
+// A branch name with "/" keeps it as a path separator; other characters are
+// escaped.
+func TestGetBranchTipKeepsSlashesInTheName(t *testing.T) {
+	var asked string
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.EscapedPath()
+		fmt.Fprint(w, `{"ref":"refs/heads/stacks/trunk","object":{"sha":"5d2da24","type":"commit"}}`)
+	})
+	sha, err := c.GetBranchTip(context.Background(), Repo{"o", "r"}, "stacks/trunk")
+	if err != nil || sha != "5d2da24" {
+		t.Fatalf("sha = %q, %v", sha, err)
+	}
+	if asked != "/repos/o/r/git/ref/heads/stacks/trunk" {
+		t.Errorf("asked for %q", asked)
+	}
+	if _, err := c.GetBranchTip(context.Background(), Repo{"o", "r"}, "odd name"); err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/repos/o/r/git/ref/heads/odd%20name" {
+		t.Errorf("asked for %q", asked)
+	}
+}
+
+func TestRateLimitErrorCarriesTheWait(t *testing.T) {
+	now := time.Now()
+	cases := []struct {
+		name   string
+		status int
+		header map[string]string
+		min    time.Duration
+		max    time.Duration
+	}{
+		{"429 with Retry-After seconds", http.StatusTooManyRequests,
+			map[string]string{"Retry-After": "30"}, 30 * time.Second, 30 * time.Second},
+		{"403 with only X-RateLimit-Reset", http.StatusForbidden,
+			map[string]string{"X-RateLimit-Reset": strconv.FormatInt(now.Add(2*time.Minute).Unix(), 10)},
+			time.Minute, 2*time.Minute + time.Second},
+		{"429 saying nothing", http.StatusTooManyRequests, nil, 0, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+				for k, v := range tc.header {
+					w.Header().Set(k, v)
+				}
+				w.WriteHeader(tc.status)
+				fmt.Fprint(w, `{"message":"API rate limit exceeded"}`)
+			})
+			_, err := c.GetRepo(context.Background(), Repo{"o", "r"})
+			var rl *RateLimitError
+			if !errors.As(err, &rl) || !errors.Is(err, ErrRateLimited) {
+				t.Fatalf("want a RateLimitError, got %v", err)
+			}
+			if errors.Is(err, ErrForbidden) {
+				t.Error("a rate limit is not ErrForbidden")
+			}
+			if rl.RetryAfter < tc.min || rl.RetryAfter > tc.max {
+				t.Errorf("RetryAfter = %v, want between %v and %v", rl.RetryAfter, tc.min, tc.max)
+			}
+		})
+	}
+}
+
+func TestRetryAfterReadsAnHTTPDate(t *testing.T) {
+	now := time.Date(2026, 11, 29, 3, 0, 0, 0, time.UTC)
+	h := http.Header{}
+	h.Set("Retry-After", now.Add(90*time.Second).Format(http.TimeFormat))
+	if got := retryAfter(h, now); got != 90*time.Second {
+		t.Errorf("got %v, want 90s", got)
 	}
 }
 
@@ -399,29 +539,6 @@ func TestListTimelineEvents(t *testing.T) {
 	}
 	if len(got) != 2 || got[1].Event != "ready_for_review" || got[1].CreatedAt.IsZero() || !got[0].CreatedAt.IsZero() {
 		t.Errorf("events = %+v", got)
-	}
-}
-
-// The file list is what is wanted, so the request must not carry the paging
-// parameter that Compare uses to leave it out.
-func TestCompareFiles(t *testing.T) {
-	s, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprint(w, `{"merge_base_commit":{"sha":"base"},"files":[`+
-			`{"filename":"docs/b.md","previous_filename":"docs/a.md","status":"renamed","patch":"@@ -1 +1 @@"}]}`)
-	})
-	got, err := c.CompareFiles(context.Background(), Repo{"o", "r"}, "aaa", "bbb")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != 1 || got[0].Filename != "docs/b.md" || got[0].PreviousFilename != "docs/a.md" || got[0].Patch == "" {
-		t.Errorf("files = %+v", got)
-	}
-	req := s.requests[0]
-	if req.URL.Path != "/repos/o/r/compare/aaa...bbb" {
-		t.Errorf("asked for %q", req.URL.Path)
-	}
-	if req.URL.RawQuery != "" {
-		t.Errorf("query %q would leave the file list out", req.URL.RawQuery)
 	}
 }
 

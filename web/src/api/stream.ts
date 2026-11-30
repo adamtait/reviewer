@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import { ApiFailure } from './client';
-import type { AnswerEvent, ApiError, Ask } from './types';
+import { ApiFailure, RateLimited, StackChanged } from './client';
+import type { AnswerEvent, ApiError, Ask, RateLimitedError, StackChangedError } from './types';
 
 // Reading an answer as it is written.
 //
@@ -100,7 +100,17 @@ export async function ask(
     } catch {
       // Not JSON: say what is known.
     }
-    throw new ApiFailure(response.status, failure.error?.code ?? 'internal', failure.error?.message ?? 'The question could not be asked.');
+    const message = failure.error?.message ?? 'The question could not be asked.';
+    // A question about a stack is refused, before any answer, as the stack
+    // routes refuse: the stack changed, or GitHub's rate limit.
+    if (failure.error?.code === 'stack_changed') {
+      const changed = failure as Partial<StackChangedError>;
+      throw new StackChanged(response.status, message, changed.stack?.number ?? 0, changed.stack?.layers ?? []);
+    }
+    if (failure.error?.code === 'github_rate_limited') {
+      throw new RateLimited(response.status, message, (failure as Partial<RateLimitedError>).retryAfterSeconds ?? 60);
+    }
+    throw new ApiFailure(response.status, failure.error?.code ?? 'internal', message);
   }
   if (!response.body) throw new StreamCut();
 

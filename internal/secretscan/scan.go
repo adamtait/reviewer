@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Package scan checks text for credentials before it is sent to a model
+// Package secretscan checks text for credentials before it is sent to a model
 // provider.
 //
 // The text is not trusted to leave the scanner alone. A file in a repository
@@ -18,7 +18,7 @@
 //
 // Each of the four was tested against the pinned scanner with a planted
 // credential; the tests here plant it the same four ways.
-package scan
+package secretscan
 
 import (
 	"context"

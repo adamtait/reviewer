@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 	"github.com/adamtait/reviewer/internal/workspace/testgithub"
 )

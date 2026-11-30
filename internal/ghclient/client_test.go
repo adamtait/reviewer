@@ -196,7 +196,7 @@ func TestListFilesAndPullRequests(t *testing.T) {
 	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/files"):
-			fmt.Fprint(w, `[{"filename":"src/a.ts","status":"modified","patch":"@@ -1 +1 @@"}]`)
+			fmt.Fprint(w, `[{"filename":"src/a.ts","status":"modified","patch":"@@ -1 +1 @@","additions":3}]`)
 		default:
 			fmt.Fprint(w, `[{"number":7,"title":"t","state":"open","head":{"ref":"f","sha":"abc"},"base":{"ref":"main","sha":"def"}}]`)
 		}
@@ -206,7 +206,7 @@ func TestListFilesAndPullRequests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 1 || files[0].Filename != "src/a.ts" {
+	if len(files) != 1 || files[0].Filename != "src/a.ts" || files[0].Additions != 3 {
 		t.Fatalf("unexpected files: %+v", files)
 	}
 

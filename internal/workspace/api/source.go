@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"unicode/utf8"
 
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 const (

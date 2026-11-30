@@ -8,13 +8,13 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/adamtait/reviewer/internal/gateway"
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/access"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
 	"github.com/adamtait/reviewer/internal/workspace/identity"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 	"github.com/adamtait/reviewer/internal/workspace/stacks"
 )
 

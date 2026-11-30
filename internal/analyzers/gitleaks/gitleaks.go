@@ -61,7 +61,7 @@ type report = Report
 // The analyzer in this package needs only the first two. The rest exist for a
 // caller that scans content it does not trust to leave the scanner alone: text
 // that can carry an exemption comment, sit beside an ignore file, or hide a
-// credential in base64. See internal/workspace/scan.
+// credential in base64. See internal/secretscan.
 type Options struct {
 	// Dir is the scanner's working directory.
 	Dir string

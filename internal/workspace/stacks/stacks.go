@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/source"
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 )
 

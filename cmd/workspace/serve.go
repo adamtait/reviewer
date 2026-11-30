@@ -15,15 +15,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/secretscan"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/access"
 	"github.com/adamtait/reviewer/internal/workspace/api"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
 	"github.com/adamtait/reviewer/internal/workspace/identity"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/scan"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 	"github.com/adamtait/reviewer/internal/workspace/stacks"
 	"github.com/adamtait/reviewer/internal/workspace/web"
 	"github.com/adamtait/reviewer/internal/workspace/wsconfig"
@@ -227,7 +227,7 @@ func newGateway(cfg wsconfig.Config, keys wsconfig.Keys, log *obs.Logger) (*gate
 	// Everything sent to a provider is scanned first, and if the scanner
 	// cannot run nothing is sent. A service with an assistant and no scanner
 	// could answer no question, so it says so now and not at the first one.
-	scanner, err := scan.New(scannerBinary)
+	scanner, err := secretscan.New(scannerBinary)
 	if err != nil {
 		return nil, fmt.Errorf("a repository has an assistant configured, and the secrets scanner that guards what is sent to its "+
 			"provider cannot be run: %w. Install gitleaks, or remove the repository's model settings", err)

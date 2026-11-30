@@ -17,8 +17,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation/scip"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 // Location is a span in a file of the commit. Lines and characters count from

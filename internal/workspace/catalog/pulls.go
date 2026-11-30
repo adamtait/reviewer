@@ -50,15 +50,28 @@ func List(ctx context.Context, gh GitHub, repo ghclient.Repo) (apitypes.PullList
 }
 
 // View returns one pull request: what it says, the two commits its diff is
-// drawn between, and the files it changes.
+// drawn between, and the files it changes; and its place in a GitHub stack,
+// nil when it is in none.
 //
 // webBase is GitHub's web address, from configuration. The link to the pull
 // request is built from it and not taken from GitHub's response, so that an
 // address the browser will open is never one that arrived as data.
-func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBase string) (apitypes.PullView, error) {
+//
+// measureFromBaseRef is set when stack support is on. An open pull request in
+// a stack is then measured from its base branch, by name, which GitHub
+// resolves to the branch's current tip: that is where GitHub's own diff
+// starts, and the recorded base.sha can lag it (docs/designs/pr-stacks.md,
+// sandbox §2 and §8). A merged or closed layer keeps today's call, because its
+// base branch may be gone; so does a pull request outside a stack.
+func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBase string,
+	measureFromBaseRef bool) (apitypes.PullView, *ghclient.Stack, error) {
 	pr, err := gh.GetPullRequest(ctx, repo, number)
 	if err != nil {
-		return apitypes.PullView{}, err
+		return apitypes.PullView{}, nil, err
+	}
+	from := pr.Base.SHA
+	if measureFromBaseRef && pr.Stack != nil && pr.State == "open" {
+		from = pr.Base.Ref
 	}
 
 	// The merge base and the file list do not depend on each other, and each
@@ -76,7 +89,7 @@ func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBas
 		// The base branch's tip is not what the diff is measured from: the
 		// branch has usually moved on since the pull request left it. The
 		// merge base is the commit both sides share.
-		mergeBase, baseErr = gh.Compare(ctx, repo, pr.Base.SHA, pr.Head.SHA)
+		mergeBase, baseErr = gh.Compare(ctx, repo, from, pr.Head.SHA)
 	}()
 	go func() {
 		defer wg.Done()
@@ -84,10 +97,10 @@ func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBas
 	}()
 	wg.Wait()
 	if baseErr != nil {
-		return apitypes.PullView{}, fmt.Errorf("finding the merge base: %w", baseErr)
+		return apitypes.PullView{}, nil, fmt.Errorf("finding the merge base: %w", baseErr)
 	}
 	if filesErr != nil {
-		return apitypes.PullView{}, fmt.Errorf("listing the changed files: %w", filesErr)
+		return apitypes.PullView{}, nil, fmt.Errorf("listing the changed files: %w", filesErr)
 	}
 
 	view := apitypes.PullView{
@@ -108,7 +121,7 @@ func View(ctx context.Context, gh GitHub, repo ghclient.Repo, number int, webBas
 	for _, f := range files {
 		view.Files = append(view.Files, changedFile(f))
 	}
-	return view, nil
+	return view, pr.Stack, nil
 }
 
 // changedFile maps GitHub's seven statuses onto the four the diff view draws.

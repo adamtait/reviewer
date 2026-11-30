@@ -1,0 +1,62 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/long/layer-01.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const layer = 1;",
+      "status": "added"
+    },
+    {
+      "additions": 60,
+      "changes": 60,
+      "deletions": 0,
+      "filename": "src/long/shared-a.ts",
+      "patch": "@@ -0,0 +1,60 @@\n+export function a0(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 0;\n+  }\n+  return 0;\n+}\n+export function a1(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 1;\n+  }\n+  return 0;\n+}\n+export function a2(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 2;\n+  }\n+  return 0;\n+}\n+export function a3(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 3;\n+  }\n+  return 0;\n+}\n+export function a4(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 4;\n+  }\n+  return 0;\n+}\n+export function a5(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 5;\n+  }\n+  return 0;\n+}\n+export function a6(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 6;\n+  }\n+  return 0;\n+}\n+export function a7(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 7;\n+  }\n+  return 0;\n+}\n+export function a8(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 8;\n+  }\n+  return 0;\n+}\n+export function a9(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 9;\n+  }\n+  return 0;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 60,
+      "changes": 60,
+      "deletions": 0,
+      "filename": "src/long/shared-b.ts",
+      "patch": "@@ -0,0 +1,60 @@\n+export function b0(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 0;\n+  }\n+  return 0;\n+}\n+export function b1(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 1;\n+  }\n+  return 0;\n+}\n+export function b2(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 2;\n+  }\n+  return 0;\n+}\n+export function b3(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 3;\n+  }\n+  return 0;\n+}\n+export function b4(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 4;\n+  }\n+  return 0;\n+}\n+export function b5(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 5;\n+  }\n+  return 0;\n+}\n+export function b6(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 6;\n+  }\n+  return 0;\n+}\n+export function b7(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 7;\n+  }\n+  return 0;\n+}\n+export function b8(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 8;\n+  }\n+  return 0;\n+}\n+export function b9(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 9;\n+  }\n+  return 0;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 60,
+      "changes": 60,
+      "deletions": 0,
+      "filename": "src/long/shared-c.ts",
+      "patch": "@@ -0,0 +1,60 @@\n+export function c0(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 0;\n+  }\n+  return 0;\n+}\n+export function c1(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 1;\n+  }\n+  return 0;\n+}\n+export function c2(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 2;\n+  }\n+  return 0;\n+}\n+export function c3(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 3;\n+  }\n+  return 0;\n+}\n+export function c4(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 4;\n+  }\n+  return 0;\n+}\n+export function c5(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 5;\n+  }\n+  return 0;\n+}\n+export function c6(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 6;\n+  }\n+  return 0;\n+}\n+export function c7(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 7;\n+  }\n+  return 0;\n+}\n+export function c8(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 8;\n+  }\n+  return 0;\n+}\n+export function c9(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 9;\n+  }\n+  return 0;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 60,
+      "changes": 60,
+      "deletions": 0,
+      "filename": "src/long/shared-d.ts",
+      "patch": "@@ -0,0 +1,60 @@\n+export function d0(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 0;\n+  }\n+  return 0;\n+}\n+export function d1(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 1;\n+  }\n+  return 0;\n+}\n+export function d2(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 2;\n+  }\n+  return 0;\n+}\n+export function d3(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 3;\n+  }\n+  return 0;\n+}\n+export function d4(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 4;\n+  }\n+  return 0;\n+}\n+export function d5(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 5;\n+  }\n+  return 0;\n+}\n+export function d6(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 6;\n+  }\n+  return 0;\n+}\n+export function d7(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 7;\n+  }\n+  return 0;\n+}\n+export function d8(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 8;\n+  }\n+  return 0;\n+}\n+export function d9(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 9;\n+  }\n+  return 0;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 60,
+      "changes": 60,
+      "deletions": 0,
+      "filename": "src/long/shared-e.ts",
+      "patch": "@@ -0,0 +1,60 @@\n+export function e0(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 0;\n+  }\n+  return 0;\n+}\n+export function e1(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 1;\n+  }\n+  return 0;\n+}\n+export function e2(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 2;\n+  }\n+  return 0;\n+}\n+export function e3(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 3;\n+  }\n+  return 0;\n+}\n+export function e4(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 4;\n+  }\n+  return 0;\n+}\n+export function e5(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 5;\n+  }\n+  return 0;\n+}\n+export function e6(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 6;\n+  }\n+  return 0;\n+}\n+export function e7(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 7;\n+  }\n+  return 0;\n+}\n+export function e8(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 8;\n+  }\n+  return 0;\n+}\n+export function e9(x: number): number {\n+  if (x \u003e 0) {\n+    return x + 9;\n+  }\n+  return 0;\n+}",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

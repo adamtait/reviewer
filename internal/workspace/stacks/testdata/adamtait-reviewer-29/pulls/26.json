@@ -1,0 +1,34 @@
+{
+  "number": 26,
+  "title": "docs: brainstorm brief for risk-gated auto-merge",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/01-brief",
+    "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+  },
+  "base": {
+    "ref": "main",
+    "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 1,
+    "size": 10
+  },
+  "changed_files": 2,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nAdds the brainstorm brief for risk-gated auto-merge (`docs/designs/briefs/auto-merge-concepts_brief.md`) and the hypothesis it reviewed (`auto-merge-hypothesis.md`). The brief went through two rounds of seven-lens review. It records three author decisions:\n\n- no GitHub App by default;\n- a deny-by-default category allowlist instead of a risk score;\n- the merge decision built in this repository.\n\nv1 is narrowed to what needs no organisation change:\n\n- an advisory `reviewer risk` label that can only flag risk, never certify safety;\n- docs-only merges through native CODEOWNERS settings at 0 approvals, if sandbox experiment 15 shows code-owner review still applies;\n- read-only measurement: a count of past PRs that would have qualified, a review-time baseline, and backfilled labels.\n\nThe `merge-gate` required-check route is recorded and deferred.\n\nDocumentation only. No code, ADR or behaviour change. This is the bottom of a stack; the design document follows on top.\n\n**What it would take to be wrong about this**\n\nEvery claim about GitHub behaviour in the brief was made without web access and is marked unverified. If code-owner review is not enforced at 0 required approvals, the docs-only half of v1 drops out, and v1 is the advisory label and measurement only.\n\n**Checklist**\n\n- [ ] `make check` passes (not run: documentation only. SPDX headers present; `go run ./tools/audithistory --base origin/main` reports 0 findings)\n- [x] Green at every commit, not only at the tip\n- [ ] A test that would have failed before this change (n/a, documentation)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (deferred to the design document; the brief proposes ADRs 0035 onward)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/26",
+  "created_at": "2026-11-27T00:22:57Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

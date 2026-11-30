@@ -252,3 +252,22 @@ E2  workflow completed:                   [yes | no]      minutes:
 E3  e3.py output:                         (paste)
     scan_pass.py counts:                  (paste the first five lines)
 ```
+
+## Stack fixtures (`pr-stacks.md`)
+
+Two scripts for the stack design in [`../pr-stacks.md`](../pr-stacks.md), S1 item 8. Unlike the
+trials above, they work on the project's own repositories: `adamtait/reviewer` and the private
+sandbox `adamtait/reviewer-sandbox`, whose stacks were built for these checks. The rule above
+against naming repositories is about team repositories; these two are the project's own, and the
+fixtures record their stacks by name.
+
+| File | What it does |
+| --- | --- |
+| [`make-stack-states.sh`](make-stack-states.sh) | Builds on the sandbox, with `gh stack`, the three states the first recordings lacked: a lower layer pushed and the layer above not restacked; two layers squash-merged together and both left behind; a layer closed without merging below an open one. Run once; it refuses to run again while its branches exist. |
+| [`record-stack-fixtures.sh`](record-stack-fixtures.sh) | Runs `tools/recordstack` for every fixture stack into `internal/workspace/stacks/testdata/`, replacing each fixture only once its recording is complete. |
+
+They need `gh` with the `gh stack` extension (0.3.0 was used), Go, and `GH_TOKEN` set to a token
+that can read both repositories; `make-stack-states.sh` also pushes and merges on the sandbox.
+Neither is run by `make check`. The stacks are live, so a new recording can differ from the last:
+read each changed `labels.json` by hand before committing it.
+

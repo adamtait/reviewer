@@ -53,6 +53,11 @@ const failureCost = 256
 // used to make room. A value is loaded at most once at a time for each key:
 // requests that arrive while a load is running wait for it.
 type Cache struct {
+	// OnEvict, when set, is told of every entry dropped to make room, with the
+	// size it was charged. It is called after the cache's lock is released, so
+	// it may log or ask for Stats. Set it before the cache is shared.
+	OnEvict func(key Key, size int64)
+
 	max     int64
 	timeout time.Duration
 	slots   chan struct{}
@@ -156,14 +161,41 @@ func (c *Cache) run(key Key, f *flight, load func(context.Context) (Sized, error
 
 	c.mu.Lock()
 	delete(c.flights, key)
+	var evicted []evicted
 	switch {
 	case f.err == nil:
-		c.add(&item{key: key, value: f.value, cost: f.value.Size()})
+		evicted = c.add(&item{key: key, value: f.value, cost: f.value.Size()})
 	case isPermanent(f.err):
-		c.add(&item{key: key, err: f.err, cost: failureCost})
+		evicted = c.add(&item{key: key, err: f.err, cost: failureCost})
 	}
 	c.mu.Unlock()
+	c.notify(evicted)
 	close(f.done)
+}
+
+// Add stores a value that was built elsewhere, without a load slot: the stack
+// package's Compares and labels, which are small and must not wait behind
+// archive downloads. A value already held for key is replaced.
+func (c *Cache) Add(key Key, value Sized) {
+	c.mu.Lock()
+	evicted := c.add(&item{key: key, value: value, cost: value.Size()})
+	c.mu.Unlock()
+	c.notify(evicted)
+}
+
+// evicted is an entry add dropped, for OnEvict.
+type evicted struct {
+	key  Key
+	size int64
+}
+
+func (c *Cache) notify(dropped []evicted) {
+	if c.OnEvict == nil {
+		return
+	}
+	for _, d := range dropped {
+		c.OnEvict(d.key, d.size)
+	}
 }
 
 // protect turns a panic in a load into an error. The load runs on its own
@@ -182,23 +214,32 @@ func protect(ctx context.Context, load func(context.Context) (Sized, error)) (va
 	return value, err
 }
 
-// add stores an item, dropping the least recently used entries until it fits.
-// An item larger than the whole cache is not stored. The caller holds the lock.
-func (c *Cache) add(it *item) {
-	if it.cost > c.max {
-		return
+// add stores an item, dropping the least recently used entries until it fits,
+// and returns what it dropped. An entry already held for the key is replaced
+// first, so its size never stays counted in used. An item larger than the whole
+// cache is not stored. The caller holds the lock.
+func (c *Cache) add(it *item) []evicted {
+	if old, ok := c.items[it.key]; ok {
+		c.used -= c.order.Remove(old).(*item).cost
+		delete(c.items, it.key)
 	}
+	if it.cost > c.max {
+		return nil
+	}
+	var dropped []evicted
 	for c.used+it.cost > c.max {
 		oldest := c.order.Back()
 		if oldest == nil {
 			break
 		}
-		dropped := c.order.Remove(oldest).(*item)
-		delete(c.items, dropped.key)
-		c.used -= dropped.cost
+		gone := c.order.Remove(oldest).(*item)
+		delete(c.items, gone.key)
+		c.used -= gone.cost
+		dropped = append(dropped, evicted{gone.key, gone.cost})
 	}
 	c.items[it.key] = c.order.PushFront(it)
 	c.used += it.cost
+	return dropped
 }
 
 // Peek returns the value held for key, if one is, without loading it. A

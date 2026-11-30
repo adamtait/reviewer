@@ -1,0 +1,34 @@
+{
+  "number": 37,
+  "title": "web: draw a changed Markdown file with its changes marked by block",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "web/markdown-rendered-diff",
+    "sha": "31320ffeef80f555a822042af3a425ff58db044d"
+  },
+  "base": {
+    "ref": "web/markdown-diff-toggle",
+    "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4230424,
+    "number": 38,
+    "position": 3,
+    "size": 4
+  },
+  "changed_files": 10,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nStacked on #36. \"Rendered\" in the diff now also works for a Markdown file changed in place: both versions are drawn, lined up block by block, and each block the pull request removes or adds is marked. A block whose text changed is shown as it was, removed (red edge, `−`), then as it is, added (green edge, `+`). A line above says how many blocks were removed and added.\n\n- `markdownBlocks` in `Markdown.tsx` splits a text into blocks with the same parser that draws it: each paragraph, heading, quote, table, code block, rule, and each **item** of a list. Splitting lists into items means a one-line change to a long changelog marks that line, not the whole list. An ordered list's items keep their numbers.\n- `markdownDiff.ts` lines the two lists of blocks up by source text (longest common subsequence after trimming the common head and tail). If the changed middle is over a million block pairs, it is shown as removed then added without lining up, rather than stalling the page.\n- `RenderedDiff.tsx` draws each block on its own through the `Markdown` component, under the same rules as a description. Lines in no block, mostly link reference definitions, are drawn with each block of the same version, so `[text][label]` links still resolve.\n- If nothing drawn changed (trailing spaces, a reference definition), it says the change is in the text and to turn \"Rendered\" off.\n- A screen reader hears \"Added:\" / \"Removed:\" for each marked block. The `+`/`−` signs are hidden from it, and are there so the marks don't depend on colour alone.\n- `docs/workspace.md` is updated to match.\n\n**What it would take to be wrong about this**\n\nMarking whole blocks rather than words: a one-word fix in a long paragraph shows the paragraph twice, and the reader finds the word. Word marks inside drawn HTML would need a diff of the drawn tree, which breaks easily on lists, tables and allowlisted HTML. The text diff is one click away for that. And a reference definition that changed without its link's text changing marks nothing, which is why the \"looks the same\" message exists.\n\n**Checklist**\n\n- [ ] `make check` passes: not run. It covers the Go side, which this change doesn't touch. The CI `web` job's steps were run: lint, typecheck, `test` (148 passed), `build`, and `e2e` (75 passed, 19 skipped by design).\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change: unit tests for `markdownBlocks`, for the diff (unchanged, changed block, one list item, list numbering, reference definitions, an empty side, the too-long fallback) and for `RenderedDiff` (marks, screen-reader labels, hostile content), and an e2e journey that adds a modified `docs/guide.md` to the fake pull request and checks each marked block on desktop and phone\n- [ ] An ADR, if this decides something significant: not needed\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/37",
+  "created_at": "2026-11-27T08:40:20Z",
+  "updated_at": "2026-11-27T08:40:49Z"
+}

@@ -86,6 +86,34 @@ func ParseSymbol(symbol string) Symbol {
 	return out
 }
 
+// WithoutVersion returns a global symbol with its version written as "." (no
+// version), and false for a local symbol or one it cannot read. Two indexes of
+// one package built before and after its version changed name the same
+// definition by different symbols; without the version they match
+// (docs/designs/pr-stacks.md, experiment E5).
+func WithoutVersion(symbol string) (string, bool) {
+	if strings.HasPrefix(symbol, "local ") {
+		return "", false
+	}
+	// Find the single spaces that end the third and fourth parts; a space
+	// inside a part is written as two.
+	var ends []int
+	for i := 0; i < len(symbol) && len(ends) < 4; i++ {
+		if symbol[i] != ' ' {
+			continue
+		}
+		if i+1 < len(symbol) && symbol[i+1] == ' ' {
+			i++
+			continue
+		}
+		ends = append(ends, i)
+	}
+	if len(ends) < 4 {
+		return "", false
+	}
+	return symbol[:ends[2]+1] + "." + symbol[ends[3]:], true
+}
+
 // descriptorNames returns the name in each descriptor of a chain.
 //
 // A descriptor is a name followed by a suffix that says what kind of thing it

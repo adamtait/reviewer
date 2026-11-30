@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/adamtait/reviewer/pkg/plugin"
 )
@@ -76,6 +77,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, getenv fu
 	}
 	if o.subcommand == "outcomes" {
 		return outcomes(ctx, o, stdout, stderr, getenv)
+	}
+	if strings.HasPrefix(o.subcommand, "incident ") {
+		return incident(ctx, o, stdout, getenv)
 	}
 	if o.subcommand == "release" {
 		return release(ctx, o, stdout, stderr, getenv)

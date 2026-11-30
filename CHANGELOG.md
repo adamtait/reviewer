@@ -78,6 +78,10 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
   records a deploy from a job that names no `environment:`, and
   `examples/incident.yml` is an incident issue form
   (`docs/release-record.md`; `docs/designs/data-flywheel.md`, FW-4).
+- `reviewer incident open` and `reviewer incident resolve`: another tool, such
+  as an incident tool's automation, opens and closes the incident issue, keyed
+  by its own incident ID so a repeated delivery opens one issue. Needs a token
+  with Issues write; exits 1 if it could not write the record.
 - `reviewer outcomes` reports, per pull request, the author's account type, the
   head and merge commits, CI at the merge commit, rule stages 1 and 2 replayed
   at the revision first reviewed (`--owners-snapshot FILE`, `--agents FILE`),

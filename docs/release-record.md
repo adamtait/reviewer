@@ -86,12 +86,38 @@ empty, because the deploy has happened whatever GitHub thinks of the commit's ch
 
 ## Incidents
 
-[`examples/incident.yml`](../examples/incident.yml) is an issue form with a fixed `incident`
-label and fields for the environment, the suspected deployment, release or commit, and when it
-started. Copy it to `.github/ISSUE_TEMPLATE/incident.yml`. Under the data flywheel design, an
-open issue with that label stops every merge class in the repository from merging without review,
-so a team whose incidents live in another tool has to open one here too, by hand or from that
-tool, for that stop to apply.
+An incident is an open issue with the `incident` label. Under the data flywheel design, while one
+is open no merge class in the repository merges without review, and the trip job records it
+against what shipped. There are two ways to file one, and they make the same record.
 
-Anyone with write access can create a deployment record or an incident issue. Release listings
-and labels accept that; no merge decision reads a deployment record.
+**By hand**, with the issue form [`examples/incident.yml`](../examples/incident.yml): copy it to
+`.github/ISSUE_TEMPLATE/incident.yml`. It sets the label and asks for the environment, the suspected
+deployment, release or commit, and when it started.
+
+**From another tool**, such as an incident tool's automation or a deploy pipeline, with
+`reviewer incident`:
+
+```sh
+reviewer incident open --repo OWNER/REPO --source pagerduty --id Q1W2E3 \
+  --environment production --started 2026-11-30T14:05:00Z --shipped v1.4.0 \
+  --title "Checkout errors" --note "5xx on /checkout"
+reviewer incident resolve --repo OWNER/REPO --source pagerduty --id Q1W2E3
+```
+
+- `--source` and `--id` name the tool and its own ID for the incident. They key the issue, so a
+  webhook delivered twice opens one issue, and `resolve` closes the issue that ID opened, with a
+  comment. A resolve with nothing open does nothing.
+- It needs a token with Issues write on the repository, in `GITHUB_TOKEN`, and nothing more.
+- Unlike the rest of this tool, it exits 1 when it could not write the record, because the
+  caller is automation that has to know.
+- GitHub's issue lists lag a change by a few seconds. `open` and `resolve` wait for them (up to
+  about 20 seconds) so that an open followed quickly by a resolve, or two opens at once, still
+  end with one issue, closed.
+
+Run it wherever the incident tool can run a command or a small script: its own automation step, a
+CI job the tool triggers, or a function a team already runs. This tool runs no service to receive
+webhooks itself (the design's AF-25).
+
+Anyone with write access can open or close an incident issue. Opening one only stops merges;
+closing one early lifts stage 2's stop, but not a pause the trip job has opened, which only a
+reviewed policy change resumes. No merge decision reads a deployment record.

@@ -44,6 +44,13 @@ type options struct {
 	from         string
 	to           string
 	deployment   int64
+	source       string
+	incidentID   string
+	environment  string
+	started      string
+	shipped      string
+	title        string
+	note         string
 	yes          bool
 	version      bool
 }
@@ -67,7 +74,7 @@ flags:
   --write           with baseline, record the measurement
   --since WINDOW    with metrics or outcomes, how far back to look: 7d, 2w, 36h
                     (default: 7d for metrics, 90d for outcomes)
-  --repo OWNER/NAME with metrics, outcomes or release, the repository, overriding config
+  --repo OWNER/NAME with metrics, outcomes, release or incident, the repository, overriding config
   --format NAME     with metrics, outcomes or release, markdown or csv (default: markdown)
   --allowlist DIR   with outcomes, a directory whose files count as docs-only,
                     such as docs/. Repeatable. A directory, never a file
@@ -88,6 +95,15 @@ flags:
   --deployment ID   with release, list what a GitHub deployment shipped: the
                     range since the last successful deployment to the same
                     environment
+  --source NAME, --id ID
+                    with incident, the tool the incident comes from and its own
+                    ID for it, which keys the issue: opening twice opens one
+  --environment ENV, --started TIME, --shipped TEXT, --title TEXT, --note TEXT
+                    with incident open, where it is happening, when it began
+                    (RFC 3339, or a UTC date and time; default now), the
+                    suspected deployment, release or commit, a title and a
+                    description. --note with incident resolve is added to the
+                    closing comment
   --no-invalidate   skip the model lane's second, disproving pass. For debugging
                     what the first pass produces; the run says its findings are
                     unchecked
@@ -107,6 +123,11 @@ subcommands:
                     approval, docs-only candidates, reverts, later changes to
                     their lines and hotfixes, whether the first review changed
                     anything, risk records and risk/ labels. Read-only
+
+  incident open, incident resolve
+                    open or close an incident issue for another tool: an
+                    incident tool's automation, a deploy pipeline or a person.
+                    Needs a token with Issues write. Exits 1 if it could not
 
   release           what a deploy shipped: the merged pull requests between two
                     refs or in one deployment, unreviewed first, with their risk
@@ -148,7 +169,7 @@ they exit 1 when what they check fails.
 // --dry-run unparsed and report it as a stray argument.
 var subcommands = map[string]bool{
 	"init": true, "watch": true, "version": true, "rules": true, "baseline": true,
-	"metrics": true, "outcomes": true, "release": true, "owners": true, "risk": true,
+	"metrics": true, "outcomes": true, "release": true, "incident": true, "owners": true, "risk": true,
 }
 
 // twoWordSubcommands take a second bare word. Recognised before flag parsing for
@@ -156,8 +177,9 @@ var subcommands = map[string]bool{
 // argument, so `reviewer rules test --rules x` would otherwise leave both the word
 // and the flag unparsed.
 var twoWordSubcommands = map[string]map[string]bool{
-	"rules":  {"test": true},
-	"owners": {"check": true},
+	"rules":    {"test": true},
+	"owners":   {"check": true},
+	"incident": {"open": true, "resolve": true},
 }
 
 func parse(args []string, stderr io.Writer) (options, error) {
@@ -211,6 +233,13 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&o.from, "from", "", "")
 	fs.StringVar(&o.to, "to", "", "")
 	fs.Int64Var(&o.deployment, "deployment", 0, "")
+	fs.StringVar(&o.source, "source", "", "")
+	fs.StringVar(&o.incidentID, "id", "", "")
+	fs.StringVar(&o.environment, "environment", "", "")
+	fs.StringVar(&o.started, "started", "", "")
+	fs.StringVar(&o.shipped, "shipped", "", "")
+	fs.StringVar(&o.title, "title", "", "")
+	fs.StringVar(&o.note, "note", "", "")
 	fs.BoolVar(&o.yes, "yes", false, "")
 	fs.BoolVar(&o.version, "version", false, "")
 
@@ -252,10 +281,13 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return options{}, errUsage{fmt.Errorf("release lists a range of refs or a deployment; --since applies to metrics and outcomes")}
 	case (o.since != "" || o.format != "") && !measures(o.subcommand):
 		return options{}, errUsage{fmt.Errorf("--since and --format apply to metrics, outcomes and release")}
+	case (o.source != "" || o.incidentID != "" || o.environment != "" || o.started != "" || o.shipped != "" ||
+		o.title != "" || o.note != "") && !strings.HasPrefix(o.subcommand, "incident "):
+		return options{}, errUsage{fmt.Errorf("--source, --id, --environment, --started, --shipped, --title and --note apply to incident")}
 	case (o.from != "" || o.to != "" || o.deployment != 0) && o.subcommand != "release":
 		return options{}, errUsage{fmt.Errorf("--from, --to and --deployment apply to release")}
-	case o.repo != "" && !measures(o.subcommand):
-		return options{}, errUsage{fmt.Errorf("--repo applies to metrics and outcomes; a review reads the repository from config")}
+	case o.repo != "" && !measures(o.subcommand) && !strings.HasPrefix(o.subcommand, "incident "):
+		return options{}, errUsage{fmt.Errorf("--repo applies to metrics, outcomes, release and incident; a review reads the repository from config")}
 	case len(o.allowlist) > 0 && o.subcommand != "outcomes":
 		return options{}, errUsage{fmt.Errorf("--allowlist applies to outcomes")}
 	case o.unreviewed && o.subcommand != "outcomes":

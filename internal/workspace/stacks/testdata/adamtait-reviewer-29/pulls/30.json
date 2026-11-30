@@ -1,0 +1,34 @@
+{
+  "number": 30,
+  "title": "Add reviewer outcomes, a read-only measurement of merged pull requests",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/03-outcomes",
+    "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+  },
+  "base": {
+    "ref": "risk-merge/02-design",
+    "sha": "156767d54272eca58e5ed873dfb1f14c4ec7d10a"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 3,
+    "size": 10
+  },
+  "changed_files": 10,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-55 of `docs/designs/risk-gated-merge.md`: `reviewer outcomes`, a read-only measurement of merged pull requests. For each one it reports:\n\n- hours to first human approval;\n- whether every file sits under a `--allowlist` directory (docs-only candidates);\n- an outcome label: `reverted`, approximate `hotfixed`, or `clean`;\n- a first-review label: `changed-after-review`, `unchanged-after-review`, `no-review`, or `unknown`.\n\nOutput is a markdown summary or CSV. It makes no write calls. This is the baseline every later step in the design is measured against.\n\nClient changes:\n\n- `ListReviews` is added to `ghclient.Client`.\n- `MergedAt` and `ReviewComment.PullRequestReviewID` are decoded.\n- `ListTimelineEvents` and `CompareFiles` are added to `*REST` only, kept off the review interface.\n- Test doubles in `internal/poller` and `internal/reporters` are updated.\n\nWhere it departs from the plan, and why, is in the commit message. The main departures:\n\n- an `unknown` first-review label for a force-pushed head or a compare that hits the file cap;\n- author and bot reviews are ignored;\n- `--allowlist` takes directories only, with no exclusion syntax yet.\n\n**What it would take to be wrong about this**\n\n`hotfixed` compares line numbers across unrelated patches. A smoke run against this repository labelled 10 of 21 merged PRs `hotfixed`, because consecutive feature PRs edit the same files. Treat that number as noise until the hand-audited sample in the design (A17 in the consolidated review) checks it. The design review in #28 also rates the plan as not ready overall; this layer is the part least affected.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (`make plugin` needs `plugins/typescript/node_modules`). Run separately and passing: `go vet ./...`, `go test ./...`, gofmt, staticcheck, addlicense check, `tools/checkadrs`, `tools/checklicenses`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (four deliberate breaks in the outcomes logic each failed tests)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (not needed: a read-only measurement in the `metrics` pattern)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/30",
+  "created_at": "2026-11-27T06:22:33Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

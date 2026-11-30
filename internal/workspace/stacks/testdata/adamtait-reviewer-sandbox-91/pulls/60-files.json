@@ -1,0 +1,23 @@
+[
+  {
+    "additions": 3,
+    "changes": 3,
+    "deletions": 0,
+    "filename": "src/long/layer-20.ts",
+    "status": "added"
+  },
+  {
+    "additions": 6,
+    "changes": 10,
+    "deletions": 4,
+    "filename": "src/long/shared-a.ts",
+    "status": "modified"
+  },
+  {
+    "additions": 6,
+    "changes": 10,
+    "deletions": 4,
+    "filename": "src/long/shared-b.ts",
+    "status": "modified"
+  }
+]

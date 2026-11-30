@@ -2,7 +2,8 @@
 
 import { type Page, expect, test } from '@playwright/test';
 
-import { fakeApi, indexReady, pullView, recordedRefusal, stream } from './fake-api';
+import type { PullView, StackLayer, StackView } from '../src/api/types';
+import { fakeApi, indexReady, pullView, pullViewStacked, recordedRefusal, stackLabels, stackView, stream } from './fake-api';
 
 // The journeys the design names for the first version of the web application,
 // each run at a desktop size and at 390 points wide (see playwright.config.ts).
@@ -1115,5 +1116,216 @@ test.describe('shortcuts', () => {
     await page.keyboard.press('k');
     await expect(active).toContainText('docs/old.md');
     await expect(cart.getByTestId('merge-pane')).toHaveCount(0);
+  });
+});
+
+// The stack journeys (docs/designs/pr-stacks.md, S2). The recorded stack 5 has
+// #21 at the bottom and #22 on top; #22's pull request view is recorded too.
+
+/** A layer's pull request view, made from the recorded #22 for another layer of the stack. */
+function layerPull(view: StackView, number: number): PullView {
+  const at = view.layers.findIndex((l) => l.number === number);
+  const layer = view.layers[at];
+  if (!layer) throw new Error(`no layer ${String(number)}`);
+  return {
+    ...pullViewStacked,
+    number,
+    title: layer.title,
+    state: layer.state,
+    headSha: layer.headSha,
+    mergeBaseSha: layer.layerBaseSha ?? pullViewStacked.mergeBaseSha,
+    webUrl: pullViewStacked.webUrl.replace(/\d+$/, String(number)),
+    stack: { number: view.number, position: at + 1, size: view.layers.length, trunk: view.trunk },
+  };
+}
+
+function stackWorld(view: StackView = stackView) {
+  const pulls = Object.fromEntries(view.layers.map((l) => [l.number, l.number === 22 ? pullViewStacked : layerPull(view, l.number)]));
+  return { view, pulls };
+}
+
+const strip = (page: Page) => page.getByRole('navigation', { name: /^Stack 5/ });
+
+test.describe('stacks: journey 1, open a layer and move along the stack', () => {
+  test('the strip lists the layers with this one marked, and leads to the next', async ({ page }) => {
+    await fakeApi(page, { stack: stackWorld() });
+    await page.goto('/example/alpha/pull/22');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Price an order');
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
+
+    await strip(page).getByRole('link', { name: /#21/ }).click();
+    await expect(page).toHaveURL('/example/alpha/pull/21');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Add the order type');
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#21');
+  });
+
+  test('a long stack scrolls inside the strip, never the page', async ({ page }) => {
+    const layers: StackLayer[] = Array.from({ length: 30 }, (_, i) => ({
+      ...(stackView.layers[1] as StackLayer),
+      number: i === 29 ? 22 : 100 + i,
+      title: `Layer ${String(i + 1)} with a long title that would not fit on a phone`,
+    }));
+    await fakeApi(page, { stack: stackWorld({ ...stackView, layers }) });
+    await page.goto('/example/alpha/pull/22');
+    await expect(strip(page).locator('li')).toHaveCount(30);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('stacks: journey 4, the author pushes during the review', () => {
+  test('the minute check says which layer moved, and reloading the stack keeps the page', async ({ page }) => {
+    await page.clock.install();
+    const world = await fakeApi(page, { stack: stackWorld() });
+    await page.goto('/example/alpha/pull/22');
+    await expect(strip(page)).toBeVisible();
+
+    const pushed = {
+      ...stackView,
+      identity: 'f'.repeat(64),
+      layers: stackView.layers.map((l) => (l.number === 21 ? { ...l, headSha: 'f'.repeat(40) } : l)),
+    };
+    if (world.stack) world.stack.moved = pushed;
+    const notice = page.getByRole('status').filter({ hasText: 'This stack changed on GitHub' });
+    // The page starts its minute timer once its snapshot is in; under load
+    // that can be after a first jump of the clock, so keep the clock moving
+    // until the check has run.
+    await expect(async () => {
+      await page.clock.fastForward(61_000);
+      await expect(notice).toContainText('#21 moved', { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
+
+    await notice.getByRole('button', { name: 'Reload stack' }).click();
+    await expect(notice).toHaveCount(0);
+    await expect(page).toHaveURL('/example/alpha/pull/22');
+    expect(world.requests.filter((r) => r === 'GET /api/v1/repos/example/alpha/stacks/5').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+test.describe('stacks: journey 8, a merged layer’s page', () => {
+  test('shows the strip with its own entry marked as already merged', async ({ page }) => {
+    const merged: StackLayer = {
+      ...(stackView.layers[0] as StackLayer),
+      number: 20,
+      title: 'Set up the shop',
+      state: 'closed',
+      merged: true,
+      readable: false,
+      upToDate: false,
+      headSha: '9'.repeat(40),
+      changedFiles: 0,
+    };
+    delete merged.layerBaseSha;
+    const view = { ...stackView, layers: [merged, ...stackView.layers] };
+    const world = stackWorld(view);
+    world.pulls[20] = { ...layerPull(view, 20), state: 'closed' };
+    await fakeApi(page, { stack: world });
+    await page.goto('/example/alpha/pull/20');
+    const here = strip(page).locator('li', { has: page.locator('[aria-current="page"]') });
+    await expect(here).toContainText('#20');
+    await expect(here).toContainText('Already merged');
+  });
+});
+
+test.describe('stacks: journey 10, a pull request outside any stack', () => {
+  test('has no strip and asks for no stack', async ({ page }) => {
+    const world = await fakeApi(page, { stack: stackWorld() });
+    await page.goto(pull);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Rename total to sum');
+    await expect(page.getByRole('navigation', { name: /^Stack/ })).toHaveCount(0);
+    expect(world.requests.filter((r) => r.includes('/stacks/'))).toEqual([]);
+  });
+});
+
+test.describe('stacks: layer labels', () => {
+  test('every line of the layer’s change says which layer it came from', async ({ page }) => {
+    const world = stackWorld();
+    const pricing = 'export const tax = 0.2;\nexport const rate = tax;\n';
+    await fakeApi(page, {
+      stack: {
+        ...world,
+        labels: {
+          22: {
+            ...stackLabels,
+            files: [
+              {
+                path: 'src/pricing.ts',
+                default: { kind: 'trunk' },
+                runs: [
+                  { startLine: 0, endLine: 1, label: { kind: 'layer', number: 22 } },
+                  { startLine: 1, endLine: 2, label: { kind: 'unknown', reason: 'out_of_date', layers: [22, 21] } },
+                ],
+              },
+            ],
+          },
+        },
+        files: { [pullViewStacked.headSha]: { 'src/pricing.ts': { path: 'src/pricing.ts', kind: 'text', text: pricing } } },
+      },
+    });
+    await page.goto('/example/alpha/pull/22');
+    const gutter = page.locator('[data-path="src/pricing.ts"] .cm-layer-labels .cm-gutterElement:not([style*="hidden"])');
+    await expect(gutter.nth(0)).toHaveText('#22');
+    await expect(gutter.nth(1)).toHaveText('?');
+    await expect(gutter.nth(1).locator('.layer-label')).toHaveAttribute('title', '#22 is out of date with #21, which changed this file since.');
+    // No gutter cell is empty once the labels are in.
+    for (const text of await gutter.allTextContents()) expect(text.trim()).not.toBe('');
+  });
+});
+
+test.describe('stacks: journey 2, follow a type into the layers that use it', () => {
+  test('find-references on a lower layer lists the uses above it by layer, and opens one at the tip', async ({ page }) => {
+    test.skip(narrow(page), 'a keyboard');
+    const [bottom, top] = stackView.layers;
+    if (!bottom || !top) throw new Error('the recorded stack has two layers');
+    const order = 'export type Order = {};\n';
+    const pricingText = 'import type { Order } from "./order";\n\nexport const tax = (o: Order) => 0.2;\n';
+    const world = stackWorld();
+    const lower = world.pulls[21];
+    if (lower) world.pulls[21] = { ...lower, files: [{ path: 'src/order.ts', previousPath: '', status: 'added' }] };
+    const fake = await fakeApi(page, {
+      stack: {
+        ...world,
+        files: {
+          [bottom.headSha]: { 'src/order.ts': { path: 'src/order.ts', kind: 'text', text: order } },
+          [top.headSha]: {
+            'src/order.ts': { path: 'src/order.ts', kind: 'text', text: order },
+            'src/pricing.ts': { path: 'src/pricing.ts', kind: 'text', text: pricingText },
+          },
+        },
+        labels: { 21: { default: { kind: 'trunk' }, files: [{ path: 'src/order.ts', default: { kind: 'trunk' }, runs: [{ startLine: 0, endLine: 1, label: { kind: 'layer', number: 21 } }] }] } },
+        references: {
+          21: {
+            atLayer: { label: 'index', references: [{ path: 'src/order.ts', line: 0, character: 12, endLine: 0, endCharacter: 17 }], truncated: false, matches: [], matchesTruncated: false },
+            above: [
+              {
+                number: 22,
+                references: [
+                  { path: 'src/pricing.ts', line: 0, character: 14, endLine: 0, endCharacter: 19, sha: top.headSha, layer: { kind: 'layer', number: 22 } },
+                  { path: 'src/pricing.ts', line: 2, character: 23, endLine: 2, endCharacter: 28, sha: top.headSha, layer: { kind: 'layer', number: 22 } },
+                ],
+              },
+            ],
+            aboveFrom: 'index',
+          },
+        },
+      },
+    });
+    await page.goto('/example/alpha/pull/21');
+    const editor = '[data-path="src/order.ts"]';
+    await page.locator(`${editor} .cm-layer-labels`).waitFor();
+    await pressWord(page, editor, 1, 'Order');
+    await page.keyboard.press('g');
+    await page.keyboard.press('r');
+
+    const panel = page.getByRole('region', { name: 'References' });
+    await expect(panel.getByRole('region', { name: 'At #21' })).toBeVisible();
+    const above = panel.getByRole('region', { name: 'Above this layer' });
+    await expect(above).toContainText('2 places in 1 layer.');
+    expect(fake.lookups).toEqual([expect.objectContaining({ kind: 'stack_references', path: 'src/order.ts', line: 0 })]);
+
+    await above.getByRole('region', { name: '#22' }).getByRole('link', { name: /src\/pricing\.ts:3/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/blob/${top.headSha}/src/pricing\\.ts\\?pull=21#L3$`));
+    await expect(page.getByText(/At the stack tip, the head of #22, commit/)).toBeVisible();
+    await expect(page.getByTestId('arrival-layer')).toContainText('This line: #22');
   });
 });

@@ -1,0 +1,39 @@
+{
+  "number": 27,
+  "open": true,
+  "base": {
+    "ref": "stacks/trunk"
+  },
+  "pull_requests": [
+    {
+      "number": 25,
+      "title": "E1: add e1",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/e1-amend",
+        "sha": "2c6fe9fcc70c8209ee150c934ef38e064aec1f0c"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+      }
+    },
+    {
+      "number": 26,
+      "title": "E2: add e2, using e1",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/e2-above",
+        "sha": "a1e9465a161051646179fcfe4974076d8e54ec6c"
+      },
+      "base": {
+        "ref": "stacks/e1-amend",
+        "sha": "2c6fe9fcc70c8209ee150c934ef38e064aec1f0c"
+      }
+    }
+  ]
+}

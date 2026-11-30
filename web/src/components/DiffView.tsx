@@ -5,6 +5,7 @@ import { type Ref, useEffect, useId, useRef, useState } from 'react';
 import { ApiFailure, api, isNotFound } from '../api/client';
 import type { ChangedFile, File, PullView } from '../api/types';
 import { blobUrl } from '../github/links';
+import type { GutterSource } from '../nav/labels';
 import { CodePane, type LineRef, MergePane, type PaneHandle, type SymbolIntent } from './CodePane';
 
 /** Where one side of a changed file is read from. */
@@ -89,6 +90,14 @@ export interface FileDiffProps {
   open?: boolean;
   /** The reader clicked or tapped the file's name, to close it or open it again. */
   onToggle?: () => void;
+  /** Layer labels for the head side, on a stacked layer's page. */
+  labels?: GutterSource | undefined;
+  /**
+   * The merged layers every line of this file comes from, when all of them
+   * are already merged: the file is here only because the layer needs a
+   * rebase, so it is folded under that notice until asked for.
+   */
+  alreadyMerged?: number[] | null | undefined;
   ref?: Ref<PaneHandle>;
 }
 
@@ -108,9 +117,12 @@ export function FileDiff({
   onActivate,
   open = true,
   onToggle,
+  labels,
+  alreadyMerged,
   ref,
 }: FileDiffProps) {
   const [state, setState] = useState<State>({ phase: 'waiting' });
+  const [showMerged, setShowMerged] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [visible, setVisible] = useState(eager === true || typeof IntersectionObserver === 'undefined');
   const bodyId = useId();
@@ -206,7 +218,7 @@ export function FileDiff({
         </button>
       </h3>
       <div className="file-body" id={bodyId} hidden={!open}>
-        {open ? body() : null}
+        {open ? (alreadyMerged && !showMerged ? folded(alreadyMerged) : body()) : null}
       </div>
     </section>
   );
@@ -263,6 +275,7 @@ export function FileDiff({
           onLineAction={act}
           onSymbolAction={symbol}
           tapMenu={tapMenu}
+          labels={labels}
           {...(ref ? { ref } : {})}
         />
       );
@@ -277,8 +290,27 @@ export function FileDiff({
         onLineAction={act}
         onSymbolAction={symbol}
         tapMenu={tapMenu}
+        labels={labels}
         {...(ref ? { ref } : {})}
       />
+    );
+  }
+
+  function folded(layers: number[]) {
+    const names = layers.map((n) => `#${String(n)}`).join(', ');
+    return (
+      <p className="muted pad already-merged">
+        Every line of this file is already merged, in {names}. It is in this layer’s diff because the layer needs a
+        rebase.{' '}
+        <button
+          type="button"
+          onClick={() => {
+            setShowMerged(true);
+          }}
+        >
+          Show it
+        </button>
+      </p>
     );
   }
 

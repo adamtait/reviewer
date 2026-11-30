@@ -1,0 +1,42 @@
+{
+  "states": {
+    "28": {
+      "state": "closed",
+      "merged": true,
+      "up_to_date": false,
+      "readable": false,
+      "changed_files": 0
+    },
+    "29": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "5d2da248ef40e2044eb6419e3b632ad423bbbf80",
+      "changed_files": 1
+    }
+  },
+  "layers": {
+    "29": {
+      "default": "trunk",
+      "files": {
+        "src/f2.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-2 layer 29"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "src/f2.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-2 layer 29"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "808a9caf3f10ad4a1f0c1ed80b4e01f91d176ebf"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-04.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 4;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-d.ts",
+      "patch": "@@ -28,6 +28,8 @@ export function d4(x: number): number {\n   if (x \u003e 0) {\n     return x * 3;  // layer 3\n   }\n+  }\n+  // layer 4 step 1\n   return 0;\n }\n export function d5(x: number): number {\n@@ -44,11 +46,10 @@ export function d6(x: number): number {\n export function d7(x: number): number {\n   if (x \u003e 0) {\n     return x + 7;\n-  }\n+    return x * 4;  // layer 4\n   return 0;\n }\n export function d8(x: number): number {\n-  if (x \u003e 0) {\n     return x + 8;\n   }\n   return 0;",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-e.ts",
+      "patch": "@@ -11,6 +11,8 @@ export function e1(x: number): number {\n   return 0;\n }\n export function e2(x: number): number {\n+  }\n+  // layer 4 step 1\n   if (x \u003e 0) {\n     return x + 2;\n   }\n@@ -31,7 +33,7 @@ export function e4(x: number): number {\n export function e5(x: number): number {\n   if (x \u003e 0) {\n     return x + 5;\n-  }\n+    return x * 4;  // layer 4\n   return 0;\n }\n export function e6(x: number): number {\n@@ -43,7 +45,6 @@ export function e6(x: number): number {\n export function e7(x: number): number {\n   if (x \u003e 0) {\n     return x + 7;\n-  }\n   return 0;\n }\n export function e8(x: number): number {",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "808a9caf3f10ad4a1f0c1ed80b4e01f91d176ebf"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

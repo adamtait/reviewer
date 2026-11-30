@@ -1,0 +1,30 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "67e346750b2ae997b7a7b9180e4a2dda7c50fc25"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-17.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 17;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-c.ts",
+      "patch": "@@ -1,7 +1,9 @@\n export function c0(x: number): number {\n+  }\n+  // layer 17 step 1\n   if (x \u003e 0) {\n     return x + 0;\n-    return x * 7;  // layer 7\n+    return x * 17;  // layer 17\n }\n export function c1(x: number): number {\n   // layer 2 step 1\n@@ -50,13 +52,13 @@ export function c7(x: number): number {\n   }\n   return 0;\n }\n-export function c8(x: number): number {\n   }\n-  // layer 12 step 1\n+  // layer 17 step 1\n+  }\n   if (x \u003e 0) {\n     return x + 8;\n   }\n-    return x * 7;  // layer 7\n+    return x * 17;  // layer 17\n }\n export function c9(x: number): number {\n   if (x \u003e 0) {",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "67e346750b2ae997b7a7b9180e4a2dda7c50fc25"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

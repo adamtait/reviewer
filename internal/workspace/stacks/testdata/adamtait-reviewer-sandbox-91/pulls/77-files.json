@@ -1,0 +1,16 @@
+[
+  {
+    "additions": 3,
+    "changes": 3,
+    "deletions": 0,
+    "filename": "src/long/layer-37.ts",
+    "status": "added"
+  },
+  {
+    "additions": 5,
+    "changes": 8,
+    "deletions": 3,
+    "filename": "src/long/shared-c.ts",
+    "status": "modified"
+  }
+]

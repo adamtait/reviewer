@@ -294,3 +294,94 @@ func TestCLIOutputIsRedacted(t *testing.T) {
 		}
 	})
 }
+
+// With no tools.<provider>.path, each CLI is looked up by its own executable
+// name: Claude Code's is `claude`, not the provider's name.
+func TestTheDefaultExecutableIsTheCLIsOwnName(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"claude", "codex"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+	for _, provider := range []string{"claude-code", "codex"} {
+		cfg := config.Defaults()
+		cfg.LaneB.Enabled, cfg.LaneB.Provider, cfg.LaneB.Model = true, provider, "a-model"
+		if _, err := New(cfg, config.Secrets{}); err != nil {
+			t.Errorf("%s: %v", provider, err)
+		}
+	}
+
+	// Only a `claude-code` on PATH is not Claude Code.
+	other := t.TempDir()
+	if err := os.WriteFile(filepath.Join(other, "claude-code"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", other)
+	cfg := config.Defaults()
+	cfg.LaneB.Enabled, cfg.LaneB.Provider, cfg.LaneB.Model = true, "claude-code", "a-model"
+	if _, err := New(cfg, config.Secrets{}); err == nil || !strings.Contains(err.Error(), "claude is not installed") {
+		t.Errorf("want claude reported missing, got %v", err)
+	}
+}
+
+// codex refuses to run outside a git repository unless told not to check,
+// and the CLI now starts in an empty directory that is not one.
+func TestCodexSkipsTheRepositoryCheck(t *testing.T) {
+	cfg, dir := stub(t, "codex", "#!/bin/sh\n"+
+		"printf '%s' \"$*\" > "+filepath.Join("$(dirname \"$0\")", "argv")+"\n"+
+		"cat > /dev/null\n"+
+		replyFor("codex", "ok")+"\n")
+	p, err := New(cfg, config.Secrets{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Complete(context.Background(), []Message{{Role: RoleUser, Content: "x"}}, Options{Model: "a-model"}); err != nil {
+		t.Fatal(err)
+	}
+	if argv := read(t, filepath.Join(dir, "argv")); !strings.Contains(argv, "--skip-git-repo-check") {
+		t.Errorf("argv = %s", argv)
+	}
+}
+
+// The stream codex 0.167 prints: the answer is an agent_message item, and a
+// failed turn is an error, never a reply. The failure lines are as a real
+// run printed them for a model the account could not use.
+func TestCodexReadsTheCurrentStream(t *testing.T) {
+	ok := `{"type":"thread.started","thread_id":"t"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"reasoning","text":"thinking about it"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"the answer"}}
+{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":2}}`
+	if got, err := codexText(ok); err != nil || got != "the answer" {
+		t.Errorf("got %q, %v", got, err)
+	}
+
+	failed := `{"type":"thread.started","thread_id":"t"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Model metadata for ` + "`m`" + ` not found. Defaulting to fallback metadata; this can degrade performance and cause issues."}}
+{"type":"turn.started"}
+{"type":"error","message":"The 'm' model is not supported when using Codex with a ChatGPT account."}
+{"type":"turn.failed","error":{"message":"The 'm' model is not supported when using Codex with a ChatGPT account."}}`
+	got, err := codexText(failed)
+	if err == nil || got != "" || !strings.Contains(err.Error(), "not supported when using Codex") {
+		t.Errorf("a failed turn must be an error, got %q, %v", got, err)
+	}
+}
+
+// A failure the CLI states on stdout is reported, not its exit status and the
+// first line of stderr.
+func TestCodexReportsTheFailureItStated(t *testing.T) {
+	cfg, _ := stub(t, "codex", "#!/bin/sh\ncat > /dev/null\n"+
+		"echo 'Reading prompt from stdin...' >&2\n"+
+		`echo '{"type":"turn.failed","error":{"message":"The model is not supported when using Codex with a ChatGPT account."}}'`+"\n"+
+		"exit 1\n")
+	p, err := New(cfg, config.Secrets{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = p.Complete(context.Background(), nil, Options{Model: "a-model"})
+	if err == nil || !strings.Contains(err.Error(), "not supported when using Codex") || strings.Contains(err.Error(), "Reading prompt") {
+		t.Errorf("err = %v", err)
+	}
+}

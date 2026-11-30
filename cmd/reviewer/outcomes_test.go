@@ -12,11 +12,14 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/reporters"
+	"github.com/adamtait/reviewer/internal/risk"
 )
 
 // fakeOutcomes stands in for the GitHub reads outcomes makes. Anything not set
@@ -41,6 +44,12 @@ type fakeOutcomes struct {
 	// pulls maps a commit to the pull requests GitHub associates with it. A
 	// commit not set has none, as one pushed straight to the branch does.
 	pulls map[string][]int
+	// commits are each pull request's commits, oldest first.
+	commits map[int][]ghclient.PullCommit
+	// checkRuns and statuses are keyed by commit; ciErr makes both fail.
+	checkRuns map[string][]ghclient.CheckRun
+	statuses  map[string]ghclient.CombinedStatus
+	ciErr     error
 	// failFilesOf makes reading that pull request's files fail with failErr.
 	failFilesOf int
 	failErr     error
@@ -52,6 +61,15 @@ type fakeOutcomes struct {
 	looked     []string
 }
 
+func (f *fakeOutcomes) ListPullRequestCommits(_ context.Context, _ ghclient.Repo, n int) ([]ghclient.PullCommit, bool, error) {
+	return f.commits[n], false, nil
+}
+func (f *fakeOutcomes) ListCheckRuns(_ context.Context, _ ghclient.Repo, sha string) ([]ghclient.CheckRun, bool, error) {
+	return f.checkRuns[sha], false, f.ciErr
+}
+func (f *fakeOutcomes) GetCombinedStatus(_ context.Context, _ ghclient.Repo, sha string) (ghclient.CombinedStatus, error) {
+	return f.statuses[sha], f.ciErr
+}
 func (f *fakeOutcomes) ListPullRequestsUpdatedSince(context.Context, ghclient.Repo, time.Time) ([]ghclient.PullRequest, error) {
 	return f.prs, nil
 }
@@ -169,6 +187,30 @@ func markdown(t *testing.T, f *fakeOutcomes, q outcomeQuery) string {
 	return stdout.String()
 }
 
+// edit is a change that adds one line to a new file of its own, and undo the
+// change that takes it out again: a revert, by content.
+func edit(name string) []ghclient.ChangedFile {
+	return []ghclient.ChangedFile{{Filename: name, Status: "added", Changes: 1, Patch: "@@ -0,0 +1 @@\n+content of " + name}}
+}
+
+func undo(name string) []ghclient.ChangedFile {
+	return []ghclient.ChangedFile{{Filename: name, Status: "removed", Changes: 1, Deletions: 1, Patch: "@@ -1 +0,0 @@\n-content of " + name}}
+}
+
+// reverting gives each pull request named a change, and each revert named
+// with it the undoing of that change.
+func reverting(pairs map[int]int) map[int][]ghclient.ChangedFile {
+	files := map[int][]ghclient.ChangedFile{}
+	for target, by := range pairs {
+		name := fmt.Sprintf("src/f%d.go", target)
+		files[target] = edit(name)
+		if by != 0 {
+			files[by] = undo(name)
+		}
+	}
+	return files
+}
+
 func TestARevertIsRecognised(t *testing.T) {
 	f := &fakeOutcomes{prs: []ghclient.PullRequest{
 		mergedPR(1, "Add widget", "", day0),
@@ -176,7 +218,7 @@ func TestARevertIsRecognised(t *testing.T) {
 		// The short form a person writes by hand.
 		mergedPR(3, "Add gadget", "", day0.AddDate(0, 0, 2)),
 		mergedPR(4, `Revert "Add gadget"`, "Reverts #3", day0.AddDate(0, 0, 3)),
-	}}
+	}, files: reverting(map[int]int{1: 2, 3: 4})}
 	got := measure(t, f)
 	if p := got[1]; p.Outcome != outcomeReverted || p.By != 2 {
 		t.Errorf("#1 = %s by #%d, want reverted by #2", p.Outcome, p.By)
@@ -200,7 +242,7 @@ func TestARevertOfADifferentPullRequestDoesNotMatch(t *testing.T) {
 		mergedPR(17, `Revert "Add widget"`, "Reverts other/repo#1", day0.AddDate(0, 0, 3)),
 		// The body names #1, but this is not a revert.
 		mergedPR(18, "Tidy up after #1", "Reverts #1 in spirit only", day0.AddDate(0, 0, 4)),
-	}}
+	}, files: reverting(map[int]int{1: 0, 15: 16})}
 	got := measure(t, f)
 	if p := got[1]; p.Outcome != outcomeClean {
 		t.Errorf("#1 = %s by #%d, want clean", p.Outcome, p.By)
@@ -224,7 +266,7 @@ func TestAHandWrittenRevertTitleIsRecognised(t *testing.T) {
 		mergedPR(51, "Tidy up; Revert #50 later", "", day0.AddDate(0, 0, 5)),
 		mergedPR(52, "Revert #500", "", day0.AddDate(0, 0, 6)),
 		mergedPR(53, "Revert other/repo#50", "", day0.AddDate(0, 0, 7)),
-	}}
+	}, files: reverting(map[int]int{34: 36, 40: 41, 50: 0})}
 	got := measure(t, f)
 	if p := got[34]; p.Outcome != outcomeReverted || p.By != 36 {
 		t.Errorf("#34 = %s by #%d, want reverted by #36", p.Outcome, p.By)
@@ -234,6 +276,35 @@ func TestAHandWrittenRevertTitleIsRecognised(t *testing.T) {
 	}
 	if p := got[50]; p.Outcome == outcomeReverted {
 		t.Errorf("#50 = reverted by #%d, want not reverted", p.By)
+	}
+}
+
+// A title is a hint and the content decides. A pull request titled as a revert
+// that undoes nothing of its target is not counted as one, and is said; one
+// that undoes part of it, and nothing else there, is.
+func TestARevertIsConfirmedByContent(t *testing.T) {
+	files := reverting(map[int]int{1: 0, 3: 0})
+	files[2] = edit("README.md") // titled as #1's revert, changes something else
+	files[3] = append(files[3], edit("src/g3.go")...)
+	files[4] = undo("src/f3.go") // undoes one of #3's two files
+	f := &fakeOutcomes{prs: []ghclient.PullRequest{
+		mergedPR(1, "Add widget", "", day0),
+		mergedPR(2, `Revert "Add widget"`, "Reverts owner/name#1", day0.AddDate(0, 0, 1)),
+		mergedPR(3, "Add gadget", "", day0.AddDate(0, 0, 2)),
+		mergedPR(4, "Revert #3", "", day0.AddDate(0, 0, 3)),
+	}, files: files}
+	got := measure(t, f)
+	if p := got[1]; p.Outcome == outcomeReverted || p.RevertHint != 2 || p.RevertMatch != "unknown" {
+		t.Errorf("#1 = %s, hint #%d, match %s; want not reverted, hint #2, unknown", p.Outcome, p.RevertHint, p.RevertMatch)
+	}
+	if p := got[3]; p.Outcome != outcomeReverted || p.By != 4 || p.RevertMatch != "partial" {
+		t.Errorf("#3 = %s by #%d, match %s; want reverted by #4, partial", p.Outcome, p.By, p.RevertMatch)
+	}
+	out := markdown(t, f, query(t))
+	for _, want := range []string{"| reverted | 1 |", "| titled as reverted, not confirmed by content | 1 |", "is not counted as reverted"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in:\n%s", want, out)
+		}
 	}
 }
 
@@ -1025,19 +1096,21 @@ func TestMergesWithoutARiskRecordAreListed(t *testing.T) {
 // G6b's check: per risk/ label, how often it fired and whether the pull
 // requests it fired on waited longer for an approval than the rest.
 func TestThePerLabelTable(t *testing.T) {
-	labelled := func(pr ghclient.PullRequest, names ...string) ghclient.PullRequest {
-		for _, n := range names {
-			pr.Labels = append(pr.Labels, ghclient.Label{Name: n})
-		}
-		return pr
-	}
 	prs := []ghclient.PullRequest{
-		labelled(mergedPR(1, "Auth", "", day0), "risk/auth"),
-		labelled(mergedPR(2, "Auth and CI", "", day0.AddDate(0, 0, 1)), "risk/auth", "risk/ci"),
+		mergedPR(1, "Auth", "", day0),
+		mergedPR(2, "Auth and CI", "", day0.AddDate(0, 0, 1)),
 		mergedPR(3, "Plain", "", day0.AddDate(0, 0, 2)),
-		labelled(mergedPR(4, "CI, unapproved", "", day0.AddDate(0, 0, 3)), "risk/ci"),
-		labelled(mergedPR(5, "Docs", "", day0.AddDate(0, 0, 4)), "documentation"),
+		mergedPR(4, "CI, unapproved", "", day0.AddDate(0, 0, 3)),
+		mergedPR(5, "Docs", "", day0.AddDate(0, 0, 4)),
 	}
+	// The labels come from the hidden list in the tool's own comment. #5's
+	// label is on the pull request, where anybody can set it, and #3's list
+	// is in a comment somebody else wrote: neither counts.
+	record := func(login string, labels ...risk.Label) []ghclient.IssueComment {
+		return []ghclient.IssueComment{{Body: reporters.RenderRisk(reporters.RiskComment{HeadSHA: "x", Owned: labels}),
+			User: ghclient.User{Login: login, Type: "Bot"}}}
+	}
+	prs[4].Labels = []ghclient.Label{{Name: "risk/data"}}
 	approvedAfter := func(pr ghclient.PullRequest, hours int) []ghclient.Review {
 		return []ghclient.Review{reviewBy(int64(pr.Number), "bob", "APPROVED", pr.Head.SHA,
 			pr.CreatedAt.Add(time.Duration(hours)*time.Hour))}
@@ -1050,8 +1123,16 @@ func TestThePerLabelTable(t *testing.T) {
 			3: approvedAfter(prs[2], 4),
 			5: approvedAfter(prs[4], 6),
 		},
+		issueComments: map[int][]ghclient.IssueComment{
+			1: record("reviewer-bot", risk.LabelAuth),
+			2: record("reviewer-bot", risk.LabelAuth, risk.LabelCI),
+			3: record("mallory", risk.LabelData),
+			4: record("reviewer-bot", risk.LabelCI),
+		},
 	}
-	out := markdown(t, f, query(t))
+	q := query(t)
+	q.Self = "reviewer-bot"
+	out := markdown(t, f, q)
 	for _, want := range []string{
 		"## Risk labels",
 		"| label | pull requests | median hours to first approval, with | without |",
@@ -1059,17 +1140,25 @@ func TestThePerLabelTable(t *testing.T) {
 		"| risk/auth | 2 of 5 | 2.0 | 4.0 |",
 		// #4 fired the label but was never approved, so it has no time.
 		"| risk/ci | 2 of 5 | 10.0 | 4.0 |",
+		// What became of them, out of the pull requests carrying each.
+		"| label | reverted | hotfixed | modified-later |",
+		"| risk/auth | 0 of 2 | 0 of 2 | 0 of 2 |",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "| documentation |") {
-		t.Errorf("a label outside risk/ has a row:\n%s", out)
+	if strings.Contains(out, "| risk/data |") {
+		t.Errorf("a label from the pull request or from somebody else's comment has a row:\n%s", out)
 	}
 
-	f.prs = []ghclient.PullRequest{mergedPR(1, "Plain", "", day0)}
-	if out := markdown(t, f, query(t)); !strings.Contains(out, "No merged pull request read carried a `risk/` label.") {
+	// Without the tool's login no list can be trusted, and that is said.
+	if out := markdown(t, f, query(t)); !strings.Contains(out, "this tool's login is not known") || strings.Contains(out, "| risk/auth |") {
+		t.Errorf("want no labels read without the login:\n%s", out)
+	}
+
+	f.prs = []ghclient.PullRequest{mergedPR(3, "Plain", "", day0)}
+	if out := markdown(t, f, q); !strings.Contains(out, "No merged pull request read has a `risk/` label") {
 		t.Errorf("want the absence of labels said:\n%s", out)
 	}
 }
@@ -1098,10 +1187,10 @@ func TestARateLimitMidwayPrintsWhatWasReadAndSaysWhatWasNot(t *testing.T) {
 	if !strings.Contains(out, "Not read: #2 and #3") || !strings.Contains(out, "rate limit") {
 		t.Errorf("want what was not read, and why:\n%s", out)
 	}
-	// #1 was read, and its revert is known from the list even though the
-	// revert's own details were not read.
-	if !strings.Contains(out, "| reverted | 1 |") {
-		t.Errorf("the readable pull request's outcome was lost:\n%s", out)
+	// #1 was read, and the list names its revert, but the revert's files
+	// were not read, so nothing confirms it: it is said, not counted.
+	if !strings.Contains(out, "| reverted | 0 |") || !strings.Contains(out, "| titled as reverted, not confirmed by content | 1 |") {
+		t.Errorf("want the unread revert said and not counted:\n%s", out)
 	}
 	if !strings.Contains(stderr.String(), "incomplete") {
 		t.Errorf("want the gap on stderr too:\n%s", stderr.String())
@@ -1182,6 +1271,7 @@ func TestOutcomesCSVHasOneRowPerPullRequest(t *testing.T) {
 		issueComments: map[int][]ghclient.IssueComment{
 			1: {{Body: "<!-- rv:risk -->", User: ghclient.User{Login: "reviewer-bot"}}},
 		},
+		files: reverting(map[int]int{1: 2}),
 	}
 	var stdout, stderr bytes.Buffer
 	if err := reportOutcomes(context.Background(), f, outcomesRepo, query(t), "csv", &stdout, &stderr); err != nil {
@@ -1192,18 +1282,21 @@ func TestOutcomesCSVHasOneRowPerPullRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := strings.Join(rows[0], ","); got != "number,merged_at,ready_at,first_approval_at,hours_to_first_approval,"+
-		"docs_only_strict,docs_only_native,outcome,outcome_by,not_checked,first_review,risk_record,from_fork,risk_labels" {
+		"docs_only_strict,docs_only_native,outcome,outcome_by,not_checked,first_review,risk_record,from_fork,risk_labels,"+
+		"author_type,head_sha,merge_sha,ci_at_merge,stage1,stage2,risk_labels_tool,reviewer_agent_trailers,revert_match" {
 		t.Fatalf("header = %s", got)
 	}
 	if len(rows) != 3 {
 		t.Fatalf("want a header and two rows, got %v", rows)
 	}
 	if got := strings.Join(rows[1], ","); got != "1,2026-10-01T09:00:00Z,2026-09-29T09:00:00Z,2026-09-29T10:00:00Z,"+
-		"1.0000,false,false,reverted,2,,unchanged-after-review,true,false,risk/auth;risk/ci" {
+		"1.0000,false,false,reverted,2,,unchanged-after-review,true,false,risk/auth;risk/ci,"+
+		"User,head1,merge1,none,no-owners-snapshot,pass,,unknown,reverted" {
 		t.Errorf("row 1 = %s", got)
 	}
 	// No approval is an empty field, not a zero a spreadsheet would average in.
-	if got := strings.Join(rows[2], ","); got != "2,2026-10-02T09:00:00Z,,,,false,false,clean,,,no-review,false,false," {
+	if got := strings.Join(rows[2], ","); got != "2,2026-10-02T09:00:00Z,,,,false,false,clean,,,no-review,false,false,,"+
+		"User,head2,merge2,none,no-owners-snapshot,not-a-plain-edit,,," {
 		t.Errorf("row 2 = %s", got)
 	}
 	// A CSV has nowhere to carry the caveat, so it goes to stderr.
@@ -1321,8 +1414,24 @@ func TestOutcomesRunsAgainstTheAPI(t *testing.T) {
 			_ = json.NewEncoder(w).Encode([]map[string]any{{
 				"event": "ready_for_review", "created_at": merged.Add(-4 * time.Hour).Format(time.RFC3339)}})
 		case strings.HasSuffix(r.URL.Path, "/issues/1/comments"):
-			_ = json.NewEncoder(w).Encode([]map[string]any{{"id": 7, "body": "<!-- rv:risk -->\nTouches docs.",
+			_ = json.NewEncoder(w).Encode([]map[string]any{{"id": 7,
+				"body": "<!-- rv:risk -->\nTouches auth.\n\n<!-- rv:risk-incomplete history -->\n<!-- rv:risk-labels risk/auth -->",
 				"user": map[string]string{"login": "reviewer-bot", "type": "Bot"}}})
+		case strings.HasSuffix(r.URL.Path, "/pulls/1/commits"):
+			_ = json.NewEncoder(w).Encode([]map[string]any{{"sha": "abc",
+				"commit": map[string]any{"message": "Add docs\n\nCo-authored-by: Claude <noreply@anthropic.com>"},
+				"author": map[string]string{"login": "alice"}}})
+		case strings.HasSuffix(r.URL.Path, "/pulls/4/commits"):
+			_ = json.NewEncoder(w).Encode([]map[string]any{{"sha": "def", "commit": map[string]any{"message": "Fix"},
+				"author": map[string]string{"login": "carol"}}})
+		case strings.HasSuffix(r.URL.Path, "/commits/m1/check-runs"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"total_count": 1,
+				"check_runs": []map[string]string{{"name": "test", "status": "completed", "conclusion": "success"}}})
+		case strings.HasSuffix(r.URL.Path, "/commits/m4/check-runs"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"total_count": 1,
+				"check_runs": []map[string]string{{"name": "test", "status": "completed", "conclusion": "failure"}}})
+		case strings.HasSuffix(r.URL.Path, "/status"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"state": "pending", "statuses": []any{}})
 		case strings.HasSuffix(r.URL.Path, "/issues/4/comments"):
 			_ = json.NewEncoder(w).Encode([]map[string]any{})
 		case strings.HasSuffix(r.URL.Path, "/compare/b4...def"):
@@ -1381,7 +1490,16 @@ func TestOutcomesRunsAgainstTheAPI(t *testing.T) {
 		"| hotfixed | 1 |",
 		"| clean | 1 |",
 		"1 of 2 merged pull requests read have no `<!-- rv:risk -->` comment by `reviewer-bot`: #4.",
-		"| risk/docs | 1 of 2 | 3.0 | n/a |",
+		// From the hidden list in the tool's own comment, not the
+		// pull request's risk/docs label.
+		"| risk/auth | 1 of 2 | 3.0 | n/a |",
+		// #1 carried it, and #4 hotfixed #1.
+		"| risk/auth | 0 of 1 | 1 of 1 | 0 of 1 |",
+		"1 risk record read only part of the file history",
+		"| CI at the merge commit: success | 1 |",
+		"| CI at the merge commit: failure | 1 |",
+		"## Rule stages",
+		"| stage 1: no-owners-snapshot | 2 |",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s\nstderr:\n%s", want, out, stderr.String())
@@ -1392,5 +1510,252 @@ func TestOutcomesRunsAgainstTheAPI(t *testing.T) {
 	}
 	if writes != 0 {
 		t.Errorf("made %d writes; outcomes is read-only", writes)
+	}
+}
+
+const stageSnapshot = `version: 1
+made_at: 2026-11-01T00:00:00Z
+made_by: alice
+rules:
+  - pattern: "*"
+    owners: ["@alice"]
+  - pattern: /src/payments/
+    owners: ["@carol"]
+`
+
+const stageAgents = `version: 1
+agents:
+  - login: docs-bot[bot]
+    accountable: alice
+    tier: bot
+`
+
+func stageQuery(t *testing.T) outcomeQuery {
+	t.Helper()
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		path := dir + "/" + name
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	snapshot, agents, err := readStageFiles(write("s.yaml", stageSnapshot), write("a.yaml", stageAgents))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := query(t)
+	q.Snapshot, q.Agents = snapshot, agents
+	return q
+}
+
+func commitsBy(login string, shas ...string) []ghclient.PullCommit {
+	var out []ghclient.PullCommit
+	for _, sha := range shas {
+		c := ghclient.PullCommit{SHA: sha, Author: &ghclient.User{Login: login}}
+		c.Commit.Message = "work"
+		out = append(out, c)
+	}
+	return out
+}
+
+// The rule stages are replayed at the revision a person first reviewed, with
+// the files and commits it had then, not the merged head's.
+func TestRuleStagesAreReplayedAtTheRevisionFirstReviewed(t *testing.T) {
+	bot := mergedPR(4, "Docs", "", day0.AddDate(0, 0, 3))
+	bot.User = ghclient.User{Login: "docs-bot[bot]", Type: "Bot"}
+	stranger := mergedPR(5, "Docs", "", day0.AddDate(0, 0, 4))
+	stranger.User = ghclient.User{Login: "other[bot]", Type: "Bot"}
+	f := &fakeOutcomes{
+		prs: []ghclient.PullRequest{
+			mergedPR(1, "Owned code, reviewed early", "", day0),
+			mergedPR(2, "Payments", "", day0.AddDate(0, 0, 1)),
+			mergedPR(3, "A force-pushed revision", "", day0.AddDate(0, 0, 2)),
+			bot, stranger,
+			mergedPR(6, "With somebody else's commit", "", day0.AddDate(0, 0, 5)),
+		},
+		files: map[int][]ghclient.ChangedFile{
+			// The merged head of #1 touches a workflow, but the revision
+			// first reviewed did not: that revision is what is replayed.
+			1: {file("src/a.go", "modified", "@@ -1 +1 @@\n-a\n+b"), file(".github/workflows/ci.yml", "modified", "@@ -1 +1 @@\n-a\n+b")},
+			2: {file("src/payments/charge.go", "modified", "@@ -1 +1 @@\n-a\n+b")},
+			3: {file("src/a.go", "modified", "@@ -1 +1 @@\n-a\n+b")},
+			4: {file("docs/a.md", "modified", "@@ -1 +1 @@\n-a\n+b")},
+			5: {file("docs/a.md", "modified", "@@ -1 +1 @@\n-a\n+b")},
+			6: {file("src/a.go", "modified", "@@ -1 +1 @@\n-a\n+b")},
+		},
+		compare: map[string][]ghclient.ChangedFile{
+			"base1...early1": {file("src/a.go", "modified", "@@ -1 +1 @@\n-a\n+b")},
+		},
+		reviews: map[int][]ghclient.Review{
+			1: {reviewBy(1, "bob", "APPROVED", "early1", day0.Add(-24*time.Hour))},
+			3: {reviewBy(3, "bob", "COMMENTED", "gone3", day0.AddDate(0, 0, 1))},
+		},
+		commits: map[int][]ghclient.PullCommit{
+			1: commitsBy("alice", "early1", "head1"),
+			2: commitsBy("alice", "head2"),
+			4: commitsBy("docs-bot[bot]", "head4"),
+			5: commitsBy("other[bot]", "head5"),
+			6: append(commitsBy("alice", "c6"), commitsBy("mallory", "head6")...),
+		},
+	}
+	report := measureOutcomes(context.Background(), f, outcomesRepo, stageQuery(t))
+	got := map[int][2]string{}
+	for _, p := range report.PRs {
+		got[p.Number] = [2]string{p.Stage1, p.Stage2}
+	}
+	for n, want := range map[int][2]string{
+		1: {"pass", "pass"},
+		2: {"not-owner", "pass"},
+		3: {"unknown", "unknown"},
+		4: {"pass", "pass"},
+		5: {"bot-not-registered", "pass"},
+		6: {"commit-author-differs", "pass"},
+	} {
+		if got[n] != want {
+			t.Errorf("#%d: stages %v, want %v", n, got[n], want)
+		}
+	}
+
+	out := markdown(t, f, stageQuery(t))
+	for _, want := range []string{"| both | 2 of 6 |", "| stage 1: not-owner | 1 |", "Not checked, because a replay cannot know them: write permission"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in:\n%s", want, out)
+		}
+	}
+}
+
+func TestCIConclusion(t *testing.T) {
+	run := func(status, conclusion string) ghclient.CheckRun {
+		return ghclient.CheckRun{Name: "x", Status: status, Conclusion: conclusion}
+	}
+	statuses := func(states ...string) ghclient.CombinedStatus {
+		var c ghclient.CombinedStatus
+		for _, s := range states {
+			c.Statuses = append(c.Statuses, struct {
+				Context string `json:"context"`
+				State   string `json:"state"`
+			}{"ci", s})
+		}
+		return c
+	}
+	for _, tc := range []struct {
+		name   string
+		runs   []ghclient.CheckRun
+		more   bool
+		status ghclient.CombinedStatus
+		want   string
+	}{
+		{"nothing ran", nil, false, statuses(), ciNone},
+		{"all passed", []ghclient.CheckRun{run("completed", "success"), run("completed", "skipped")}, false, statuses("success"), ciSuccess},
+		{"a run failed", []ghclient.CheckRun{run("completed", "success"), run("completed", "timed_out")}, false, statuses(), ciFailure},
+		{"a status errored", []ghclient.CheckRun{run("completed", "success")}, false, statuses("error"), ciFailure},
+		{"one still running", []ghclient.CheckRun{run("completed", "success"), run("in_progress", "")}, false, statuses(), ciNone},
+		{"more than were read", []ghclient.CheckRun{run("completed", "success")}, true, statuses(), ciNone},
+	} {
+		if got := ciConclusion(tc.runs, tc.more, tc.status); got != tc.want {
+			t.Errorf("%s: %s, want %s", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A token that cannot read checks leaves CI unknown and the run going.
+func TestCIThatCannotBeReadIsUnknown(t *testing.T) {
+	f := &fakeOutcomes{prs: []ghclient.PullRequest{mergedPR(1, "Add widget", "", day0)}, ciErr: errors.New("403 Resource not accessible")}
+	got := measure(t, f)
+	if got[1].CI != ciUnknown {
+		t.Errorf("CI = %s, want unknown", got[1].CI)
+	}
+	if out := markdown(t, f, query(t)); !strings.Contains(out, "| CI at the merge commit: unknown | 1 |") || !strings.Contains(out, "403 Resource not accessible") {
+		t.Errorf("want the unknown CI counted and why said:\n%s", out)
+	}
+}
+
+// Whether the first reviewer's own pull requests carry an agent's trailer.
+func TestReviewerAgentTrailers(t *testing.T) {
+	byBob := mergedPR(2, "Bob's", "", day0.AddDate(0, 0, 1))
+	byBob.User.Login = "bob"
+	byCarol := mergedPR(3, "Carol's", "", day0.AddDate(0, 0, 2))
+	byCarol.User.Login = "carol"
+	trailed := commitsBy("bob", "head2")
+	trailed[0].Commit.Message = "Add x\n\nCo-authored-by: Claude Opus <noreply@anthropic.com>"
+	f := &fakeOutcomes{
+		prs: []ghclient.PullRequest{mergedPR(1, "Alice's", "", day0), byBob, byCarol, mergedPR(4, "Alice's too", "", day0.AddDate(0, 0, 3))},
+		reviews: map[int][]ghclient.Review{
+			1: {reviewBy(1, "bob", "APPROVED", "head1", day0.Add(-time.Hour))},
+			2: {reviewBy(2, "carol", "APPROVED", "head2", day0)},
+			3: {reviewBy(3, "dave", "APPROVED", "head3", day0)},
+		},
+		commits: map[int][]ghclient.PullCommit{2: trailed, 3: commitsBy("carol", "head3")},
+	}
+	got := measure(t, f)
+	for n, want := range map[int]string{1: "yes", 2: "no", 3: "unknown", 4: ""} {
+		if got[n].AgentTrailers != want {
+			t.Errorf("#%d: %q, want %q", n, got[n].AgentTrailers, want)
+		}
+	}
+}
+
+// --by-bot groups by bot account: what a bot is onboarded with.
+func TestOutcomesByBot(t *testing.T) {
+	botPR := func(n int, login, title, body string, at time.Time) ghclient.PullRequest {
+		pr := mergedPR(n, title, body, at)
+		pr.User = ghclient.User{Login: login, Type: "Bot"}
+		return pr
+	}
+	files := reverting(map[int]int{2: 3})
+	f := &fakeOutcomes{
+		prs: []ghclient.PullRequest{
+			mergedPR(1, "A person's", "", day0),
+			botPR(2, "docs-bot[bot]", "Update docs", "", day0.AddDate(0, 0, 1)),
+			mergedPR(3, `Revert "Update docs"`, "Reverts #2", day0.AddDate(0, 0, 2)),
+			botPR(4, "docs-bot[bot]", "Update docs again", "", day0.AddDate(0, 0, 3)),
+			botPR(5, "deps-bot[bot]", "Bump x", "", day0.AddDate(0, 0, 4)),
+		},
+		files:   files,
+		reviews: map[int][]ghclient.Review{4: {reviewBy(4, "bob", "CHANGES_REQUESTED", "head4", day0.AddDate(0, 0, 2))}},
+	}
+	q := stageQuery(t)
+	q.ByBot = true
+	out := markdown(t, f, q)
+	for _, want := range []string{
+		"# Merged pull requests by bot account",
+		"| deps-bot[bot] | 1 | 0 | 0 | 0 | 0 | no |",
+		"| docs-bot[bot] | 2 | 1 | 0 | 0 | 1 | yes |",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in:\n%s", want, out)
+		}
+	}
+	var stdout, stderr bytes.Buffer
+	if err := reportOutcomes(context.Background(), f, outcomesRepo, q, "csv", &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	if got := stdout.String(); !strings.HasPrefix(got, "account,merged,reverted,hotfixed,modified_later,changes_requested,in_agent_register\n") ||
+		!strings.Contains(got, "docs-bot[bot],2,1,0,0,1,yes\n") {
+		t.Errorf("csv:\n%s", got)
+	}
+}
+
+func TestOutcomesStageFlagsAreCheckedFirst(t *testing.T) {
+	dir := t.TempDir()
+	bad := dir + "/bad.yaml"
+	if err := os.WriteFile(bad, []byte("version: 2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"outcomes", "--owners-snapshot", dir + "/missing.yaml"},
+		{"outcomes", "--owners-snapshot", bad},
+		{"outcomes", "--agents", bad},
+		{"outcomes", "--by-bot", "--only-unreviewed"},
+		{"metrics", "--by-bot"},
+		{"risk", "--pr", "1", "--agents", bad},
+	} {
+		var stdout, stderr bytes.Buffer
+		err := run(context.Background(), args, &stdout, &stderr, noEnv)
+		var usageErr errUsage
+		if !errors.As(err, &usageErr) {
+			t.Errorf("%v: want a usage error, got %v", args, err)
+		}
 	}
 }

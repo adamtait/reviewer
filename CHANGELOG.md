@@ -47,6 +47,15 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Changed
 
+- **`reviewer outcomes` confirms a revert by its content.** A pull request is
+  `reverted` only when the later pull request its title or description names
+  undoes it in content: every file, or part of one and nothing else there.
+  One titled as a revert whose content does not bear it out, or that was not
+  read, is counted apart and judged like any other later change.
+- **`reviewer outcomes` reads risk labels from the tool's own comment.** The
+  per-label tables count the labels in the hidden list of the risk comment by
+  this tool's login, not the pull request's labels, which anybody can set.
+  Without the login, no list is trusted and the report says so.
 - **`reviewer risk` reads history as it was at the merge base.** The 180 days
   in which a revert sets `risk/history` now end when the merge base was made,
   not when the job runs, so a record computed for an older pull request, as a
@@ -63,6 +72,14 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- `reviewer outcomes` reports, per pull request, the author's account type, the
+  head and merge commits, CI at the merge commit, rule stages 1 and 2 replayed
+  at the revision first reviewed (`--owners-snapshot FILE`, `--agents FILE`),
+  the risk labels from the tool's own comment, whether the first reviewer's own
+  pull requests carry an agent's `Co-authored-by` trailer, and what the content
+  says of a titled revert; a per-label table of reverted, hotfixed and
+  modified-later; and, with `--by-bot`, one row per bot account
+  (`docs/designs/data-flywheel.md`, FW-2).
 - Questions across a stack in the review workspace (`docs/designs/pr-stacks.md`,
   stage S5): from a layer's page the assistant can read the stack's tip and
   list the stack's layers and which layer a line came from; every excerpt

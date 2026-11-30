@@ -252,7 +252,7 @@ func zipped(t *testing.T, files map[string][]byte) []byte {
 	return buf.Bytes()
 }
 
-func revert(subject string) ghclient.Commit {
+func revertCommit(subject string) ghclient.Commit {
 	var c ghclient.Commit
 	c.SHA = "r1"
 	c.Commit.Message = subject + "\n\nThis reverts commit x."
@@ -278,7 +278,7 @@ func happyRisk(t *testing.T) *fakeRisk {
 			".github/CODEOWNERS": "* @o/team\n",
 		},
 		commits: map[string][]ghclient.Commit{
-			"src/auth/session.ts": {revert(`Revert "Add sessions"`)},
+			"src/auth/session.ts": {revertCommit(`Revert "Add sessions"`)},
 		},
 		runs: []ghclient.WorkflowRun{{
 			ID: 3, HeadSHA: riskMergeBase, Event: "push", Path: ".github/workflows/review-index.yml",
@@ -534,7 +534,7 @@ func TestRiskHistoryReadsTheTwentyMostChanged(t *testing.T) {
 		f.files = append(f.files, ghclient.ChangedFile{Filename: fmt.Sprintf("docs/f%02d.md", i), Status: "modified", Changes: i})
 	}
 	f.pr.ChangedFiles = len(f.files)
-	f.commits = map[string][]ghclient.Commit{"docs/f01.md": {revert(`Revert "x"`)}} // least changed: not read
+	f.commits = map[string][]ghclient.Commit{"docs/f01.md": {revertCommit(`Revert "x"`)}} // least changed: not read
 	f.pr.Labels = []ghclient.Label{{Name: "risk/history"}}
 	f.comments = []ghclient.IssueComment{ownComment(f, risk.LabelHistory)}
 	runJob(t, f, false)
@@ -570,7 +570,7 @@ func TestRiskCappedHistoryStillLabelsWhatItRead(t *testing.T) {
 		f.files = append(f.files, ghclient.ChangedFile{Filename: fmt.Sprintf("docs/f%02d.md", i), Status: "modified", Changes: 100 + i})
 	}
 	f.pr.ChangedFiles = len(f.files)
-	f.commits = map[string][]ghclient.Commit{"docs/f25.md": {revert(`Revert "x"`)}} // most changed: read
+	f.commits = map[string][]ghclient.Commit{"docs/f25.md": {revertCommit(`Revert "x"`)}} // most changed: read
 	runJob(t, f, false)
 	if !contains(labelsOf(f.added), risk.LabelHistory) {
 		t.Errorf("added %v; want risk/history from the file that was read", f.added)

@@ -1,0 +1,34 @@
+{
+  "number": 12,
+  "title": "A3: add quote, using withTax and makeOrder",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "stacks/a3-api",
+    "sha": "606c41aa9b6f51868d11756e9350a76345d4cfb1"
+  },
+  "base": {
+    "ref": "stacks/a2-pricing",
+    "sha": "c2e4950a0a5cd2dcea3c98a59e4fb853b8ba1fee"
+  },
+  "stack": {
+    "base": {
+      "ref": "stacks/trunk",
+      "sha": "539c8aee968e8e76edf707d5e4e2f578c6fb4d07"
+    },
+    "id": 4266124,
+    "number": 13,
+    "position": 3,
+    "size": 3
+  },
+  "changed_files": 1,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "<sub>Stack created with <a href=\"https://github.com/github/gh-stack\">GitHub Stacks CLI</a> • <a href=\"https://gh.io/stacks-feedback\">Give Feedback 💬</a></sub>",
+  "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/12",
+  "created_at": "2026-11-28T00:02:33Z",
+  "updated_at": "2026-11-28T01:28:35Z"
+}

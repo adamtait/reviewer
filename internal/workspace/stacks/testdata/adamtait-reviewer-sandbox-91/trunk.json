@@ -1,0 +1,10 @@
+{
+  "ref": "refs/heads/stacks/trunk",
+  "node_id": "REF_kwDOV94nDLdyZWZzL2hlYWRzL3N0YWNrcy90cnVuaw",
+  "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/git/refs/heads/stacks/trunk",
+  "object": {
+    "sha": "e73cde894b0a5a00344270f65d39044dfbf48037",
+    "type": "commit",
+    "url": "https://api.github.com/repos/adamtait/reviewer-sandbox/git/commits/e73cde894b0a5a00344270f65d39044dfbf48037"
+  }
+}

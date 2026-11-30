@@ -11,11 +11,14 @@ import { IndexStatus } from '../components/IndexStatus';
 import { Link } from '../components/Link';
 import { type LookupResult, LookupResults, ReportWrong } from '../components/References';
 import { SearchPanel } from '../components/SearchPanel';
+import { Notice as StackNotice } from '../components/StackStrip';
 import { ShortcutHelp } from '../components/ShortcutHelp';
 import { blobUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
-import { type Quoted, useConversation } from '../nav/conversation';
+import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
+import { gutterLabel } from '../nav/labels';
+import { useStack } from '../nav/stack';
 import {
   type Context,
   type Origin,
@@ -56,7 +59,8 @@ const whyNoText: Record<Exclude<File['kind'], 'text'>, string> = {
 /** One file at one commit: where a search result or a "go to" lands, often outside the pull request's changes. */
 export function CodeView({ owner, repo, sha, path, line, pull, assistant = false }: CodeViewProps) {
   const available: ReadonlySet<Action> = new Set<Action>(assistant ? [...always, 'ask'] : always);
-  const conversation = useConversation(owner, repo, pull);
+  const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
+  const conversation = useConversation(owner, repo, pull, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [from, setFrom] = useState<PullView | null>(null);
@@ -104,6 +108,43 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
       controller.abort();
     };
   }, [owner, repo, pull]);
+
+  // A file opened from a layer's page makes the same check against the stack
+  // as the page did, through the pull request it came from.
+  const stack = useStack(owner, repo, from);
+  const snapshot = stack.state.phase === 'ready' ? stack.state.snapshot : null;
+  const { markChanged } = stack;
+  // A commit of the snapshot that GitHub no longer serves means the stack
+  // moved on: say so rather than only "not found".
+  useEffect(() => {
+    if (state.phase === 'notfound' && snapshot?.layers.some((l) => l.headSha === sha || l.layerBaseSha === sha)) markChanged();
+  }, [state.phase, snapshot, sha, markChanged]);
+
+  // The commit this page shows, named by its place in the stack when it is a
+  // layer's head: "stack tip, head of #107", not only a hash.
+  const shownLayer = snapshot?.layers.find((l) => l.headSha === sha);
+  const commitName = shownLayer
+    ? `${sha === snapshot?.tip ? 'the stack tip, ' : ''}the head of #${String(shownLayer.number)}`
+    : null;
+
+  // A question from this page names the stack only when the page shows the
+  // layer's own head; at any other commit it is today's question.
+  useEffect(() => {
+    const here = snapshot?.layers.find((l) => l.number === pull);
+    const current = stack.state.phase === 'ready' && stack.state.notice?.kind !== 'changed';
+    setStackOptions(
+      from?.stack && snapshot
+        ? {
+            number: from.stack.number,
+            handle:
+              current && here?.state === 'open' && here.readable && here.headSha === sha
+                ? { number: snapshot.number, identity: snapshot.identity }
+                : null,
+            onStackError: stack.report,
+          }
+        : undefined,
+    );
+  }, [snapshot, stack.state, stack.report, from, pull, sha]);
 
   const back = pull ? href({ view: 'pull', owner, repo, number: pull }) : null;
 
@@ -184,7 +225,19 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     },
   });
 
-  if (state.phase === 'notfound') return <NotFound />;
+  const stackNotice =
+    stack.state.phase === 'ready' && stack.state.notice ? (
+      <StackNotice notice={stack.state.notice} order={stack.state.snapshot.layers.map((l) => l.number)} onReload={stack.reload} />
+    ) : null;
+
+  if (state.phase === 'notfound') {
+    return (
+      <>
+        {stackNotice}
+        <NotFound />
+      </>
+    );
+  }
 
   const inChange = from?.files.some((f) => (sha === from.headSha ? f.path === path : (f.previousPath || f.path) === path)) ?? null;
 
@@ -235,6 +288,7 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     <div className={`code-view${panel === 'search' || panel === 'lookup' || panel === 'assistant' ? ' with-panel' : ''}`}>
       <main>
         <header className="code-header">
+          {stackNotice}
           {how ? (
             // One action back to the same place: the history entry the lookup left.
             <a
@@ -254,7 +308,7 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
           ) : null}
           <h1 className="file-path">{path}</h1>
           <p className="muted">
-            At commit <code>{sha.slice(0, 7)}</code>.
+            At {commitName ? <>{commitName}, </> : null}commit <code>{sha.slice(0, 7)}</code>.
             {inChange === false ? <span className="badge outside"> Outside this pull request’s changes</span> : null}
             {from && sha === from.mergeBaseSha ? <span className="badge"> Before the change</span> : null}
           </p>
@@ -267,6 +321,12 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
                 checked.
               </span>
               <ReportWrong context={context} how={how} />
+              {how.layer ? (
+                <p className="muted" data-testid="arrival-layer">
+                  This line: {gutterLabel(how.layer, from?.number ?? 0).text}
+                  {how.layer.kind === 'unknown' ? ` (${gutterLabel(how.layer, 0).title ?? ''})` : ''}.
+                </p>
+              ) : null}
             </div>
           ) : null}
           <IndexStatus owner={owner} repo={repo} sha={sha} />
@@ -349,6 +409,19 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
             path={path}
             github={from?.webUrl}
             conversation={conversation}
+            paused={
+              stack.state.phase === 'ready' && stack.state.notice?.kind === 'changed'
+                ? 'This stack changed on GitHub. Questions are paused until you reload the stack.'
+                : undefined
+            }
+            commitName={
+              snapshot
+                ? (at) => {
+                    const layer = snapshot.layers.find((l) => l.headSha === at);
+                    return layer ? `${at === snapshot.tip ? 'the stack tip, ' : ''}#${String(layer.number)}` : null;
+                  }
+                : undefined
+            }
             selection={quoted}
             onClearSelection={() => {
               setQuoted(null);

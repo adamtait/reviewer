@@ -1,0 +1,72 @@
+[
+  {
+    "additions": 8,
+    "changes": 8,
+    "deletions": 0,
+    "filename": "CHANGELOG.md",
+    "status": "modified"
+  },
+  {
+    "additions": 17,
+    "changes": 17,
+    "deletions": 0,
+    "filename": "README.md",
+    "status": "modified"
+  },
+  {
+    "additions": 39,
+    "changes": 47,
+    "deletions": 8,
+    "filename": "cmd/reviewer/flags.go",
+    "status": "modified"
+  },
+  {
+    "additions": 3,
+    "changes": 3,
+    "deletions": 0,
+    "filename": "cmd/reviewer/main.go",
+    "status": "modified"
+  },
+  {
+    "additions": 779,
+    "changes": 779,
+    "deletions": 0,
+    "filename": "cmd/reviewer/outcomes.go",
+    "status": "added"
+  },
+  {
+    "additions": 691,
+    "changes": 691,
+    "deletions": 0,
+    "filename": "cmd/reviewer/outcomes_test.go",
+    "status": "added"
+  },
+  {
+    "additions": 66,
+    "changes": 66,
+    "deletions": 0,
+    "filename": "internal/ghclient/client.go",
+    "status": "modified"
+  },
+  {
+    "additions": 105,
+    "changes": 106,
+    "deletions": 1,
+    "filename": "internal/ghclient/client_test.go",
+    "status": "modified"
+  },
+  {
+    "additions": 3,
+    "changes": 3,
+    "deletions": 0,
+    "filename": "internal/poller/poller_test.go",
+    "status": "modified"
+  },
+  {
+    "additions": 3,
+    "changes": 3,
+    "deletions": 0,
+    "filename": "internal/reporters/github_test.go",
+    "status": "modified"
+  }
+]

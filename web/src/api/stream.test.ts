@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiFailure } from './client';
+import { ApiFailure, RateLimited, StackChanged } from './client';
 import { EventParser, StreamCut, ask } from './stream';
 import type { AnswerEvent, Ask } from './types';
 
@@ -106,6 +106,26 @@ describe('asking', () => {
     await expect(collect()).rejects.toMatchObject({ code: 'no_assistant', status: 404 });
     serve(new Response('<html>bad gateway</html>', { status: 502 }));
     await expect(collect()).rejects.toBeInstanceOf(ApiFailure);
+  });
+
+  it('sends the stack on a question from a layer, and reads the stack refusals before any answer', async () => {
+    const fetched = serve(
+      new Response(
+        readFileSync(resolve(process.cwd(), '..', 'internal', 'workspace', 'api', 'testdata', 'examples', 'error_stack_changed.json'), 'utf8'),
+        { status: 409 },
+      ),
+    );
+    const stacked: Ask = { ...question, stack: { number: 5, identity: 'a'.repeat(64) } };
+    const refused = ask('example', 'alpha', sha, stacked, () => undefined);
+    await expect(refused).rejects.toBeInstanceOf(StackChanged);
+    await expect(refused).rejects.toMatchObject({ stackNumber: 5, status: 409 });
+    const body = JSON.parse(fetched.mock.calls[0]?.[1]?.body as string) as Ask;
+    expect(body.stack).toEqual({ number: 5, identity: 'a'.repeat(64) });
+
+    serve(new Response(JSON.stringify({ error: { code: 'github_rate_limited', message: 'later' }, retryAfterSeconds: 45 }), { status: 503 }));
+    await expect(ask('example', 'alpha', sha, stacked, () => undefined)).rejects.toMatchObject({ retryAfterSeconds: 45 });
+    serve(new Response(JSON.stringify({ error: { code: 'github_rate_limited', message: 'later' }, retryAfterSeconds: 45 }), { status: 503 }));
+    await expect(ask('example', 'alpha', sha, stacked, () => undefined)).rejects.toBeInstanceOf(RateLimited);
   });
 
   it('says so when the stream ends without its ending', async () => {

@@ -322,3 +322,58 @@ func TestServeRefusesAnAssistantItCannotGuard(t *testing.T) {
 		t.Error("the refusal carries the provider key")
 	}
 }
+
+// serveAndStop starts the service on a configuration, stops it once it is
+// listening, and returns its log.
+func serveAndStop(t *testing.T, config string) string {
+	t.Helper()
+	getenv := func(name string) string {
+		switch name {
+		case "WORKSPACE_COOKIE_KEY":
+			return testCookieKey
+		case "TEST_MODEL_KEY":
+			return "a-provider-value"
+		}
+		return ""
+	}
+	standInScanner(t)
+	listening := make(chan string, 1)
+	onListen = func(addr string) { listening <- addr }
+	t.Cleanup(func() { onListen = nil })
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	var stdout, stderr bytes.Buffer
+	done := make(chan error, 1)
+	go func() {
+		done <- run(ctx, []string{"serve", "--config", writeConfig(t, config)}, &stdout, &stderr, getenv)
+	}()
+	select {
+	case <-listening:
+	case err := <-done:
+		t.Fatalf("serve returned before listening: %v: %s", err, stderr.String())
+	case <-time.After(10 * time.Second):
+		t.Fatal("serve did not start listening")
+	}
+	stop()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	return stdout.String()
+}
+
+// The stacks block: absent, nothing said; present with room, on; present with
+// too small a cache, off, and the start-up log says why.
+func TestServeTurnsStackSupportOnOnlyWithTheBlockAndRoomForIt(t *testing.T) {
+	if log := serveAndStop(t, validConfig); strings.Contains(log, "stacks_") {
+		t.Errorf("no stacks block, and the log speaks of stacks:\n%s", log)
+	}
+	on := validConfig + "stacks:\n  maxLayers: 50\n"
+	if log := serveAndStop(t, on); !strings.Contains(log, `"msg":"stacks_enabled"`) {
+		t.Errorf("want stacks_enabled:\n%s", log)
+	}
+	small := strings.Replace(on, "cacheBytes: 10000", "cacheBytes: 4000", 1)
+	log := serveAndStop(t, small)
+	if !strings.Contains(log, `"msg":"stacks_disabled"`) || !strings.Contains(log, "cacheBytes") {
+		t.Errorf("want stacks_disabled with the reason:\n%s", log)
+	}
+}

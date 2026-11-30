@@ -1,0 +1,22 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 2,
+      "changes": 2,
+      "deletions": 0,
+      "filename": "src/f2.ts",
+      "patch": "@@ -0,0 +1,2 @@\n+import { f1 } from \"./f1\";\n+export const f2 = f1 + 1;",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

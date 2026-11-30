@@ -26,9 +26,11 @@ import (
 
 // Segment is a piece of text given to the model.
 type Segment struct {
-	// Path is the file the text quotes, at the commit the question is about.
-	// Empty for text that quotes no file.
+	// Path is the file the text quotes. Empty for text that quotes no file.
 	Path string
+	// SHA is the commit the file is quoted from. Empty means the commit the
+	// question is about.
+	SHA string
 	// Name says what the text is when it quotes no file, such as "the pull
 	// request description". It is what the reader is told was withheld.
 	Name string
@@ -59,10 +61,12 @@ type Call struct {
 	Where string
 	// Selection is the code the reader selected, if any.
 	Selection *Segment
-	// File returns the whole text of a file at the commit. The gateway scans
-	// the whole file behind any lines it sends, because a credential can lie
-	// just outside the lines quoted, or straddle them.
-	File func(path string) (text string, ok bool)
+	// File returns the whole text of a file at a commit the question holds:
+	// sha "" is the question's own commit. The gateway scans the whole file
+	// behind any lines it sends, because a credential can lie just outside
+	// the lines quoted, or straddle them. It must never fetch: a file it does
+	// not hold as text is reported as not there.
+	File func(sha, path string) (text string, ok bool)
 }
 
 // Tool is something the model may ask to have run.
@@ -82,7 +86,9 @@ type Delta struct{ Text string }
 
 // Excerpt is a run of lines the model was given.
 type Excerpt struct {
-	Path               string
+	Path string
+	// SHA is the commit the lines are from, when it is not the question's.
+	SHA                string
 	StartLine, EndLine int
 }
 
@@ -304,7 +310,7 @@ func (q *question) scanWhatTheReaderSent(ctx context.Context) *Result {
 			where = "The file the selected code comes from, " + s.Path + ","
 		}
 		items = append(items, item{s.Text, where + " holds what looks like a credential"})
-		if whole, ok := q.file(s.Path); ok {
+		if whole, ok := q.file("", s.Path); ok {
 			items = append(items, item{whole, where + " holds what looks like a credential"})
 		}
 	}
@@ -360,12 +366,16 @@ func selectionHeading(s Segment) string {
 	}
 }
 
-func (q *question) file(path string) (string, bool) {
+func (q *question) file(sha, path string) (string, bool) {
 	if path == "" || q.call.File == nil {
 		return "", false
 	}
-	return q.call.File(path)
+	return q.call.File(sha, path)
 }
+
+// noText is why a segment whose file the question does not hold as text is
+// withheld: its lines cannot be scanned in the context of the whole file.
+const noText = "The whole file is not available to scan for secrets, so it was not sent to the model provider."
 
 // step makes one model call and deals with what comes back. It returns nil
 // when the question goes on, and the result when it has ended.
@@ -538,18 +548,25 @@ func (q *question) runTools(ctx context.Context, parts []model.Part) ([]model.Pa
 	}
 
 	// One scan for the whole round: each segment's own text, and the whole
-	// file behind it.
+	// file behind it, at the commit the segment is from. A segment that names
+	// a file the question does not hold as text is withheld unscanned.
 	var texts []string
 	type place struct{ run, segment int }
 	var owner []place
+	unscannable := map[place]bool{}
 	for r, run := range runs {
 		for s, segment := range run.segments {
-			texts = append(texts, segment.Text)
-			owner = append(owner, place{r, s})
-			if whole, ok := q.file(segment.Path); ok {
+			if segment.Path != "" {
+				whole, ok := q.file(segment.SHA, segment.Path)
+				if !ok {
+					unscannable[place{r, s}] = true
+					continue
+				}
 				texts = append(texts, whole)
 				owner = append(owner, place{r, s})
 			}
+			texts = append(texts, segment.Text)
+			owner = append(owner, place{r, s})
 		}
 	}
 	var found scanned
@@ -584,6 +601,21 @@ func (q *question) runTools(ctx context.Context, parts []model.Part) ([]model.Pa
 			if what == "" {
 				what = segment.Name
 			}
+			if segment.SHA != "" && segment.Path != "" {
+				what = segment.Path + " at " + short(segment.SHA)
+			}
+			if unscannable[place{r, s}] {
+				text.WriteString("[Withheld: " + what + ". The whole file is not available to scan for secrets, " +
+					"so its content was not given to you. Tell the reader you could not read it.]")
+				if !told["no_text "+what] {
+					told["no_text "+what] = true
+					held := Withheld{What: what, Reason: noText}
+					q.result.Withheld = append(q.result.Withheld, held)
+					found.withheld = append(found.withheld, "no_text")
+					q.onEvent(held)
+				}
+				continue
+			}
 			if _, bad := flagged[place{r, s}]; bad {
 				// Withheld by file: every segment from a flagged file is held
 				// back, because the scan judged the file and not the lines.
@@ -600,7 +632,7 @@ func (q *question) runTools(ctx context.Context, parts []model.Part) ([]model.Pa
 			}
 			text.WriteString(segment.Text)
 			if segment.Path != "" && segment.StartLine > 0 {
-				q.onEvent(Excerpt{Path: segment.Path, StartLine: segment.StartLine, EndLine: segment.EndLine})
+				q.onEvent(Excerpt{Path: segment.Path, SHA: segment.SHA, StartLine: segment.StartLine, EndLine: segment.EndLine})
 			}
 		}
 		if text.Len() == 0 {
@@ -609,4 +641,12 @@ func (q *question) runTools(ctx context.Context, parts []model.Part) ([]model.Pa
 		back = append(back, model.ToolResult{CallID: run.call.ID, Name: run.call.Name, Text: text.String()})
 	}
 	return back, found, nil
+}
+
+// short is a commit's first seven characters, as a person reads one.
+func short(sha string) string {
+	if len(sha) > 7 {
+		return sha[:7]
+	}
+	return sha
 }

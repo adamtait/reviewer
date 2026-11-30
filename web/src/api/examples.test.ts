@@ -12,10 +12,35 @@ import indexState from '../../../internal/workspace/api/testdata/examples/index_
 import me from '../../../internal/workspace/api/testdata/examples/me.json';
 import pullList from '../../../internal/workspace/api/testdata/examples/pull_list.json';
 import pullView from '../../../internal/workspace/api/testdata/examples/pull_view.json';
+import pullViewStacked from '../../../internal/workspace/api/testdata/examples/pull_view_stacked.json';
+import stackView from '../../../internal/workspace/api/testdata/examples/stack_view.json';
+import stackLabels from '../../../internal/workspace/api/testdata/examples/stack_labels.json';
+import stackReferences from '../../../internal/workspace/api/testdata/examples/stack_references.json';
+import stackCheck from '../../../internal/workspace/api/testdata/examples/stack_check.json';
+import errorStackChanged from '../../../internal/workspace/api/testdata/examples/error_stack_changed.json';
+import errorRateLimited from '../../../internal/workspace/api/testdata/examples/error_rate_limited.json';
 import references from '../../../internal/workspace/api/testdata/examples/references.json';
 import searchResult from '../../../internal/workspace/api/testdata/examples/search_result.json';
 import tree from '../../../internal/workspace/api/testdata/examples/tree.json';
-import type { ApiError, Definition, File, Health, IndexState, Me, PullList, PullView, References, SearchResult, Tree } from './types';
+import type {
+  ApiError,
+  Definition,
+  File,
+  Health,
+  IndexState,
+  LayerLabels,
+  Me,
+  PullList,
+  PullView,
+  RateLimitedError,
+  References,
+  SearchResult,
+  StackChangedError,
+  StackCheck,
+  StackReferences,
+  StackView,
+  Tree,
+} from './types';
 
 // The service's handler tests must produce these files exactly. Here each is
 // checked against the type this application reads it as, in both directions:
@@ -121,5 +146,60 @@ describe('the recorded responses match the types', () => {
   it('a search result', () => {
     const typed: SearchResult = searchResult;
     exactly(typed, ['matches', 'matches[].path', 'matches[].line', 'matches[].text', 'truncated']);
+  });
+
+  it('a pull request in a stack', () => {
+    const typed = pullViewStacked as PullView;
+    exactly(typed, [
+      'number', 'title', 'body', 'author', 'state', 'draft', 'headSha', 'baseRef', 'mergeBaseSha',
+      'files', 'files[].path', 'files[].previousPath', 'files[].status', 'filesTruncated', 'webUrl',
+      'stack', 'stack.number', 'stack.position', 'stack.size', 'stack.trunk',
+    ]);
+  });
+
+  it('a stack', () => {
+    const typed = stackView as StackView;
+    exactly(typed, [
+      'number', 'trunk', 'trunkMergeBase', 'tip', 'identity', 'layers',
+      ...['number', 'title', 'state', 'draft', 'merged', 'leftBehind', 'needsRebase', 'upToDate', 'readable',
+        'headSha', 'layerBaseSha', 'changedFiles'].map((field) => `layers[].${field}`),
+    ]);
+  });
+
+  it('a stack check', () => {
+    const typed: StackCheck = stackCheck;
+    exactly(typed, ['current']);
+  });
+
+  it('the stack refusals', () => {
+    const changed: StackChangedError = errorStackChanged;
+    exactly(changed, [
+      'error', 'error.code', 'error.message', 'stack', 'stack.number', 'stack.layers',
+      'stack.layers[].number', 'stack.layers[].state', 'stack.layers[].baseRef', 'stack.layers[].headSha',
+    ]);
+    expect(changed.error.code).toBe('stack_changed');
+    const limited: RateLimitedError = errorRateLimited;
+    exactly(limited, ['error', 'error.code', 'error.message', 'retryAfterSeconds']);
+    expect(limited.error.code).toBe('github_rate_limited');
+  });
+
+  it('a layer’s labels', () => {
+    const typed = stackLabels as LayerLabels;
+    exactly(typed, [
+      'default', 'default.kind', 'files', 'files[].path', 'files[].default', 'files[].default.kind', 'files[].runs',
+      'files[].runs[].startLine', 'files[].runs[].endLine', 'files[].runs[].label', 'files[].runs[].label.kind',
+      'files[].runs[].label.number',
+    ]);
+  });
+
+  it('references across a stack', () => {
+    const typed = stackReferences as StackReferences;
+    const at = (prefix: string) => ['path', 'line', 'character', 'endLine', 'endCharacter'].map((f) => `${prefix}.${f}`);
+    exactly(typed, [
+      'atLayer', 'atLayer.label', 'atLayer.references', ...at('atLayer.references[]'), 'atLayer.truncated',
+      'atLayer.matches', 'atLayer.matches[].path', 'atLayer.matches[].line', 'atLayer.matches[].text', 'atLayer.matchesTruncated',
+      'above', 'above[].number', 'above[].references', ...at('above[].references[]'), 'above[].references[].sha',
+      'above[].references[].layer', 'above[].references[].layer.kind', 'above[].references[].layer.number', 'aboveFrom',
+    ]);
   });
 });

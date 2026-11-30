@@ -1,0 +1,37 @@
+{
+  "number": 5,
+  "trunk": "main",
+  "trunkMergeBase": "a000000000000000000000000000000000000000",
+  "tip": "a200000000000000000000000000000000000000",
+  "identity": "29802a3e8e1cb70898863dca46754575f9b59540f0bcc802025cfe57681d041c",
+  "layers": [
+    {
+      "number": 21,
+      "title": "Add the order type",
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "leftBehind": false,
+      "needsRebase": false,
+      "upToDate": true,
+      "readable": true,
+      "headSha": "a100000000000000000000000000000000000000",
+      "layerBaseSha": "a000000000000000000000000000000000000000",
+      "changedFiles": 1
+    },
+    {
+      "number": 22,
+      "title": "Price an order",
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "leftBehind": false,
+      "needsRebase": false,
+      "upToDate": true,
+      "readable": true,
+      "headSha": "a200000000000000000000000000000000000000",
+      "layerBaseSha": "a100000000000000000000000000000000000000",
+      "changedFiles": 1
+    }
+  ]
+}

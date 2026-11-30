@@ -1,0 +1,46 @@
+{
+  "ahead_by": 5,
+  "base_commit": {
+    "sha": "018f9602ec6afc7c43d026c3182c817cd73ef302"
+  },
+  "behind_by": 2,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/f1.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const f1 = 1;",
+      "status": "added"
+    },
+    {
+      "additions": 12,
+      "changes": 12,
+      "deletions": 0,
+      "filename": "src/order.ts",
+      "patch": "@@ -0,0 +1,12 @@\n+export interface Order {\n+  id: string;\n+  total: number;\n+}\n+\n+export function makeOrder(id: string, total: number): Order {\n+  return { id, total };\n+}\n+\n+export function orderLabel(order: Order): string {\n+  return `${order.id}: ${order.total}`;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/trunk-later.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const trunkLater = true;",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/trunk-only.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const trunkOnly = true;",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "672ebab27f9a225b6e7fe0b8db1a8afc3f9ecf44"
+  },
+  "status": "diverged",
+  "total_commits": 5
+}

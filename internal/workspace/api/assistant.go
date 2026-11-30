@@ -44,6 +44,15 @@ func (s *Server) question(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, apitypes.CodeBadRequest, "the request body must be a question")
 		return
 	}
+	// A question asked from an open layer of a stack is checked against
+	// GitHub's stack first, before anything is read or streamed.
+	var stacked *stackQuestion
+	if body.Stack != nil {
+		var ok bool
+		if stacked, ok = s.stackQuestion(w, r, body); !ok {
+			return
+		}
+	}
 	commit, ok := s.commit(w, r)
 	if !ok {
 		return
@@ -78,12 +87,22 @@ func (s *Server) question(w http.ResponseWriter, r *http.Request) {
 	// it: the lookup tools fall back to text search and say so.
 	if index, _, err := s.Navigation.Lookup(r.Context(), client, repo.Owner, repo.Name, sha); err == nil {
 		subject.Index = index
+		if index != nil {
+			fields.AddLoads(0, 1)
+		}
 	}
-	if body.PullNumber > 0 {
+	if stacked != nil {
+		fields.SetPull(body.PullNumber)
+		pull, stack, ok := s.stackSubject(w, r, stacked, repo, client)
+		if !ok {
+			return
+		}
+		subject.Pull, subject.Stack = pull, stack
+	} else if body.PullNumber > 0 {
 		fields.SetPull(body.PullNumber)
 		// Likewise the pull request: without it, the two tools that read it
 		// tell the model there is none.
-		if view, err := catalog.View(r.Context(), client, repo, body.PullNumber, s.WebBaseURL); err == nil {
+		if view, _, err := catalog.View(r.Context(), client, repo, body.PullNumber, s.WebBaseURL, s.Stacks != nil); err == nil {
 			pull := &assistant.Pull{Number: view.Number, Title: view.Title, Description: view.Body}
 			for _, f := range view.Files {
 				pull.Files = append(pull.Files, assistant.ChangedFile{Path: f.Path, PreviousPath: f.PreviousPath, Status: f.Status})
@@ -112,7 +131,11 @@ func (s *Server) question(w http.ResponseWriter, r *http.Request) {
 		case gateway.Excerpt:
 			// The gateway counts lines from 1, inclusive, as the model reads
 			// them. The API counts from 0 with an exclusive end.
-			stream.send(apitypes.EventExcerpt, apitypes.Excerpt{SHA: sha, Path: e.Path, StartLine: e.StartLine - 1, EndLine: e.EndLine})
+			from := e.SHA
+			if from == "" {
+				from = sha
+			}
+			stream.send(apitypes.EventExcerpt, apitypes.Excerpt{SHA: from, Path: e.Path, StartLine: e.StartLine - 1, EndLine: e.EndLine})
 		case gateway.Withheld:
 			stream.send(apitypes.EventWithheld, apitypes.Withheld{What: e.What, Reason: e.Reason})
 		case gateway.Waiting:

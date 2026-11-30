@@ -1,0 +1,34 @@
+{
+  "number": 39,
+  "title": "i2-open: add its file",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "stacks/i2-open",
+    "sha": "67207d1c20b2268d08056c98863b71ad1811aad5"
+  },
+  "base": {
+    "ref": "stacks/i1-closed",
+    "sha": "ac4c56323142af65387f9f1f91884374153bbba3"
+  },
+  "stack": {
+    "base": {
+      "ref": "stacks/trunk",
+      "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
+    },
+    "id": 4288604,
+    "number": 40,
+    "position": 2,
+    "size": 2
+  },
+  "changed_files": 1,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "<sub>Stack created with <a href=\"https://github.com/github/gh-stack\">GitHub Stacks CLI</a> • <a href=\"https://gh.io/stacks-feedback\">Give Feedback 💬</a></sub>",
+  "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/39",
+  "created_at": "2026-11-29T06:09:53Z",
+  "updated_at": "2026-11-29T06:09:53Z"
+}

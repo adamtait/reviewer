@@ -1,0 +1,144 @@
+{
+  "number": 3,
+  "open": false,
+  "base": {
+    "ref": "main"
+  },
+  "pull_requests": [
+    {
+      "number": 1,
+      "title": "Plan: 49-PR implementation sequence, ADR register, host-language decision",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T04:04:32Z",
+      "head": {
+        "ref": "claude/code-review-impl-plan-ge2s9o",
+        "sha": "55fa8e28a8bb4628efcc05d789ee617ad0870482"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "a255a80d7b5e7382ed052a5242667e2a420a83ca"
+      }
+    },
+    {
+      "number": 2,
+      "title": "M0: foundation, plugin protocol, and the open-source seam",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T04:39:04Z",
+      "head": {
+        "ref": "claude/impl-m0",
+        "sha": "d0ef7996897b8f0393675ec8617581f1968609a0"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "5c7c6c8c505b5b4f84dfd6df91ba976cca684539"
+      }
+    },
+    {
+      "number": 4,
+      "title": "M1: the deterministic lane and the secrets gate",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T05:03:14Z",
+      "head": {
+        "ref": "claude/impl-m1",
+        "sha": "86ff1ffd32974c193635caee4d1aa06b28d9216c"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "a5e39b8d520ece20f09da44ced37a6a551eb2634"
+      }
+    },
+    {
+      "number": 5,
+      "title": "M2: the GitHub surface — dedupe, comments, and two triggers",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T05:26:16Z",
+      "head": {
+        "ref": "claude/impl-m2",
+        "sha": "8e710694fd7a7b5c0d7c5a307e9bba6ef3b1dbcf"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "455443bf34a89afb75dd4e4e0c2ba1e8962967e4"
+      }
+    },
+    {
+      "number": 6,
+      "title": "M3: the installer — one command from clean repository to reviewing",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T05:56:15Z",
+      "head": {
+        "ref": "claude/impl-m3",
+        "sha": "a50074517c49f92f841e553931dd25cfdd81cad7"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "14d0391645734c25b8208382645d9626136ee91a"
+      }
+    },
+    {
+      "number": 8,
+      "title": "M4: convention rules and the rest of the deterministic lane",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T06:12:26Z",
+      "head": {
+        "ref": "claude/impl-m4",
+        "sha": "d8d326289036fd6b755dd6067dcec0318eaa8939"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "2753bc99be0174886ccf69a090b51714a7844192"
+      }
+    },
+    {
+      "number": 9,
+      "title": "M5: the model lane — one narrow port, six access paths, two passes",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T06:18:06Z",
+      "head": {
+        "ref": "claude/impl-m5",
+        "sha": "c6bba1540704eb868c4ffa8dd7dc7d988b0874c8"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "df27cc20f07a5d8f5a59a288a8aecb0576874d27"
+      }
+    },
+    {
+      "number": 10,
+      "title": "M6: the agent skill, and measuring whether the rules earn their keep",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T06:20:52Z",
+      "head": {
+        "ref": "claude/impl-m6",
+        "sha": "aaa2f86fd48fcecde0a479b1627d42931dde8d6c"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "29d214e80b2340c1ba2a4554e5181ee5e2925c72"
+      }
+    },
+    {
+      "number": 11,
+      "title": "M7 — Publish: documentation, CI hardening, release automation, provenance",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-09-14T06:24:27Z",
+      "head": {
+        "ref": "claude/impl-m7",
+        "sha": "17630aea3b2bcc6ae3e124af206efd9d663422f1"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "1f27b2fdf9d9de9583d32769494d1b7e6971373b"
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "920f1791dfe7d1375b3dea897a7ac78566a1bda8"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-24.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 24;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-d.ts",
+      "patch": "@@ -18,6 +18,8 @@ export function d1(x: number): number {\n   if (x \u003e 0) {\n     return x + 2;\n   }\n+  }\n+  // layer 24 step 1\n     return x * 19;  // layer 19\n }\n export function d3(x: number): number {\n@@ -46,7 +48,7 @@ export function d6(x: number): number {\n   }\n   }\n   // layer 9 step 1\n-}\n+    return x * 24;  // layer 24\n export function d7(x: number): number {\n   if (x \u003e 0) {\n     return x + 7;\n@@ -55,7 +57,6 @@ export function d7(x: number): number {\n }\n export function d8(x: number): number {\n     return x + 8;\n-  }\n   // layer 18 step 1\n   }\n   return 0;",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-e.ts",
+      "patch": "@@ -2,6 +2,8 @@\n   // layer 16 step 1\n     return x * 16;  // layer 16\n   if (x \u003e 0) {\n+  }\n+  // layer 24 step 1\n     return x + 0;\n   }\n     return x * 19;  // layer 19\n@@ -35,7 +37,7 @@ export function e3(x: number): number {\n export function e5(x: number): number {\n   if (x \u003e 0) {\n     return x + 5;\n-    return x * 4;  // layer 4\n+    return x * 24;  // layer 24\n   }\n   return 0;\n     return x * 14;  // layer 14\n@@ -53,7 +55,6 @@ export function e7(x: number): number {\n }\n   }\n   // layer 11 step 1\n-export function e8(x: number): number {\n   if (x \u003e 0) {\n     return x + 8;\n   }",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "920f1791dfe7d1375b3dea897a7ac78566a1bda8"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

@@ -1,0 +1,30 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "52d5d1e813728af97ce3a8d2568dc08b77abf12c"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-02.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 2;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 6,
+      "changes": 10,
+      "deletions": 4,
+      "filename": "src/long/shared-c.ts",
+      "patch": "@@ -5,6 +5,8 @@ export function c0(x: number): number {\n   return 0;\n }\n export function c1(x: number): number {\n+  }\n+  // layer 2 step 1\n   if (x \u003e 0) {\n     return x + 1;\n   }\n@@ -17,19 +19,19 @@ export function c2(x: number): number {\n   return 0;\n }\n export function c3(x: number): number {\n-  if (x \u003e 0) {\n+    return x * 2;  // layer 2\n     return x + 3;\n   }\n+  }\n+  // layer 2 step 1\n   return 0;\n-}\n export function c4(x: number): number {\n   if (x \u003e 0) {\n     return x + 4;\n-  }\n   return 0;\n }\n export function c5(x: number): number {\n-  if (x \u003e 0) {\n+    return x * 2;  // layer 2\n     return x + 5;\n   }\n   return 0;",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "52d5d1e813728af97ce3a8d2568dc08b77abf12c"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

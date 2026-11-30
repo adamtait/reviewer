@@ -14,18 +14,22 @@ import { Link } from '../components/Link';
 import { InlineMarkdown } from '../components/Markdown';
 import { type LookupResult, LookupResults } from '../components/References';
 import { SearchPanel } from '../components/SearchPanel';
+import { StackStrip } from '../components/StackStrip';
 import { ShortcutHelp } from '../components/ShortcutHelp';
 import { commentUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { readClosed, writeClosed } from '../nav/closed';
-import { type Quoted, useConversation } from '../nav/conversation';
+import { allAlreadyMerged, gutterFor, loadingGutter } from '../nav/labels';
+import { useLayerLabels, useStack } from '../nav/stack';
+import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
 import {
   type Context,
   type Origin,
   definitionOutcome,
   findDefinition,
   findReferences,
+  findStackReferences,
   goTo,
   lookupCommit,
 } from '../nav/navigation';
@@ -63,7 +67,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [mode, setMode] = useState<'diff' | 'new'>('diff');
   const [panel, setPanel] = useState<'none' | 'search' | 'help' | 'lookup' | 'assistant'>('none');
-  const conversation = useConversation(owner, repo, number);
+  const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
+  const conversation = useConversation(owner, repo, number, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const available = useMemo(() => new Set<Action>(assistant ? [...always, 'ask'] : always), [assistant]);
   const [sheet, setSheet] = useState<{ file: ChangedFile; at: LineRef } | null>(null);
@@ -103,6 +108,50 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
 
   const pull = state.phase === 'ready' ? state.pull : null;
   const files = useMemo(() => pull?.files ?? [], [pull]);
+  // The stack this pull request is a layer of, if any. The page draws at once
+  // from the pull request view; the strip follows when the snapshot arrives.
+  const stack = useStack(owner, repo, pull);
+  // Which layer each line came from, for an open layer of a stack. The gutter
+  // says "labels loading" until they arrive.
+  const labels = useLayerLabels(owner, repo, stack.state, number, stack.report);
+  const { state: stackState, report: reportStack } = stack;
+  // Questions on an open, readable layer name the stack, and share its
+  // conversation with the other layers' pages.
+  useEffect(() => {
+    const snapshot = stackState.phase === 'ready' ? stackState.snapshot : null;
+    const here = snapshot?.layers.find((l) => l.number === number);
+    const current = snapshot && stackState.phase === 'ready' && stackState.notice?.kind !== 'changed';
+    setStackOptions(
+      pull?.stack
+        ? {
+            number: pull.stack.number,
+            handle:
+              current && here?.state === 'open' && here.readable && here.headSha === pull.headSha
+                ? { number: snapshot.number, identity: snapshot.identity }
+                : null,
+            onStackError: reportStack,
+          }
+        : undefined,
+    );
+  }, [stackState, number, pull, reportStack]);
+  const stackPaused = stackState.phase === 'ready' && stackState.notice?.kind === 'changed';
+  const commitName = useCallback(
+    (sha: string) => {
+      const snapshot = stackState.phase === 'ready' ? stackState.snapshot : null;
+      const layer = snapshot?.layers.find((l) => l.headSha === sha);
+      if (!layer) return null;
+      return `${sha === snapshot?.tip ? 'the stack tip, ' : ''}#${String(layer.number)}`;
+    },
+    [stackState],
+  );
+  // One gutter per file, made once per set of labels: a new one would remake
+  // that file's gutter on every render.
+  const gutters = useMemo(() => {
+    if (labels.phase !== 'ready') return null;
+    return new Map(
+      files.map((f) => [f.path, { source: gutterFor(labels.labels, f.path, number), merged: allAlreadyMerged(labels.labels, f.path) }]),
+    );
+  }, [labels, files, number]);
 
   const scrollTo = useCallback((path: string) => {
     document.querySelector(`[data-path="${CSS.escape(path)}"]`)?.scrollIntoView({ block: 'start' });
@@ -200,10 +249,23 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
         character: at.character,
       };
       setNotice(kind === 'definition' ? 'Looking for the definition…' : 'Looking for references…');
+      // On an open layer of a stack, references from the head also look above
+      // this layer, at the tip, while the snapshot is current.
+      const snapshot = stackState.phase === 'ready' && stackState.notice?.kind !== 'changed' ? stackState.snapshot : null;
+      const here = snapshot?.layers.find((l) => l.number === number);
+      const acrossStack = kind === 'references' && at.side === 'new' && snapshot?.tip && here?.state === 'open' && here.readable;
       const found =
         kind === 'definition'
           ? findDefinition(context, origin).then((result): LookupResult => ({ kind, result }))
-          : findReferences(context, origin).then((result): LookupResult => ({ kind, result }));
+          : acrossStack
+            ? findStackReferences(context, { number: snapshot.number, identity: snapshot.identity }, number, origin).then(
+                (result): LookupResult => ({ kind: 'references', stack: true, result, layer: number, tip: snapshot.tip ?? '' }),
+                (error: unknown) => {
+                  reportStack(error);
+                  throw error;
+                },
+              )
+            : findReferences(context, origin).then((result): LookupResult => ({ kind, result }));
       found
         .then((lookup) => {
           setNotice('');
@@ -228,7 +290,7 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
           setNotice(error instanceof ApiFailure ? error.message : 'The lookup failed.');
         });
     },
-    [pull, owner, repo, number],
+    [pull, owner, repo, number, stackState, reportStack],
   );
 
   // Asks about lines of a changed file. Lines the pull request removes are in
@@ -410,6 +472,14 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
               Open on GitHub
             </a>
           </p>
+          <StackStrip
+            owner={owner}
+            repo={repo}
+            current={current.number}
+            state={stack.state}
+            webUrl={current.webUrl}
+            onReload={stack.reload}
+          />
           <div className="toolbar">
             <button
               type="button"
@@ -513,6 +583,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
               onToggle={() => {
                 toggleFile(f.path);
               }}
+              labels={gutters?.get(f.path)?.source ?? (labels.phase === 'loading' ? loadingGutter : undefined)}
+              alreadyMerged={gutters?.get(f.path)?.merged ?? null}
               onSymbolAction={(target, at, intent) => {
                 setActive(i);
                 if (intent === 'definition') look('definition', target, at);
@@ -576,6 +648,8 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
             pull={number}
             github={current.webUrl}
             conversation={conversation}
+            paused={stackPaused ? 'This stack changed on GitHub. Questions are paused until you reload the stack.' : undefined}
+            commitName={stackState.phase === 'ready' ? commitName : undefined}
             selection={quoted}
             onClearSelection={() => {
               setQuoted(null);

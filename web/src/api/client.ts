@@ -2,16 +2,23 @@
 
 import type {
   ApiError,
+  LayerLabels,
   Definition,
   File,
   IndexState,
   Me,
   PullList,
   PullView,
+  RateLimitedError,
   References,
   Report,
   Search,
   SearchResult,
+  StackChangedError,
+  StackCheck,
+  StackLayerState,
+  StackReferences,
+  StackView,
   Tree,
 } from './types';
 
@@ -26,6 +33,37 @@ export class ApiFailure extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+/** The stack changed on GitHub since the reader's snapshot: GitHub's layers now. */
+export class StackChanged extends ApiFailure {
+  /** The stack's number. (Not `stack`: every Error has one, its trace.) */
+  readonly stackNumber: number;
+  readonly layers: StackLayerState[];
+
+  constructor(status: number, message: string, stackNumber: number, layers: StackLayerState[]) {
+    super(status, 'stack_changed', message);
+    this.name = 'StackChanged';
+    this.stackNumber = stackNumber;
+    this.layers = layers;
+  }
+}
+
+/** GitHub's rate limit for the reader's token is reached. */
+export class RateLimited extends ApiFailure {
+  readonly retryAfterSeconds: number;
+
+  constructor(status: number, message: string, retryAfterSeconds: number) {
+    super(status, 'github_rate_limited', message);
+    this.name = 'RateLimited';
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/** A snapshot a guarded request is made against. */
+export interface StackHandle {
+  number: number;
+  identity: string;
 }
 
 /** Whether a failure means the user has no session. */
@@ -46,8 +84,18 @@ export function setSignedOutListener(listener: SignedOutListener): void {
   onSignedOut = listener;
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function call<T>(
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+  stack?: StackHandle,
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  if (stack) {
+    // The guard checks this snapshot against GitHub's stack before answering.
+    headers['X-Workspace-Stack'] = `${String(stack.number)}:${stack.identity}`;
+  }
   if (method !== 'GET') {
     // The service refuses a non-GET without this header. Another site's page
     // cannot add it, which is the point.
@@ -72,6 +120,14 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, sig
   }
   if (!response.ok) {
     const failure = parsed as Partial<ApiError>;
+    const message = failure.error?.message ?? 'The request failed.';
+    if (failure.error?.code === 'stack_changed') {
+      const changed = parsed as Partial<StackChangedError>;
+      throw new StackChanged(response.status, message, changed.stack?.number ?? 0, changed.stack?.layers ?? []);
+    }
+    if (failure.error?.code === 'github_rate_limited') {
+      throw new RateLimited(response.status, message, (parsed as Partial<RateLimitedError>).retryAfterSeconds ?? 60);
+    }
     const error = new ApiFailure(
       response.status,
       failure.error?.code ?? 'internal',
@@ -120,6 +176,36 @@ export const api = {
 
   report: (owner: string, name: string, report: Report) =>
     call<undefined>('POST', `${repo(owner, name)}/navigation/reports`, report),
+
+  stack: (owner: string, name: string, number: number, signal?: AbortSignal) =>
+    call<StackView>('GET', `${repo(owner, name)}/stacks/${String(number)}`, undefined, signal),
+
+  /** One open layer's labels in the snapshot. Throws StackChanged when the snapshot is no longer GitHub's stack. */
+  stackLabels: (owner: string, name: string, stack: StackHandle, layer: number, signal?: AbortSignal) =>
+    call<LayerLabels>('GET', `${repo(owner, name)}/stacks/${String(stack.number)}/labels?layer=${String(layer)}`, undefined, signal, stack),
+
+  /** Find-references on an open layer: at its head, and above it at the stack's tip. Guarded. */
+  stackReferences: (
+    owner: string,
+    name: string,
+    stack: StackHandle,
+    layer: number,
+    path: string,
+    line: number,
+    character: number,
+    signal?: AbortSignal,
+  ) =>
+    call<StackReferences>(
+      'GET',
+      `${repo(owner, name)}/stacks/${String(stack.number)}/references?layer=${String(layer)}&${position(path, line, character)}`,
+      undefined,
+      signal,
+      stack,
+    ),
+
+  /** Whether the snapshot is still GitHub's stack. Throws StackChanged when it is not. */
+  stackCheck: (owner: string, name: string, stack: StackHandle, signal?: AbortSignal) =>
+    call<StackCheck>('GET', `${repo(owner, name)}/stacks/${String(stack.number)}/check`, undefined, signal, stack),
 };
 
 function position(path: string, line: number, character: number): string {

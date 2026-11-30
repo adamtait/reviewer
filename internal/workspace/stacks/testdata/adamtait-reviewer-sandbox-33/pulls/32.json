@@ -1,0 +1,34 @@
+{
+  "number": 32,
+  "title": "g2-above: add its file",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "stacks/g2-above",
+    "sha": "fdf177b1db097d62dee541eb3d76f4049e826499"
+  },
+  "base": {
+    "ref": "stacks/g1-lower",
+    "sha": "cd63c42f9781f1658b91dea0b3425a2b3d30aa77"
+  },
+  "stack": {
+    "base": {
+      "ref": "stacks/trunk",
+      "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+    },
+    "id": 4288595,
+    "number": 33,
+    "position": 2,
+    "size": 2
+  },
+  "changed_files": 1,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "<sub>Stack created with <a href=\"https://github.com/github/gh-stack\">GitHub Stacks CLI</a> • <a href=\"https://gh.io/stacks-feedback\">Give Feedback 💬</a></sub>",
+  "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/32",
+  "created_at": "2026-11-29T06:08:49Z",
+  "updated_at": "2026-11-29T06:08:49Z"
+}

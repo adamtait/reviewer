@@ -1,0 +1,84 @@
+{
+  "ahead_by": 7,
+  "base_commit": {
+    "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "CHANGELOG.md",
+      "status": "modified"
+    },
+    {
+      "additions": 4,
+      "changes": 7,
+      "deletions": 3,
+      "filename": "README.md",
+      "status": "modified"
+    },
+    {
+      "additions": 17,
+      "changes": 22,
+      "deletions": 5,
+      "filename": "cmd/reviewer/outcomes.go",
+      "status": "modified"
+    },
+    {
+      "additions": 27,
+      "changes": 27,
+      "deletions": 0,
+      "filename": "cmd/reviewer/outcomes_test.go",
+      "status": "modified"
+    },
+    {
+      "additions": 73,
+      "changes": 74,
+      "deletions": 1,
+      "filename": "cmd/reviewer/owners.go",
+      "status": "modified"
+    },
+    {
+      "additions": 37,
+      "changes": 37,
+      "deletions": 0,
+      "filename": "cmd/reviewer/owners_test.go",
+      "status": "modified"
+    },
+    {
+      "additions": 53,
+      "changes": 72,
+      "deletions": 19,
+      "filename": "docs/designs/risk-gated-merge.md",
+      "status": "modified"
+    },
+    {
+      "additions": 178,
+      "changes": 178,
+      "deletions": 0,
+      "filename": "docs/designs/trials/risk-gated-merge-baseline.md",
+      "status": "added"
+    },
+    {
+      "additions": 9,
+      "changes": 10,
+      "deletions": 1,
+      "filename": "docs/merge-classes.md",
+      "status": "modified"
+    },
+    {
+      "additions": 4,
+      "changes": 7,
+      "deletions": 3,
+      "filename": "internal/ghclient/write.go",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+  },
+  "status": "ahead",
+  "total_commits": 7
+}

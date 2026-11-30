@@ -1,0 +1,54 @@
+{
+  "number": 13,
+  "open": true,
+  "base": {
+    "ref": "stacks/trunk"
+  },
+  "pull_requests": [
+    {
+      "number": 10,
+      "title": "A1: add Order and makeOrder",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-11-28T00:06:09Z",
+      "head": {
+        "ref": "stacks/a1-order",
+        "sha": "018f9602ec6afc7c43d026c3182c817cd73ef302"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "672ebab27f9a225b6e7fe0b8db1a8afc3f9ecf44"
+      }
+    },
+    {
+      "number": 11,
+      "title": "A2: add withTax, using makeOrder",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/a2-pricing",
+        "sha": "06217a69e2885233da12789eafdf11f9f4cc61b2"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "539c8aee968e8e76edf707d5e4e2f578c6fb4d07"
+      }
+    },
+    {
+      "number": 12,
+      "title": "A3: add quote, using withTax and makeOrder",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/a3-api",
+        "sha": "606c41aa9b6f51868d11756e9350a76345d4cfb1"
+      },
+      "base": {
+        "ref": "stacks/a2-pricing",
+        "sha": "c2e4950a0a5cd2dcea3c98a59e4fb853b8ba1fee"
+      }
+    }
+  ]
+}

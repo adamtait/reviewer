@@ -29,6 +29,11 @@ type Fields struct {
 	sha     string
 	label   string
 	outcome string
+	// stack and layer name the GitHub stack a pull request is in and the layer
+	// asked about; archives and indexes count the commit archives and
+	// navigation indexes the request read (docs/designs/pr-stacks.md, Goal 9).
+	stack, layer      int
+	archives, indexes int
 }
 
 type fieldsKey struct{}
@@ -67,6 +72,22 @@ func (f *Fields) SetSHA(sha string) { f.mu.Lock(); f.sha = sha; f.mu.Unlock() }
 // SetLabel records where a navigation result came from.
 func (f *Fields) SetLabel(label string) { f.mu.Lock(); f.label = label; f.mu.Unlock() }
 
+// SetStack records the stack a request is about, and the layer (a pull
+// request number) when there is one.
+func (f *Fields) SetStack(number, layer int) {
+	f.mu.Lock()
+	f.stack, f.layer = number, layer
+	f.mu.Unlock()
+}
+
+// AddLoads counts commit archives and navigation indexes the request read.
+func (f *Fields) AddLoads(archives, indexes int) {
+	f.mu.Lock()
+	f.archives += archives
+	f.indexes += indexes
+	f.mu.Unlock()
+}
+
 // SetOutcome records how the request ended, where a status code does not say.
 func (f *Fields) SetOutcome(outcome string) { f.mu.Lock(); f.outcome = outcome; f.mu.Unlock() }
 
@@ -88,6 +109,14 @@ func (f *Fields) attrs() []slog.Attr {
 	add("sha", f.sha)
 	add("label", f.label)
 	add("outcome", f.outcome)
+	for _, n := range []struct {
+		key   string
+		value int
+	}{{"stack", f.stack}, {"layer", f.layer}, {"archives", f.archives}, {"indexes", f.indexes}} {
+		if n.value != 0 {
+			out = append(out, slog.Int(n.key, n.value))
+		}
+	}
 	return out
 }
 

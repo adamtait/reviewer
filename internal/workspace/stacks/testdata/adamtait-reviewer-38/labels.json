@@ -1,0 +1,429 @@
+{
+  "states": {
+    "31": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b",
+      "changed_files": 6
+    },
+    "36": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "7fc55571803e2e1490a934f70421d147794abf52",
+      "changed_files": 5
+    },
+    "37": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "c8d2a374b394596cfc5dfe126b458f62bea10c4d",
+      "changed_files": 10
+    },
+    "42": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "31320ffeef80f555a822042af3a425ff58db044d",
+      "changed_files": 7
+    }
+  },
+  "layers": {
+    "31": {
+      "default": "trunk",
+      "files": {
+        "docs/workspace.md": {
+          "default": "trunk",
+          "runs": [
+            "576-579 layer 31"
+          ]
+        },
+        "web/e2e/journeys.spec.ts": {
+          "default": "trunk",
+          "runs": [
+            "1120-1154 layer 31"
+          ]
+        },
+        "web/src/components/MarkdownFile.test.tsx": {
+          "default": "trunk",
+          "runs": [
+            "1-36 layer 31"
+          ]
+        },
+        "web/src/components/MarkdownFile.tsx": {
+          "default": "trunk",
+          "runs": [
+            "1-28 layer 31"
+          ]
+        },
+        "web/src/styles/app.css": {
+          "default": "trunk",
+          "runs": [
+            "386-394 layer 31"
+          ]
+        },
+        "web/src/views/CodeView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "12-12 layer 31",
+            "68-74 layer 31",
+            "287-297 layer 31",
+            "330-331 layer 31"
+          ]
+        }
+      }
+    },
+    "36": {
+      "default": "trunk",
+      "files": {
+        "docs/workspace.md": {
+          "default": "trunk",
+          "runs": [
+            "576-578 layer 31",
+            "579-580 layer 36"
+          ]
+        },
+        "web/e2e/journeys.spec.ts": {
+          "default": "trunk",
+          "runs": [
+            "1120-1154 layer 31",
+            "1155-1180 layer 36"
+          ]
+        },
+        "web/src/components/DiffView.test.tsx": {
+          "default": "trunk",
+          "runs": [
+            "257-311 layer 36"
+          ]
+        },
+        "web/src/components/DiffView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 36",
+            "123-129 layer 36",
+            "215-228 layer 36",
+            "263-267 layer 36"
+          ]
+        },
+        "web/src/styles/app.css": {
+          "default": "trunk",
+          "runs": [
+            "322-323 layer 36",
+            "337-338 layer 36",
+            "340-341 layer 36",
+            "391-391 layer 31",
+            "392-409 layer 36",
+            "410-417 layer 31"
+          ]
+        }
+      }
+    },
+    "37": {
+      "default": "trunk",
+      "files": {
+        "docs/workspace.md": {
+          "default": "trunk",
+          "runs": [
+            "576-578 layer 31",
+            "579-582 layer 37"
+          ]
+        },
+        "web/e2e/journeys.spec.ts": {
+          "default": "trunk",
+          "runs": [
+            "1120-1154 layer 31",
+            "1155-1180 layer 36",
+            "1181-1220 layer 37"
+          ]
+        },
+        "web/src/components/DiffView.test.tsx": {
+          "default": "trunk",
+          "runs": [
+            "257-288 layer 36",
+            "289-302 layer 37",
+            "303-325 layer 36"
+          ]
+        },
+        "web/src/components/DiffView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 36",
+            "10-10 layer 37",
+            "124-127 layer 37",
+            "128-128 layer 36",
+            "129-130 layer 37",
+            "216-229 layer 36",
+            "264-264 layer 36",
+            "265-267 layer 37",
+            "268-271 layer 36"
+          ]
+        },
+        "web/src/components/Markdown.tsx": {
+          "default": "trunk",
+          "runs": [
+            "60-100 layer 37"
+          ]
+        },
+        "web/src/components/RenderedDiff.test.tsx": {
+          "default": "trunk",
+          "runs": [
+            "1-32 layer 37"
+          ]
+        },
+        "web/src/components/RenderedDiff.tsx": {
+          "default": "trunk",
+          "runs": [
+            "1-38 layer 37"
+          ]
+        },
+        "web/src/components/markdownDiff.test.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-73 layer 37"
+          ]
+        },
+        "web/src/components/markdownDiff.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-146 layer 37"
+          ]
+        },
+        "web/src/styles/app.css": {
+          "default": "trunk",
+          "runs": [
+            "322-323 layer 36",
+            "337-338 layer 36",
+            "340-341 layer 36",
+            "391-391 layer 31",
+            "392-409 layer 36",
+            "410-480 layer 37",
+            "481-488 layer 31"
+          ]
+        }
+      }
+    },
+    "42": {
+      "default": "trunk",
+      "files": {
+        "docs/workspace.md": {
+          "default": "trunk",
+          "runs": [
+            "576-578 layer 31",
+            "579-581 layer 37",
+            "582-583 layer 42"
+          ]
+        },
+        "web/e2e/journeys.spec.ts": {
+          "default": "trunk",
+          "runs": [
+            "1120-1154 layer 31",
+            "1155-1180 layer 36",
+            "1181-1220 layer 37",
+            "1221-1283 layer 42"
+          ]
+        },
+        "web/src/components/DiffView.test.tsx": {
+          "default": "trunk",
+          "runs": [
+            "4-4 layer 42",
+            "258-260 layer 36",
+            "261-273 layer 42",
+            "274-274 layer 36",
+            "275-275 layer 42",
+            "276-279 layer 36",
+            "280-280 layer 42",
+            "281-302 layer 36",
+            "303-316 layer 37",
+            "317-339 layer 36"
+          ]
+        },
+        "web/src/components/DiffView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "9-9 layer 36",
+            "10-10 layer 37",
+            "42-51 layer 42",
+            "104-111 layer 42",
+            "131-132 layer 42",
+            "144-145 layer 42",
+            "231-231 layer 42",
+            "232-238 layer 36",
+            "239-239 layer 42",
+            "240-244 layer 36",
+            "279-279 layer 42",
+            "280-282 layer 37",
+            "283-286 layer 36"
+          ]
+        },
+        "web/src/keys/keymap.ts": {
+          "default": "trunk",
+          "runs": [
+            "18-18 layer 42",
+            "44-44 layer 42"
+          ]
+        },
+        "web/src/views/CodeView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "12-12 layer 31",
+            "67-73 layer 31",
+            "74-74 layer 42",
+            "158-164 layer 42",
+            "294-304 layer 31",
+            "337-338 layer 31"
+          ]
+        },
+        "web/src/views/PullView.tsx": {
+          "default": "trunk",
+          "runs": [
+            "11-11 layer 42",
+            "81-83 layer 42",
+            "108-114 layer 42",
+            "128-135 layer 42",
+            "335-351 layer 42",
+            "550-553 layer 42"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "docs/workspace.md": {
+        "default": "trunk",
+        "runs": [
+          "576-578 layer 31",
+          "579-581 layer 37",
+          "582-583 layer 42"
+        ]
+      },
+      "web/e2e/journeys.spec.ts": {
+        "default": "trunk",
+        "runs": [
+          "1120-1154 layer 31",
+          "1155-1180 layer 36",
+          "1181-1220 layer 37",
+          "1221-1283 layer 42"
+        ]
+      },
+      "web/src/components/DiffView.test.tsx": {
+        "default": "trunk",
+        "runs": [
+          "4-4 layer 42",
+          "258-260 layer 36",
+          "261-273 layer 42",
+          "274-274 layer 36",
+          "275-275 layer 42",
+          "276-279 layer 36",
+          "280-280 layer 42",
+          "281-302 layer 36",
+          "303-316 layer 37",
+          "317-339 layer 36"
+        ]
+      },
+      "web/src/components/DiffView.tsx": {
+        "default": "trunk",
+        "runs": [
+          "9-9 layer 36",
+          "10-10 layer 37",
+          "42-51 layer 42",
+          "104-111 layer 42",
+          "131-132 layer 42",
+          "144-145 layer 42",
+          "231-231 layer 42",
+          "232-238 layer 36",
+          "239-239 layer 42",
+          "240-244 layer 36",
+          "279-279 layer 42",
+          "280-282 layer 37",
+          "283-286 layer 36"
+        ]
+      },
+      "web/src/components/Markdown.tsx": {
+        "default": "trunk",
+        "runs": [
+          "60-100 layer 37"
+        ]
+      },
+      "web/src/components/MarkdownFile.test.tsx": {
+        "default": "trunk",
+        "runs": [
+          "1-36 layer 31"
+        ]
+      },
+      "web/src/components/MarkdownFile.tsx": {
+        "default": "trunk",
+        "runs": [
+          "1-28 layer 31"
+        ]
+      },
+      "web/src/components/RenderedDiff.test.tsx": {
+        "default": "trunk",
+        "runs": [
+          "1-32 layer 37"
+        ]
+      },
+      "web/src/components/RenderedDiff.tsx": {
+        "default": "trunk",
+        "runs": [
+          "1-38 layer 37"
+        ]
+      },
+      "web/src/components/markdownDiff.test.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-73 layer 37"
+        ]
+      },
+      "web/src/components/markdownDiff.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-146 layer 37"
+        ]
+      },
+      "web/src/keys/keymap.ts": {
+        "default": "trunk",
+        "runs": [
+          "18-18 layer 42",
+          "44-44 layer 42"
+        ]
+      },
+      "web/src/styles/app.css": {
+        "default": "trunk",
+        "runs": [
+          "322-323 layer 36",
+          "337-338 layer 36",
+          "340-341 layer 36",
+          "391-391 layer 31",
+          "392-409 layer 36",
+          "410-480 layer 37",
+          "481-488 layer 31"
+        ]
+      },
+      "web/src/views/CodeView.tsx": {
+        "default": "trunk",
+        "runs": [
+          "12-12 layer 31",
+          "67-73 layer 31",
+          "74-74 layer 42",
+          "158-164 layer 42",
+          "294-304 layer 31",
+          "337-338 layer 31"
+        ]
+      },
+      "web/src/views/PullView.tsx": {
+        "default": "trunk",
+        "runs": [
+          "11-11 layer 42",
+          "81-83 layer 42",
+          "108-114 layer 42",
+          "128-135 layer 42",
+          "335-351 layer 42",
+          "550-553 layer 42"
+        ]
+      }
+    }
+  }
+}

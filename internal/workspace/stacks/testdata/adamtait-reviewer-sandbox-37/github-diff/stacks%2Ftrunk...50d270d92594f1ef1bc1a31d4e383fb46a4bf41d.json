@@ -1,0 +1,35 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
+  },
+  "behind_by": 3,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h1-base.ts",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h2-middle.ts",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/h3-top.ts",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+  },
+  "status": "diverged",
+  "total_commits": 3
+}

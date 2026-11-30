@@ -1,0 +1,159 @@
+{
+  "number": 29,
+  "open": true,
+  "base": {
+    "ref": "main"
+  },
+  "pull_requests": [
+    {
+      "number": 26,
+      "title": "docs: brainstorm brief for risk-gated auto-merge",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/01-brief",
+        "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+      }
+    },
+    {
+      "number": 28,
+      "title": "docs: design for risk-gated merge",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/02-design",
+        "sha": "156767d54272eca58e5ed873dfb1f14c4ec7d10a"
+      },
+      "base": {
+        "ref": "risk-merge/01-brief",
+        "sha": "f8e6c157570489f54e46ab046eef2af7c980587e"
+      }
+    },
+    {
+      "number": 30,
+      "title": "Add reviewer outcomes, a read-only measurement of merged pull requests",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/03-outcomes",
+        "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+      },
+      "base": {
+        "ref": "risk-merge/02-design",
+        "sha": "156767d54272eca58e5ed873dfb1f14c4ec7d10a"
+      }
+    },
+    {
+      "number": 32,
+      "title": "outcomes: exact line attribution, hotfix intent, and the G1/G5b/G6b reports",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/04-outcomes-blame",
+        "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+      },
+      "base": {
+        "ref": "risk-merge/03-outcomes",
+        "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+      }
+    },
+    {
+      "number": 33,
+      "title": "Move the SCIP decoder and index-fetch rules out of the workspace",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/05-scip-shared",
+        "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+      },
+      "base": {
+        "ref": "risk-merge/04-outcomes-blame",
+        "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+      }
+    },
+    {
+      "number": 34,
+      "title": "Add glob, codeowners and risk: the libraries behind risk labels",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/06-risk-signals",
+        "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+      },
+      "base": {
+        "ref": "risk-merge/05-scip-shared",
+        "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+      }
+    },
+    {
+      "number": 35,
+      "title": "Add reviewer owners check and the docs-only merge guide",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/07-owners-lint",
+        "sha": "7237739d6977f761ce29b60d652198f849a42834"
+      },
+      "base": {
+        "ref": "risk-merge/06-risk-signals",
+        "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+      }
+    },
+    {
+      "number": 39,
+      "title": "ghclient: AddLabels and RemoveLabel, and ADR-0035",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/08-label-verbs",
+        "sha": "16d85a3ecf27df1535b6956d4e7f2fbaae784756"
+      },
+      "base": {
+        "ref": "risk-merge/07-owners-lint",
+        "sha": "7237739d6977f761ce29b60d652198f849a42834"
+      }
+    },
+    {
+      "number": 40,
+      "title": "Add reviewer risk, the advisory risk record",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/09-risk-command",
+        "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+      },
+      "base": {
+        "ref": "risk-merge/08-label-verbs",
+        "sha": "16d85a3ecf27df1535b6956d4e7f2fbaae784756"
+      }
+    },
+    {
+      "number": 41,
+      "title": "docs: pilot baseline, a revert-title fix, and design corrections",
+      "state": "open",
+      "draft": true,
+      "merged_at": null,
+      "head": {
+        "ref": "risk-merge/10-baseline",
+        "sha": "e33ae0291ff85aa868f9fa88de8306b81fdb8768"
+      },
+      "base": {
+        "ref": "risk-merge/09-risk-command",
+        "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+      }
+    }
+  ]
+}

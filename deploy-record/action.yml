@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: MIT
+name: reviewer deploy record
+description: >
+  Records a deploy as a GitHub deployment and its status, so `reviewer release
+  --deployment ID` can list what it shipped. Call it once with state "start"
+  before the deploy and once with "success" or "failure" after. Not needed in
+  a job that names an `environment:`: GitHub records that job's deployment and
+  statuses itself.
+author: Adam Tait
+
+inputs:
+  environment:
+    description: The environment deployed to, as `reviewer release` will name it, such as "production".
+    required: true
+  state:
+    description: >
+      "start" creates the deployment and marks it in progress; "success" or
+      "failure" marks the deployment that "start" created, given as
+      deployment-id.
+    required: true
+  sha:
+    description: The commit deployed. Defaults to the commit the workflow runs on.
+    required: false
+    default: ${{ github.sha }}
+  ref:
+    description: >
+      The name the deploy went out under, such as the release tag. Defaults to
+      the workflow's ref. `reviewer release` reads the commit, not this.
+    required: false
+    default: ${{ github.ref_name }}
+  deployment-id:
+    description: The output of the "start" call. Required for "success" and "failure".
+    required: false
+    default: ""
+  token:
+    description: >
+      A token with deployments write. The job needs
+      `permissions: deployments: write`.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  deployment-id:
+    description: The deployment's ID, from the "start" call.
+    value: ${{ steps.record.outputs.deployment-id }}
+
+runs:
+  using: composite
+  steps:
+    - id: record
+      shell: bash
+      # Every input reaches the script through the environment, never pasted
+      # into it, so an environment or ref name cannot become shell.
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        API: ${{ github.api_url }}
+        REPO: ${{ github.repository }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        STATE: ${{ inputs.state }}
+        SHA: ${{ inputs.sha }}
+        REF: ${{ inputs.ref }}
+        DEPLOYMENT_ID: ${{ inputs.deployment-id }}
+      run: |
+        set -euo pipefail
+        call() {
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$API/repos/$REPO/$1" -d "$2"
+        }
+        case "$STATE" in
+          start)
+            # required_contexts empty: the deploy has happened or is happening
+            # whatever GitHub thinks of the commit's checks, and auto_merge
+            # off: recording a deploy must never merge anything.
+            body=$(jq -n --arg ref "$SHA" --arg env "$ENVIRONMENT" --arg name "$REF" \
+              '{ref: $ref, environment: $env, description: $name, auto_merge: false, required_contexts: [], task: "deploy"}')
+            id=$(call deployments "$body" | jq -r .id)
+            call "deployments/$id/statuses" "$(jq -n --arg url "$RUN_URL" '{state: "in_progress", log_url: $url}')" > /dev/null
+            echo "deployment-id=$id" >> "$GITHUB_OUTPUT"
+            echo "Recorded deployment $id of $SHA to $ENVIRONMENT."
+            ;;
+          success|failure)
+            if [ -z "$DEPLOYMENT_ID" ]; then
+              echo "::error::deployment-id is required with state $STATE: pass the output of the start call" >&2
+              exit 1
+            fi
+            call "deployments/$DEPLOYMENT_ID/statuses" \
+              "$(jq -n --arg s "$STATE" --arg url "$RUN_URL" '{state: $s, log_url: $url}')" > /dev/null
+            echo "Marked deployment $DEPLOYMENT_ID $STATE."
+            ;;
+          *)
+            echo "::error::state is start, success or failure, not $STATE" >&2
+            exit 1
+            ;;
+        esac

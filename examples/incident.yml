@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# An incident issue form. Copy it to .github/ISSUE_TEMPLATE/incident.yml.
+# The fixed label is what merge-gate's stage 2 and the trip job count: while
+# an issue with it is open, no class merges without review in this repository
+# (docs/designs/data-flywheel.md, Part F).
+name: Incident
+description: Something in production is broken or degraded.
+title: "Incident: "
+labels: ["incident"]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Where it is happening, as deployments name it.
+      placeholder: production
+    validations:
+      required: true
+  - type: input
+    id: shipped
+    attributes:
+      label: Deployment, release or commit
+      description: >
+        A deployment ID, a release tag or a commit, if one is suspected.
+        `reviewer release --deployment ID` lists what a deployment shipped.
+      placeholder: "deployment 8178124636, or v1.4.0, or 1a2b3c4"
+    validations:
+      required: false
+  - type: input
+    id: started
+    attributes:
+      label: Started at
+      description: When it began, in UTC, as near as is known.
+      placeholder: "2026-11-30 14:05 UTC"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is happening
+    validations:
+      required: true

@@ -154,6 +154,17 @@ check. Write them as [Opengrep rules](docs/writing-rules.md) in `.review/rules/`
 with a test case that matches and one that does not, and `reviewer rules test`
 checks both.
 
+To list what a deploy shipped, unreviewed pull requests first, each with its risk
+labels and its outcomes so far, read-only:
+
+```
+reviewer release --from v1.3.0 --to v1.4.0     # two tags, or two commits
+reviewer release --deployment 8178124636       # one GitHub deployment
+```
+
+[`docs/release-record.md`](docs/release-record.md) covers recording deploys that GitHub does not
+record itself, and the incident issue form.
+
 ## Risk labels
 
 `reviewer risk` tells a reviewer where to look first. It attaches one comment,

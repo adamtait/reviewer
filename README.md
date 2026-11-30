@@ -141,7 +141,7 @@ to look:
 | `risk/auth`, `risk/data`, `risk/ci`, `risk/deps`, `risk/infra` | a changed path, at either end of a rename, matches that label's patterns |
 | `risk/wide` | the change crosses 3 or more CODEOWNERS groups, or more than 40 files change |
 | `risk/reach` | a changed TypeScript symbol is used from 10 or more other files |
-| `risk/history` | a changed file had a `Revert "…"` commit in the last 180 days |
+| `risk/history` | a changed file had a `Revert "…"` commit in the 180 days before the merge base |
 | `risk/review-config` | the change touches `.review/`, `.github/` or a CODEOWNERS file |
 
 ```
@@ -157,7 +157,10 @@ request, so a pull request cannot change its own record: the built-in patterns
 plus a repository's additions in `.review/risk.yaml` (which can add patterns to the
 five path labels and nothing else), CODEOWNERS, the base branch's history, and the
 index `review-index.yml` builds on every push (without it, `risk/reach` is not
-available and the comment says why).
+available and the comment says why). History is read for the 20 most-changed
+files; when there are more, the comment says so, a hidden
+`<!-- rv:risk-incomplete history -->` line marks the record, and a
+`risk/history` label set earlier is kept rather than removed.
 
 ```yaml
 # .review/risk.yaml

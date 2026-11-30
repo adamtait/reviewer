@@ -50,10 +50,12 @@ type Input struct {
 	Owners            *codeowners.File
 	OwnersUnavailable string
 	// Reverted holds the paths that had a revert on the base branch in the
-	// last 180 days. HistoryUnavailable says why it could not be asked, if it
-	// could not.
+	// 180 days before the merge base. HistoryUnavailable says why it could not
+	// be asked, if it could not; HistoryIncomplete says what was left unread
+	// when only part of it was read.
 	Reverted           map[string]bool
 	HistoryUnavailable string
+	HistoryIncomplete  string
 	// Reach is, for each changed path the index describes, the symbols the
 	// pull request changes there. ReachUnavailable says why reach could not be
 	// computed, for the whole pull request or some of its files.
@@ -72,6 +74,9 @@ type Record struct {
 	// absent because its signal was not available is not a label that does
 	// not apply, and the comment must be able to say so.
 	Warnings []string
+	// Incomplete names the signals read only in part, for the hidden marker
+	// that `reviewer outcomes` and the scan read: "history".
+	Incomplete []string
 }
 
 // Has reports whether the record carries a label.
@@ -115,6 +120,10 @@ func Compute(in Input) Record {
 	}
 	if in.HistoryUnavailable != "" {
 		rec.Warnings = append(rec.Warnings, "file history not available: "+in.HistoryUnavailable)
+	}
+	if in.HistoryIncomplete != "" {
+		rec.Warnings = append(rec.Warnings, "file history read in part: "+in.HistoryIncomplete)
+		rec.Incomplete = append(rec.Incomplete, "history")
 	}
 
 	if len(in.Files) > WideFiles {

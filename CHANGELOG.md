@@ -47,6 +47,14 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Changed
 
+- **`reviewer risk` reads history as it was at the merge base.** The 180 days
+  in which a revert sets `risk/history` now end when the merge base was made,
+  not when the job runs, so a record computed for an older pull request, as a
+  backfill is, reads the history that pull request had. When more than 20
+  changed files have history, the comment says only the 20 most-changed were
+  read, a hidden `<!-- rv:risk-incomplete history -->` line marks the record
+  for `reviewer outcomes`, and a `risk/history` label set earlier is kept
+  rather than removed: the revert may be in a file that was not read.
 - **The minimum Go version is now 1.26.** Go 1.24 and 1.25 no longer receive
   security fixes, and CI now tests the two supported releases, 1.26 and 1.27.
   Building `reviewer` from source needs Go 1.26 or newer; the released binaries

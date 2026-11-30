@@ -21,6 +21,11 @@ const (
 	riskLabelsClose = " -->"
 )
 
+// riskIncompleteOpen starts the hidden line, just above the labels list, that
+// names the signals read only in part: "<!-- rv:risk-incomplete history -->".
+// A missing label on such a record may be one that would have applied.
+const riskIncompleteOpen = "<!-- rv:risk-incomplete "
+
 // NoLabelSentence is said on every record, labels or not. A reader who sees no
 // label will otherwise take it to mean "safe", and nothing here can say that
 // (G2 in docs/designs/risk-gated-merge.md, ADR-0039).
@@ -107,8 +112,27 @@ func RenderRisk(c RiskComment) string {
 	for _, l := range c.Owned {
 		names = append(names, string(l))
 	}
-	fmt.Fprintf(&b, "\n%s%s%s\n", riskLabelsOpen, strings.Join(names, ","), riskLabelsClose)
+	b.WriteString("\n")
+	if len(c.Record.Incomplete) > 0 {
+		fmt.Fprintf(&b, "%s%s%s\n", riskIncompleteOpen, strings.Join(c.Record.Incomplete, " "), riskLabelsClose)
+	}
+	fmt.Fprintf(&b, "%s%s%s\n", riskLabelsOpen, strings.Join(names, ","), riskLabelsClose)
 	return b.String()
+}
+
+// ParseRiskIncomplete reads the signals a risk comment says it read only in
+// part, from the line just above the hidden list. None when there is no such
+// line. Whose comment it is, the caller decides.
+func ParseRiskIncomplete(body string) []string {
+	lines := strings.Split(strings.TrimRight(body, "\n"), "\n")
+	if len(lines) < 2 {
+		return nil
+	}
+	line := strings.TrimSpace(lines[len(lines)-2])
+	if !strings.HasPrefix(line, riskIncompleteOpen) || !strings.HasSuffix(line, riskLabelsClose) {
+		return nil
+	}
+	return strings.Fields(strings.TrimSuffix(strings.TrimPrefix(line, riskIncompleteOpen), riskLabelsClose))
 }
 
 // ParseRiskLabels reads the hidden list from a risk comment's last line. It

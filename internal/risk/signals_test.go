@@ -278,3 +278,25 @@ func TestAReasonIsGivenOnce(t *testing.T) {
 		t.Errorf("reasons %q", got)
 	}
 }
+
+// History read in part is said, and named for the hidden marker; a revert in
+// what was read still sets the label.
+func TestHistoryReadInPart(t *testing.T) {
+	rec := Compute(Input{
+		Files:             changed("src/a.ts", "src/b.ts"),
+		Reverted:          map[string]bool{"src/a.ts": true},
+		HistoryIncomplete: "5 of the 25 files that existed before were not read",
+	})
+	if !rec.Has(LabelHistory) {
+		t.Errorf("labels %v; want risk/history from the file that was read", rec.Labels)
+	}
+	if !reflect.DeepEqual(rec.Incomplete, []string{"history"}) {
+		t.Errorf("Incomplete = %v", rec.Incomplete)
+	}
+	if !strings.Contains(strings.Join(rec.Warnings, "\n"), "file history read in part: 5 of the 25") {
+		t.Errorf("warnings %v", rec.Warnings)
+	}
+	if got := Compute(Input{Files: changed("src/a.ts")}).Incomplete; got != nil {
+		t.Errorf("a complete read is not incomplete: %v", got)
+	}
+}

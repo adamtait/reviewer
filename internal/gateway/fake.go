@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/adamtait/reviewer/internal/model"
-	"github.com/adamtait/reviewer/internal/workspace/scan"
+	"github.com/adamtait/reviewer/internal/secretscan"
 )
 
 // Scripted is a model that says what it was told to say, for tests. Each call
@@ -99,17 +99,17 @@ type FakeScanner struct {
 }
 
 // Check flags items that contain the marker.
-func (f *FakeScanner) Check(_ context.Context, items []string) ([]scan.Result, error) {
+func (f *FakeScanner) Check(_ context.Context, items []string) ([]secretscan.Result, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
 		return nil, f.Err
 	}
 	f.scanned = append(f.scanned, items...)
-	out := make([]scan.Result, len(items))
+	out := make([]secretscan.Result, len(items))
 	for i, item := range items {
 		if f.Marker != "" && contains(item, f.Marker) {
-			out[i] = scan.Result{Flagged: true, Rules: []string{"test-credential"}}
+			out[i] = secretscan.Result{Flagged: true, Rules: []string{"test-credential"}}
 		}
 	}
 	return out, nil

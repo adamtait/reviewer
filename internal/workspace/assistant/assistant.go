@@ -18,9 +18,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
+	"github.com/adamtait/reviewer/internal/gateway"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 //go:embed prompts/system.md

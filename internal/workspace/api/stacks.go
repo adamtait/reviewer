@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/obs"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 	"github.com/adamtait/reviewer/internal/workspace/stacks"
 )

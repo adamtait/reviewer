@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
-	"github.com/adamtait/reviewer/internal/workspace/source"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 )
 

@@ -13,8 +13,17 @@ import (
 	"testing"
 )
 
-// serviceDirs are the trees that make up the service's own code.
-var serviceDirs = []string{".", filepath.Join("..", "..", "cmd", "workspace")}
+// serviceDirs are the trees that make up the service's own code: this tree, the
+// binary, and the packages the service shares with other server code, which
+// live directly under internal/ and are held to the same rules.
+var serviceDirs = []string{
+	".",
+	filepath.Join("..", "..", "cmd", "workspace"),
+	filepath.Join("..", "source"),
+	filepath.Join("..", "gateway"),
+	filepath.Join("..", "secretscan"),
+	filepath.Join("..", "obs"),
+}
 
 // forEachServiceFile parses the imports of every non-test Go file in the service.
 func forEachServiceFile(t *testing.T, visit func(path string, imports []string)) {
@@ -121,17 +130,16 @@ func forEachCall(t *testing.T, visit func(path, pkg, function string)) {
 }
 
 const (
-	modelPkg    = "github.com/adamtait/reviewer/internal/model"
-	gitleaksPkg = "github.com/adamtait/reviewer/internal/analyzers/gitleaks"
+	modelPkg      = "github.com/adamtait/reviewer/internal/model"
+	gitleaksPkg   = "github.com/adamtait/reviewer/internal/analyzers/gitleaks"
+	secretscanPkg = "github.com/adamtait/reviewer/internal/secretscan"
 )
 
-// in reports whether a file is in one of the service's packages, named by its
-// directory under internal/workspace, or "cmd" for the binary.
-func in(path, pkg string) bool {
-	if pkg == "cmd" {
-		return strings.Contains(filepath.ToSlash(path), "cmd/workspace/")
-	}
-	return strings.HasPrefix(filepath.ToSlash(path), pkg+"/")
+// in reports whether a file is in the package whose directory, from the
+// repository root, is dir: "internal/gateway", say, or "cmd/workspace". The
+// walk's paths are relative to this test's directory, internal/workspace.
+func in(path, dir string) bool {
+	return filepath.ToSlash(filepath.Dir(filepath.Join("internal", "workspace", path))) == dir
 }
 
 // The secrets scanner is run one fixed way, by one package. A second caller
@@ -143,14 +151,35 @@ func TestOnlyTheScanPackageRunsTheScanner(t *testing.T) {
 			if name != gitleaksPkg {
 				continue
 			}
-			if !in(path, "scan") {
-				t.Errorf("%s imports the scanner package: only internal/workspace/scan may", path)
+			if !in(path, "internal/secretscan") {
+				t.Errorf("%s imports the scanner package: only internal/secretscan may", path)
 			}
 			seen = true
 		}
 	})
 	if !seen {
 		t.Fatal("nothing imports the scanner package, so the rule checked nothing")
+	}
+}
+
+// What is sent to a model provider is scanned by the gateway, at the moment of
+// sending. The binary builds the scanner and hands it to the gateway; nothing
+// else uses it, so no second path can scan by rules of its own or skip the scan.
+func TestOnlyTheGatewayUsesTheSecretsScan(t *testing.T) {
+	seen := false
+	forEachServiceFile(t, func(path string, imports []string) {
+		for _, name := range imports {
+			if name != secretscanPkg {
+				continue
+			}
+			if !in(path, "internal/gateway") && !in(path, "cmd/workspace") {
+				t.Errorf("%s imports internal/secretscan: only internal/gateway, and cmd/workspace to build it, may", path)
+			}
+			seen = true
+		}
+	})
+	if !seen {
+		t.Fatal("nothing imports internal/secretscan, so the rule checked nothing")
 	}
 }
 
@@ -166,8 +195,8 @@ func TestOnlyTheGatewayConnectsToAProvider(t *testing.T) {
 		switch function {
 		case "NewConverser":
 			connects++
-			if !in(path, "gateway") {
-				t.Errorf("%s calls model.NewConverser: only internal/workspace/gateway may", path)
+			if !in(path, "internal/gateway") {
+				t.Errorf("%s calls model.NewConverser: only internal/gateway may", path)
 			}
 		case "New":
 			t.Errorf("%s calls model.New, the command-line tool's model path: the service reaches a provider through its gateway alone", path)
@@ -187,7 +216,7 @@ func TestOnlyTheBinaryRevealsTheKeys(t *testing.T) {
 			return
 		}
 		reveals++
-		if !in(path, "cmd") {
+		if !in(path, "cmd/workspace") {
 			t.Errorf("%s calls Reveal: only cmd/workspace may take the keys out of their type", path)
 		}
 	})

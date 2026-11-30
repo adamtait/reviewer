@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
+	"github.com/adamtait/reviewer/internal/gateway"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 )
 

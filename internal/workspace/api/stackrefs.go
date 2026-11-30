@@ -7,10 +7,10 @@ import (
 	"sort"
 	"strconv"
 
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 	"github.com/adamtait/reviewer/internal/workspace/stackmap"
 )
 

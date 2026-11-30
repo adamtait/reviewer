@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-package scan
+package secretscan
 
 import (
 	"context"

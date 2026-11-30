@@ -13,10 +13,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/adamtait/reviewer/internal/obs"
 	"github.com/adamtait/reviewer/internal/workspace/access"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
 	"github.com/adamtait/reviewer/internal/workspace/identity"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
 )
 
 // HeaderRequestID carries the request's identifier back to the caller, so a

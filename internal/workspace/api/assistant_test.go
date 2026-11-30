@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/model"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
 )
 
 // event is one server-sent event of an answer's stream.

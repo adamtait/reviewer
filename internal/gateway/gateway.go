@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"github.com/adamtait/reviewer/internal/model"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/scan"
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/secretscan"
 )
 
 // Segment is a piece of text given to the model.
@@ -149,7 +149,7 @@ const maxToolCalls = 16
 
 // Scanner checks text for credentials.
 type Scanner interface {
-	Check(ctx context.Context, items []string) ([]scan.Result, error)
+	Check(ctx context.Context, items []string) ([]secretscan.Result, error)
 }
 
 // Target is where one repository's questions go.

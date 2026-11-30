@@ -10,10 +10,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/model"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 // What each tool returns at most. Line numbers in arguments and results count

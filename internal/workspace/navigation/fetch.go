@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation/scip"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 // The four states an index for a commit can be in.

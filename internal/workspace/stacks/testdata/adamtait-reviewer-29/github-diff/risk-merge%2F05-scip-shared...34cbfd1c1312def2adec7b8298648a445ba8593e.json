@@ -1,0 +1,98 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 172,
+      "changes": 172,
+      "deletions": 0,
+      "filename": "internal/codeowners/codeowners.go",
+      "status": "added"
+    },
+    {
+      "additions": 228,
+      "changes": 228,
+      "deletions": 0,
+      "filename": "internal/codeowners/codeowners_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 186,
+      "changes": 186,
+      "deletions": 0,
+      "filename": "internal/glob/glob.go",
+      "status": "added"
+    },
+    {
+      "additions": 217,
+      "changes": 217,
+      "deletions": 0,
+      "filename": "internal/glob/glob_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 44,
+      "changes": 44,
+      "deletions": 0,
+      "filename": "internal/risk/labels.go",
+      "status": "added"
+    },
+    {
+      "additions": 59,
+      "changes": 59,
+      "deletions": 0,
+      "filename": "internal/risk/labels_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 91,
+      "changes": 91,
+      "deletions": 0,
+      "filename": "internal/risk/reach.go",
+      "status": "added"
+    },
+    {
+      "additions": 199,
+      "changes": 199,
+      "deletions": 0,
+      "filename": "internal/risk/reach_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 159,
+      "changes": 159,
+      "deletions": 0,
+      "filename": "internal/risk/riskmap.go",
+      "status": "added"
+    },
+    {
+      "additions": 178,
+      "changes": 178,
+      "deletions": 0,
+      "filename": "internal/risk/riskmap_test.go",
+      "status": "added"
+    },
+    {
+      "additions": 198,
+      "changes": 198,
+      "deletions": 0,
+      "filename": "internal/risk/signals.go",
+      "status": "added"
+    },
+    {
+      "additions": 280,
+      "changes": 280,
+      "deletions": 0,
+      "filename": "internal/risk/signals_test.go",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+  },
+  "status": "ahead",
+  "total_commits": 3
+}

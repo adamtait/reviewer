@@ -1,0 +1,38 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "729b845a14072a0b7e4da543668d66227009cba9"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/long/layer-49.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export const layer = 49;\n+}\n+",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-d.ts",
+      "patch": "@@ -4,6 +4,8 @@ export function d0(x: number): number {\n   if (x \u003e 0) {\n     return x + 0;\n   }\n+  // layer 49 step 1\n+  }\n   return 0;\n     return x * 29;  // layer 29\n   // layer 19 step 1\n@@ -43,7 +45,7 @@ export function d5(x: number): number {\n     return x + 5;\n   }\n   }\n-  // layer 34 step 1\n+    return x * 49;  // layer 49\n }\n   }\n     return x * 38;  // layer 38\n@@ -57,7 +59,6 @@ export function d7(x: number): number {\n   if (x \u003e 0) {\n   }\n   // layer 39 step 1\n-    return x + 7;\n     return x * 14;  // layer 14\n   return 0;\n }",
+      "status": "modified"
+    },
+    {
+      "additions": 3,
+      "changes": 5,
+      "deletions": 2,
+      "filename": "src/long/shared-e.ts",
+      "patch": "@@ -34,7 +34,7 @@ export function e3(x: number): number {\n }\n     return x * 46;  // layer 46\n   }\n-  // layer 9 step 1\n+    return x * 49;  // layer 49\n     return x * 21;  // layer 21\n     return x * 11;  // layer 11\n export function e5(x: number): number {\n@@ -60,14 +60,15 @@ export function e6(x: number): number {\n     return x * 39;  // layer 39\n export function e7(x: number): number {\n     return x + 7;\n-}\n   }\n   // layer 11 step 1\n   if (x \u003e 0) {\n     return x + 8;\n   }\n   // layer 41 step 1\n   }\n+  // layer 49 step 1\n+  }\n   // layer 19 step 1\n   }\n     return x * 26;  // layer 26",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "729b845a14072a0b7e4da543668d66227009cba9"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

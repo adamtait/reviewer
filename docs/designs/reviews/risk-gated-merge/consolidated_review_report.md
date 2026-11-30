@@ -125,10 +125,10 @@ query for merged pull requests without `<!-- rv:risk -->`; state fork and draft 
 
 **A14. ADR relationships are unrecorded and the supersession mechanics would fail.**
 `tools/checkadrs` requires the superseded ADRs' status blocks to change, and those files are not
-listed; ADR-0039's "never block" wording conflicts with `owners check`; ADR-0018 is handled two ways.
-*Fix:* add a two-row "Changes to recorded decisions" table for v1 (ADR-0035, ADR-0036) and move the
+listed; ADR-0043's "never block" wording conflicts with `owners check`; ADR-0018 is handled two ways.
+*Fix:* add a two-row "Changes to recorded decisions" table for v1 (ADR-0039, ADR-0040) and move the
 Part 4 supersessions into the sketch's requirements. *Sources:* S6-2, S7 ADR relationship, S9-M15,
-S9-M24, S5 Nit on ADR-0035.
+S9-M24, S5 Nit on ADR-0039.
 
 **A15. References the reader cannot resolve.** Brief findings, experiment numbers, decision IDs
 (D-A, D-B, D-E, D5, D6), and "D5" colliding with an Alternative's label.

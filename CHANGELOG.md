@@ -29,6 +29,22 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ## [Unreleased]
 
+### Fixed
+
+- **A pull request in a GitHub stack is reviewed on its own.** For a stacked pull
+  request, the `pull_request` event's `base_ref` is the stack's trunk, not the
+  branch below it, and the Action passed it as `--base`. Each layer was reviewed
+  together with every layer below it, and a finding in a lower layer was posted
+  again on every pull request above. The review is now measured from the first
+  parent of GitHub's test merge commit when the checkout is that commit and
+  `--base` names the pull request's own base branch or its stack's trunk. An
+  ordinary pull request is reviewed exactly as before. Comment threads already
+  posted on upper layers about lower layers' lines stay open, and are not posted
+  again; with `github.resolveStaleThreads` on, the next run resolves them.
+  To pick this up, update the `version:` and the `uses:` ref together. A workflow
+  that calls the binary directly with `--base origin/${{ github.base_ref }}` is
+  fixed by the new binary, with no change to the workflow.
+
 ### Changed
 
 - **The minimum Go version is now 1.26.** Go 1.24 and 1.25 no longer receive
@@ -39,6 +55,45 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- Questions across a stack in the review workspace (`docs/designs/pr-stacks.md`,
+  stage S5): from a layer's page the assistant can read the stack's tip and
+  list the stack's layers and which layer a line came from; every excerpt
+  names the commit it was quoted from and is scanned for secrets there
+  (ADR-0038). The conversation is kept for the stack across its layers' pages.
+
+### Changed
+
+- The assistant withholds a tool result that quotes a file the question does
+  not hold as text (over the size limit, or not text), where before it scanned
+  and sent the quoted lines alone. The reader is told why.
+- References across a stack in the review workspace
+  (`docs/designs/pr-stacks.md`, stage S4): on a layer's page, find-references
+  also lists the uses that layers above add or change, found at the stack's
+  tip and grouped by layer, each opening at the tip (ADR-0037). New route:
+  `GET .../stacks/{n}/references`. A layer that changes the package version no
+  longer hides uses: the lookup falls back to symbols without the version.
+- Layer labels in the review workspace (`docs/designs/pr-stacks.md`, stage
+  S3): on a layer's page, every line of every changed file says which layer of
+  the stack it came from, or "?" with the reason when that cannot be known.
+  New route: `GET .../stacks/{n}/labels?layer=N`. `tools/stacklabelcheck`
+  compares the labels with `git blame` (experiment E4).
+- Stack support in the review workspace (`docs/designs/pr-stacks.md`, stage
+  S2), off unless the configuration has a `stacks` block. A pull request in a
+  GitHub stack shows the stack: every layer, which are merged, out of date or
+  need a rebase, and a link to each. It is measured from its base branch, as
+  GitHub's own diff is. When the author pushes during a review, the page says
+  which layers moved and pauses stack-wide features until the reader reloads the
+  stack. New routes: `GET .../stacks/{n}` and `GET .../stacks/{n}/check`. See
+  `docs/workspace.md`, "Stacks".
+- The groundwork for reviewing GitHub stacks of pull requests in the workspace
+  (`docs/designs/pr-stacks.md`, stage S1). Nothing a user sees changes yet, and
+  stack support stays off unless the configuration has a `stacks` block. The
+  GitHub client reads a stack, a branch's tip and a compare with its patches,
+  and reports how long a rate limit asks it to wait; `stackmap` plans a stack's
+  compares and labels each changed line with the layer that changed it, or
+  "unknown" with a reason (ADR-0035, ADR-0036); `tools/recordstack` records a
+  live stack as a test fixture, and ten recorded stacks check the labels
+  against GitHub's own diffs.
 - `deploy/gcp`: Terraform and a script that deploy the review workspace to
   Cloud Run in any Google Cloud project, with its image repository, a runtime
   service account and its secrets in Secret Manager. No key passes through
@@ -120,11 +175,11 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
   `.github/`, `.review/`, `docs/adr/`, the `guidance:` paths and
   `laneB.promptDir`, and every file a `//go:embed` directive names. It lists
   every violation with its CODEOWNERS line. It is a check, not a review, so it
-  exits 1 on a failure, as `rules test` does (ADR-0036).
+  exits 1 on a failure, as `rules test` does (ADR-0040).
   `docs/merge-classes.md` is the setup guide: the CODEOWNERS template, the
   ruleset settings, the lint as a required check, the sandbox steps that must
   pass first, the failure policy and the rollback.
-- `reviewer risk --pr N`, the advisory risk record (ADR-0035): one comment,
+- `reviewer risk --pr N`, the advisory risk record (ADR-0039): one comment,
   updated in place, and labels from a fixed set (`risk/auth`, `risk/data`,
   `risk/ci`, `risk/deps`, `risk/infra`, `risk/wide`, `risk/reach`,
   `risk/history`, `risk/review-config`), each naming a reason to look. It reads

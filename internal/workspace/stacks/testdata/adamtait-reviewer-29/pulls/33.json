@@ -1,0 +1,34 @@
+{
+  "number": 33,
+  "title": "Move the SCIP decoder and index-fetch rules out of the workspace",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/05-scip-shared",
+    "sha": "6663e49d52b7b1b4f8538e6ab92233baa1f98559"
+  },
+  "base": {
+    "ref": "risk-merge/04-outcomes-blame",
+    "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 5,
+    "size": 10
+  },
+  "changed_files": 14,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-57a of `docs/designs/risk-gated-merge.md`. This is a move with no change in behaviour, so the CLI can read the navigation index without depending on a workspace package:\n\n- `internal/workspace/navigation/scip/` moves to `internal/scip/`. The files are unchanged; only imports are updated.\n- The run-selection and unzip rules move out of `navigation/fetch.go` into a new `internal/scipfetch` (`Classify`, `Unzip`, the state constants, `IndexFile`). Navigation keeps thin aliases for its constants, so nothing else changes.\n- `internal/workspace/rules_test.go` now also walks the two moved packages, so they stay under the \"no service package starts a program\" rule.\n- `TestUnzip` now tests the unzip rule directly. It was previously reached only through `Lookup`.\n\n**What it would take to be wrong about this**\n\nIf the workspace relied on these packages being unexported, the move would widen their use. They now get the same guard as service packages.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (`make plugin` needs npm modules). Run separately and passing: `go vet ./...`, `go test ./...`, gofmt, staticcheck, addlicense, `tools/checkadrs`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [ ] A test that would have failed before this change (n/a: a move; `TestUnzip` added)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (not needed)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/33",
+  "created_at": "2026-11-27T08:21:39Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

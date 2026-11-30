@@ -73,14 +73,14 @@ func (f *fakeOutcomes) ListIssueComments(_ context.Context, _ ghclient.Repo, n i
 func (f *fakeOutcomes) ListTimelineEvents(_ context.Context, _ ghclient.Repo, n int) ([]ghclient.TimelineEvent, error) {
 	return f.timeline[n], nil
 }
-func (f *fakeOutcomes) CompareFiles(_ context.Context, _ ghclient.Repo, base, head string) ([]ghclient.ChangedFile, error) {
+func (f *fakeOutcomes) CompareFiles(_ context.Context, _ ghclient.Repo, base, head string, _ int64) (ghclient.CompareResult, error) {
 	key := base + "..." + head
 	f.compared = append(f.compared, key)
 	files, ok := f.compare[key]
 	if !ok {
-		return nil, fmt.Errorf("%w (unexpected comparison %s)", ghclient.ErrNotFound, key)
+		return ghclient.CompareResult{}, fmt.Errorf("%w (unexpected comparison %s)", ghclient.ErrNotFound, key)
 	}
-	return files, nil
+	return ghclient.CompareResult{Files: files, Truncated: len(files) >= ghclient.CompareFileLimit}, nil
 }
 func (f *fakeOutcomes) Compare(_ context.Context, _ ghclient.Repo, base, head string) (string, error) {
 	key := base + "..." + head

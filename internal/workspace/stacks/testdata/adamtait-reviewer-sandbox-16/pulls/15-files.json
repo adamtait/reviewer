@@ -1,0 +1,16 @@
+[
+  {
+    "additions": 1,
+    "changes": 1,
+    "deletions": 0,
+    "filename": "src/config.ts",
+    "status": "added"
+  },
+  {
+    "additions": 9,
+    "changes": 9,
+    "deletions": 0,
+    "filename": "src/feature.ts",
+    "status": "added"
+  }
+]

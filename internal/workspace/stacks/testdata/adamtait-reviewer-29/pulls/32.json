@@ -1,0 +1,34 @@
+{
+  "number": 32,
+  "title": "outcomes: exact line attribution, hotfix intent, and the G1/G5b/G6b reports",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/04-outcomes-blame",
+    "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+  },
+  "base": {
+    "ref": "risk-merge/03-outcomes",
+    "sha": "65f39f1ed4d5d877f8d990ea3cc5cdbebdcd2d9e"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 4,
+    "size": 10
+  },
+  "changed_files": 12,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-55b of `docs/designs/risk-gated-merge.md`. It replaces the line-number overlap in `reviewer outcomes` with exact attribution and adds the reports the design's goals need.\n\n- **`modified-later`:** a PR merged within 14 days removes or changes a line this PR introduced. It works by blaming each file at the later PR's merge base (new `(*REST).Blame`, GraphQL), then crediting the blamed commit to its PR via `commits/{sha}/pulls` (new `PullRequestsForCommit`). A merge-commit fast path skips the lookup when it can. This works however the earlier PR was merged: squash, merge commit or rebase.\n- **`hotfixed`:** `modified-later`, plus a fix word in the later PR's title or branch (word-bounded), or a linking phrase such as \"Fixes #N\" in its body. A bare `#N` mention doesn't count.\n- **`not-checked`:** a blame, merge-base or lookup failure, or the 200-lookup cap, is recorded with the reason rather than treated as clean.\n- **New reports:**\n  - native docs-only count (deletes and renames included) beside the strict one;\n  - `--only-unreviewed`;\n  - merged PRs with no `<!-- rv:risk -->` record (G1);\n  - per-`risk/` label counts and time to approval (G6b).\n- **Also:** `diff.BaseLines` (base-side removed lines).\n\n**What it would take to be wrong about this**\n\nLive run against this repository (21 merged PRs, read-only):\n\n| Version | hotfixed | modified-later | clean |\n| --- | --- | --- | --- |\n| Line overlap (#30) | 10 | — | 11 |\n| First intent rule (no word boundary, any `#N` counted) | 9 | — | — |\n| This PR | 2 | 7 | 12 |\n\nThe 9 false hotfixes came from milestone PR descriptions containing \"fixture\" and \"#1\". Both remaining hotfixes are credited to #12 \"fix(model): …\", which plausibly fixed code from #8 and #9. Intent is still a judgement, so the design's 30-item hand audit still applies before any label informs a merge class. The GraphQL blame and commits/pulls response shapes are now confirmed by this live run.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (`make plugin` needs npm modules). Run separately and passing: `go vet ./...`, `go test ./...`, gofmt, staticcheck, addlicense, `tools/checkadrs`, `tools/checklicenses`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (deliberate breaks of attribution, the PR mapping and the intent matcher each failed tests)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (not needed: a read-only measurement)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/32",
+  "created_at": "2026-11-27T08:18:34Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

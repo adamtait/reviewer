@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import { api } from '../api/client';
-import type { Definition, Label, Location, LookupKind, References, Report } from '../api/types';
+import { type StackHandle, api } from '../api/client';
+import type { Definition, Label, LabelValue, Location, LookupKind, References, Report, StackReferences } from '../api/types';
 import type { Side } from '../github/links';
 import { href, navigate } from '../router';
 
@@ -56,6 +56,8 @@ export interface Arrival {
   kind: LookupKind;
   /** The lookup that led here, for a "this was wrong" report. */
   origin: { sha: string; path: string; line: number; character: number };
+  /** The layer label of the line arrived at, for a use found at a stack's tip. */
+  layer?: LabelValue;
 }
 
 /** Reads how the current page was reached, if it was reached by a lookup. */
@@ -68,13 +70,16 @@ export function arrival(state: unknown): Arrival | null {
   return a as Arrival;
 }
 
-/** The address of a place a lookup found. */
-export function targetHref(context: Context, at: { path: string; line: number }): string {
+/**
+ * The address of a place a lookup found. A place that names its own commit (a
+ * use found at a stack's tip) opens there; any other in the lookup's commit.
+ */
+export function targetHref(context: Context, at: { path: string; line: number; sha?: string | undefined }): string {
   return href({
     view: 'code',
     owner: context.owner,
     repo: context.repo,
-    sha: context.sha,
+    sha: at.sha ?? context.sha,
     path: at.path,
     line: at.line + 1,
     ...(context.pull ? { pull: context.pull } : {}),
@@ -114,6 +119,17 @@ export async function findDefinition(context: Context, origin: Origin, signal?: 
 
 export async function findReferences(context: Context, origin: Origin, signal?: AbortSignal): Promise<References> {
   return api.references(context.owner, context.repo, context.sha, origin.path, origin.line, origin.character, signal);
+}
+
+/** Find-references on an open layer of a stack: at the layer's head and above it, at the tip. */
+export async function findStackReferences(
+  context: Context,
+  stack: StackHandle,
+  layer: number,
+  origin: Origin,
+  signal?: AbortSignal,
+): Promise<StackReferences> {
+  return api.stackReferences(context.owner, context.repo, stack, layer, origin.path, origin.line, origin.character, signal);
 }
 
 /** Builds the report for a result the reader says was wrong. */

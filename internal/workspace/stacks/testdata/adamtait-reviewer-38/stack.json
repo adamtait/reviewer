@@ -1,0 +1,69 @@
+{
+  "number": 38,
+  "open": true,
+  "base": {
+    "ref": "main"
+  },
+  "pull_requests": [
+    {
+      "number": 31,
+      "title": "web: draw a Markdown file, with a switch to its text",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "web/markdown-preview",
+        "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+      }
+    },
+    {
+      "number": 36,
+      "title": "web: a switch on a Markdown file's bar in the diff to draw it",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "web/markdown-diff-toggle",
+        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+      },
+      "base": {
+        "ref": "web/markdown-preview",
+        "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+      }
+    },
+    {
+      "number": 37,
+      "title": "web: draw a changed Markdown file with its changes marked by block",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "web/markdown-rendered-diff",
+        "sha": "31320ffeef80f555a822042af3a425ff58db044d"
+      },
+      "base": {
+        "ref": "web/markdown-diff-toggle",
+        "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+      }
+    },
+    {
+      "number": 42,
+      "title": "web: m draws a Markdown file, or shows its text",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "web/markdown-shortcut",
+        "sha": "597a8289d99dd548c7d8de351bc037b5e28114bb"
+      },
+      "base": {
+        "ref": "web/markdown-rendered-diff",
+        "sha": "31320ffeef80f555a822042af3a425ff58db044d"
+      }
+    }
+  ]
+}

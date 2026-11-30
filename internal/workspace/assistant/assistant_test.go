@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/adamtait/reviewer/internal/codetools"
 	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/model"
 	"github.com/adamtait/reviewer/internal/obs"
@@ -162,7 +163,7 @@ func TestSearchText(t *testing.T) {
 	// A search that matches more lines than one call returns says so.
 	many := subject(t, map[string]string{"big.txt": strings.Repeat("needle\n", 80)})
 	text, segments = run(t, many, "search_text", `{"query":"needle"}`)
-	if len(segments) != maxSearchLines+1 || !strings.Contains(text, "Only the first 50 matching lines") {
+	if len(segments) != codetools.MaxSearchLines+1 || !strings.Contains(text, "Only the first 50 matching lines") {
 		t.Errorf("%d segments; the last should say the list was cut:\n%s", len(segments), text[len(text)-120:])
 	}
 }
@@ -302,7 +303,7 @@ func TestThePullRequestTools(t *testing.T) {
 	pull.Description = strings.Repeat("é", 30000)
 	long.Pull = &pull
 	text, _ = run(t, long, "read_description", `{}`)
-	if len(text) > maxDescription+200 || !strings.Contains(text, "was cut here") || strings.ContainsRune(text, '\uFFFD') {
+	if len(text) > codetools.MaxDescription+200 || !strings.Contains(text, "was cut here") || strings.ContainsRune(text, '\uFFFD') {
 		t.Errorf("a long description: %d bytes", len(text))
 	}
 

@@ -154,6 +154,10 @@ type ChangedFile struct {
 	// PreviousFilename is set for a renamed file: where its old version is to
 	// be read from.
 	PreviousFilename string `json:"previous_filename"`
+	// Additions is how many lines the change adds to the file, as GitHub
+	// counts them. It is there when the patch is not, as for a file too large
+	// for GitHub to show, so a size limit can still be applied.
+	Additions int `json:"additions"`
 }
 
 // Client is the read surface. Writes are added in PR-18 as a separate interface,

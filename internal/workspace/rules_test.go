@@ -23,6 +23,7 @@ var serviceDirs = []string{
 	filepath.Join("..", "gateway"),
 	filepath.Join("..", "secretscan"),
 	filepath.Join("..", "obs"),
+	filepath.Join("..", "codetools"),
 }
 
 // forEachServiceFile parses the imports of every non-test Go file in the service.

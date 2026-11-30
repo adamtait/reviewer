@@ -149,10 +149,10 @@ pull request page, with code navigation and an AI assistant. It is designed in
 
 Its packages live under `internal/workspace/`, apart from the CLI's, so that one rule can be stated
 about all of them: none starts a program. The CLI's analyzers exist to start programs; the service
-must never run code from a pull request. Four packages the service shares with other server code
-live directly under `internal/` (`source`, `gateway`, `secretscan` and `obs`), and the same rule
-covers them. `internal/workspace/rules_test.go` holds the service to that in source, and the
-**workspace-image** job holds the image to it.
+must never run code from a pull request. Five packages the service shares with other server code
+live directly under `internal/` (`source`, `gateway`, `secretscan`, `obs` and `codetools`), and the
+same rule covers them. `internal/workspace/rules_test.go` holds the service to that in source, and
+the **workspace-image** job holds the image to it.
 
 The service is not part of a run of `reviewer`, shares no state with it, and stores nothing. A
 commit's files are read from GitHub as one archive, with the token of the user who asked, and held
@@ -171,6 +171,7 @@ in memory under a byte limit (ADR-0030).
 | `api`, `api/apitypes` | The route table, the middleware every request passes through, the handlers, and the request and response bodies. |
 | `internal/secretscan` | Runs the secrets scanner over what is about to be sent to a model provider, in one fixed way that content cannot change. |
 | `internal/gateway` | The one way out to a model provider: scans, calls the repository's provider, runs the tools the model asks for, applies the limits. |
+| `internal/codetools` | Three of the assistant's read-only tools, `read_file`, `search_text` and `read_description`, so that another caller of the gateway reads a commit the same way. |
 | `assistant` | Builds a question for the gateway, with the six read-only tools bound to the commit; on a layer of a stack, a `layer` argument to read the tip, and `stack_outline` and `layer_of` (ADR-0038). |
 | `web` | Embeds the built web application and serves it under a content security policy. |
 | `testgithub` | A stand-in for GitHub's API, for the tests. |

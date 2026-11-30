@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/adamtait/reviewer/internal/codetools"
 	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
@@ -166,9 +167,9 @@ func stackTools(subject Subject, six []gateway.Tool) []gateway.Tool {
 				var segments []gateway.Segment
 				switch name {
 				case "read_file":
-					segments, err = at.readFile(ctx, raw)
+					segments, err = codetools.ReadFile(at.Commit).Run(ctx, raw)
 				case "search_text":
-					segments, err = at.searchText(ctx, raw)
+					segments, err = codetools.SearchText(at.Commit).Run(ctx, raw)
 				default:
 					segments, err = at.findReferences(ctx, raw)
 				}
@@ -183,14 +184,14 @@ func stackTools(subject Subject, six []gateway.Tool) []gateway.Tool {
 	}
 	return append(out,
 		gateway.Tool{
-			Spec: spec("stack_outline",
+			Spec: codetools.Spec("stack_outline",
 				"List every layer of the stack, bottom to top: number, title, state, whether it is out of date or needs a rebase, and how many files it changes. "+
 					"Not their descriptions.",
 				`{"type":"object","properties":{}}`),
 			Run: subject.stackOutline,
 		},
 		gateway.Tool{
-			Spec: spec("layer_of",
+			Spec: codetools.Spec("layer_of",
 				"Say which layer of the stack each of a range of lines came from: a layer, a layer already merged, the trunk, or unknown with the reason.",
 				`{"type":"object","properties":{
 					"path":{"type":"string","description":"The file's path from the repository root."},
@@ -248,7 +249,7 @@ func (s Subject) stackOutline(context.Context, string) ([]gateway.Segment, error
 		if len(notes) > 0 {
 			extra = ", " + strings.Join(notes, ", ")
 		}
-		fmt.Fprintf(&out, "#%d %s — %s%s — %d files\n", l.Number, shown(l.Title), state, extra, l.ChangedFiles)
+		fmt.Fprintf(&out, "#%d %s — %s%s — %d files\n", l.Number, codetools.Shown(l.Title), state, extra, l.ChangedFiles)
 	}
 	// Titles are the authors' text, not a file's: they are scanned like any
 	// segment, and withheld by name if flagged.
@@ -261,7 +262,7 @@ func (s Subject) layerOf(ctx context.Context, raw string) ([]gateway.Segment, er
 		StartLine int    `json:"start_line"`
 		EndLine   int    `json:"end_line"`
 	}
-	if err := arguments(raw, &args); err != nil {
+	if err := codetools.Arguments(raw, &args); err != nil {
 		return nil, err
 	}
 	at, sha, err := s.at(ctx, raw)

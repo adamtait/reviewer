@@ -94,6 +94,9 @@ type Subject struct {
 	// Pull is the pull request the reader has open. Nil when the question was
 	// asked from a file with no pull request behind it.
 	Pull *Pull
+	// Stack is the stack the pull request is an open layer of, when the
+	// question names one. It adds the stack tools and the tip.
+	Stack *StackSubject
 }
 
 // ErrBadAsk means the question cannot be asked as sent. Its message says why,
@@ -123,7 +126,7 @@ func Call(subject Subject, ask Ask) (gateway.Call, error) {
 		System:   System(),
 		Question: text,
 		Where:    where(subject, ask),
-		File:     subject.Commit.Text,
+		File:     subject.file,
 	}
 	total := 0
 	for _, m := range ask.History {
@@ -174,11 +177,17 @@ func where(subject Subject, ask Ask) string {
 			open = strconv.Quote(ask.Path)
 		}
 	}
+	stack := ""
+	if st := subject.Stack; st != nil && subject.Pull != nil {
+		stack = fmt.Sprintf(" It is layer %d of %d of a stack of pull requests (stack %d). The tools read this layer "+
+			"unless asked for the stack's tip, with layer \"tip\"; what is read at the tip names its commit.",
+			st.position(subject.Pull.Number), len(st.Snapshot.Layers), st.Snapshot.Number)
+	}
 	switch {
 	case subject.Pull != nil && open != "":
-		return fmt.Sprintf("The reader has pull request #%d open and is looking at the file %s.", subject.Pull.Number, open)
+		return fmt.Sprintf("The reader has pull request #%d open and is looking at the file %s.%s", subject.Pull.Number, open, stack)
 	case subject.Pull != nil:
-		return fmt.Sprintf("The reader has pull request #%d open.", subject.Pull.Number)
+		return fmt.Sprintf("The reader has pull request #%d open.%s", subject.Pull.Number, stack)
 	case open != "":
 		return fmt.Sprintf("The reader is looking at the file %s.", open)
 	}

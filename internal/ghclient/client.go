@@ -57,6 +57,43 @@ type PullRequest struct {
 	// is present when one pull request is read and absent from a list. The
 	// files call stops at 3,000, so this is how a caller knows it was cut short.
 	ChangedFiles int `json:"changed_files"`
+	// Stack is where the pull request sits in a GitHub stack of pull requests,
+	// and nil when it is in none. Within a stack, Base is the branch of the pull
+	// request below, while Stack.Base is the trunk the bottom one targets.
+	Stack *Stack `json:"stack"`
+}
+
+// Stack is a pull request's place in a stack: the stack's number, how many pull
+// requests it holds, this one's position counted from 1 at the bottom, and the
+// trunk the stack merges into.
+type Stack struct {
+	Number   int `json:"number"`
+	Position int `json:"position"`
+	Size     int `json:"size"`
+	Base     Ref `json:"base"`
+}
+
+// StackResource is a stack as GET /repos/{o}/{r}/stacks/{n} returns it: every
+// pull request in it, bottom to top, merged ones included.
+type StackResource struct {
+	Number int  `json:"number"`
+	Open   bool `json:"open"`
+	// Base is the trunk. GitHub sends only its name here.
+	Base         Ref         `json:"base"`
+	PullRequests []StackPull `json:"pull_requests"`
+}
+
+// StackPull is one pull request in a stack. Base names the branch below it, or
+// the trunk for the bottom one; it is how the layer below is found, rather than
+// assuming the order says so.
+type StackPull struct {
+	Number   int        `json:"number"`
+	Title    string     `json:"title"`
+	State    string     `json:"state"`
+	Draft    bool       `json:"draft"`
+	MergedAt *time.Time `json:"merged_at"`
+	Head     Ref        `json:"head"`
+	Base     Ref        `json:"base"`
 }
 
 // RepoInfo is what must be known about a repository before anything of it is
@@ -216,6 +253,36 @@ func (c *REST) GetRepo(ctx context.Context, repo Repo) (RepoInfo, error) {
 	return info, err
 }
 
+// GetStack reads one stack. It is not on the Client interface: only the review
+// workspace reads stacks.
+func (c *REST) GetStack(ctx context.Context, repo Repo, number int) (StackResource, error) {
+	var stack StackResource
+	err := c.get(ctx, fmt.Sprintf("/repos/%s/stacks/%d", repo, number), &stack)
+	return stack, err
+}
+
+// GetBranchTip returns the commit a branch points at. A "/" in the branch name
+// stays a path separator; every other character is escaped.
+func (c *REST) GetBranchTip(ctx context.Context, repo Repo, branch string) (string, error) {
+	parts := strings.Split(branch, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+	var ref struct {
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	path := fmt.Sprintf("/repos/%s/git/ref/heads/%s", repo, strings.Join(parts, "/"))
+	if err := c.get(ctx, path, &ref); err != nil {
+		return "", err
+	}
+	if ref.Object.SHA == "" {
+		return "", fmt.Errorf("GET %s: no commit in the response", redact(c.BaseURL+path))
+	}
+	return ref.Object.SHA, nil
+}
+
 func (c *REST) GetPullRequest(ctx context.Context, repo Repo, number int) (PullRequest, error) {
 	var pr PullRequest
 	err := c.get(ctx, fmt.Sprintf("/repos/%s/pulls/%d", repo, number), &pr)
@@ -356,8 +423,18 @@ func (c *REST) get(ctx context.Context, path string, into any) error {
 	return err
 }
 
+// defaultBodyLimit is how much of a response every call reads.
+const defaultBodyLimit = 32 << 20
+
 // do performs one request and returns its Link header.
 func (c *REST) do(ctx context.Context, method, pathOrURL string, body any, into any) (string, error) {
+	return c.doBounded(ctx, method, pathOrURL, body, into, defaultBodyLimit, nil)
+}
+
+// doBounded is do with a limit on the response body. When tooLarge is nil, a
+// longer body is cut at the limit, as do has always done; otherwise the call
+// fails with tooLarge, so the caller can tell "too large" from "broken".
+func (c *REST) doBounded(ctx context.Context, method, pathOrURL string, body any, into any, limit int64, tooLarge error) (string, error) {
 	target := pathOrURL
 	if strings.HasPrefix(target, "/") {
 		target = c.BaseURL + target
@@ -392,27 +469,20 @@ func (c *REST) do(ctx context.Context, method, pathOrURL string, body any, into 
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return "", fmt.Errorf("reading response: %w", err)
 	}
-
-	switch {
-	case resp.StatusCode == http.StatusUnauthorized:
-		return "", fmt.Errorf("%w (%s %s)", ErrUnauthorized, method, redact(target))
-	case resp.StatusCode == http.StatusNotFound:
-		return "", fmt.Errorf("%w (%s %s)", ErrNotFound, method, redact(target))
-	case resp.StatusCode == http.StatusForbidden && strings.Contains(string(raw), "rate limit"):
-		return "", fmt.Errorf("GitHub rate limit reached; reset at %s", resp.Header.Get("X-RateLimit-Reset"))
-	case resp.StatusCode == http.StatusForbidden:
-		return "", &statusError{
-			message: fmt.Sprintf("%s %s: %s: %s", method, redact(target), resp.Status, apiMessage(raw)),
-			kind:    ErrForbidden,
+	if err := statusErr(method, target, resp, raw); err != nil {
+		return "", err
+	}
+	if int64(len(raw)) > limit {
+		if tooLarge != nil {
+			return "", fmt.Errorf("%w (%s %s, over %d bytes)", tooLarge, method, redact(target), limit)
 		}
-	case resp.StatusCode >= 300:
-		// The message, not the whole body: a GitHub error body can be long and is
-		// not worth pasting into a run log.
-		return "", fmt.Errorf("%s %s: %s: %s", method, redact(target), resp.Status, apiMessage(raw))
+		// The bound every other call has always had: what is read stops there,
+		// and decoding what was read reports it.
+		raw = raw[:limit]
 	}
 
 	if into != nil && len(raw) > 0 {
@@ -421,6 +491,78 @@ func (c *REST) do(ctx context.Context, method, pathOrURL string, body any, into 
 		}
 	}
 	return resp.Header.Get("Link"), nil
+}
+
+// statusErr maps a failed response to the error a caller can ask about. Nil
+// for a success.
+func statusErr(method, target string, resp *http.Response, raw []byte) error {
+	switch {
+	case resp.StatusCode == http.StatusUnauthorized:
+		return fmt.Errorf("%w (%s %s)", ErrUnauthorized, method, redact(target))
+	case resp.StatusCode == http.StatusNotFound:
+		return fmt.Errorf("%w (%s %s)", ErrNotFound, method, redact(target))
+	case resp.StatusCode == http.StatusTooManyRequests,
+		resp.StatusCode == http.StatusForbidden && strings.Contains(string(raw), "rate limit"):
+		return &RateLimitError{
+			RetryAfter: retryAfter(resp.Header, time.Now()),
+			reset:      resp.Header.Get("X-RateLimit-Reset"),
+		}
+	case resp.StatusCode == http.StatusForbidden:
+		return &statusError{
+			message: fmt.Sprintf("%s %s: %s: %s", method, redact(target), resp.Status, apiMessage(raw)),
+			kind:    ErrForbidden,
+		}
+	case resp.StatusCode >= 300:
+		// The message, not the whole body: a GitHub error body can be long and is
+		// not worth pasting into a run log.
+		return fmt.Errorf("%s %s: %s: %s", method, redact(target), resp.Status, apiMessage(raw))
+	}
+	return nil
+}
+
+// ErrRateLimited is what a RateLimitError matches with errors.Is.
+var ErrRateLimited = errors.New("GitHub rate limit reached")
+
+// RateLimitError is a 429, or a 403 that GitHub sent because of its rate limit.
+// It is not ErrForbidden: the token is fine, and trying again later works.
+type RateLimitError struct {
+	// RetryAfter is how long GitHub asked to wait, or zero when it did not say.
+	RetryAfter time.Duration
+	reset      string
+}
+
+// Error keeps the words this package has always used for a rate limit.
+func (e *RateLimitError) Error() string {
+	return fmt.Sprintf("GitHub rate limit reached; reset at %s", e.reset)
+}
+
+// Is reports whether target is ErrRateLimited.
+func (e *RateLimitError) Is(target error) bool { return target == ErrRateLimited }
+
+// retryAfter reads how long GitHub asked to wait: Retry-After in seconds or as
+// an HTTP date, and otherwise the X-RateLimit-Reset time. It follows the
+// provider client's parsing (internal/model/interactions.go), copied because
+// this package must not depend on that one.
+func retryAfter(header http.Header, now time.Time) time.Duration {
+	if value := strings.TrimSpace(header.Get("Retry-After")); value != "" {
+		if seconds, err := strconv.ParseFloat(value, 64); err == nil && seconds >= 0 {
+			return time.Duration(seconds * float64(time.Second))
+		}
+		if at, err := http.ParseTime(value); err == nil {
+			if wait := at.Sub(now); wait > 0 {
+				return wait
+			}
+			return 0
+		}
+	}
+	if value := strings.TrimSpace(header.Get("X-RateLimit-Reset")); value != "" {
+		if unix, err := strconv.ParseInt(value, 10, 64); err == nil {
+			if wait := time.Unix(unix, 0).Sub(now); wait > 0 {
+				return wait
+			}
+		}
+	}
+	return 0
 }
 
 // apiMessage pulls GitHub's own error message out of a response body.

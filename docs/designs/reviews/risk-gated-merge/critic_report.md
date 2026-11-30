@@ -26,7 +26,7 @@
 - `internal/ghclient/write.go` (four write methods and one read).
 - `ListWorkflowRuns`, `ListRunArtifacts` and `PreviousFilename` exist.
 - `docs/designs/review-workspace.md:520` and `:530`.
-- ADR-0035 is the next free number.
+- ADR-0039 is the next free number.
 
 ## Prioritized Findings (Blockers -> Major -> Nits)
 
@@ -132,7 +132,7 @@
 * **Affected Scope:** `Lines 21-24`, `Lines 378-381`, `Lines 438-443`, `Lines 463-465`, `Lines 628-632` (D1)
 * **Discrepancy Description**: ADRs are append-only (`docs/adr/README.md`), but the spec handles each affected ADR differently, in passing:
   * **ADR-0009.** Its text says a gate should be "someone's choice, in their own workflow, and not a default of this tool" (`docs/adr/0009-never-block-a-pull-request.md:43-45`), and its Revisit-when section says "not a flag here" (`:56-58`). A fail-closed `cmd/merge-gate` in this repository conflicts with that. D1 concedes a separate consumer is "the shape ADR-0009 describes", then rejects it with only "build it in this repository". The spec never says how ADR-0009's status changes. ADR-0029:53-54 is the precedent for scoping ADR-0009 explicitly.
-  * **ADR-0018, risk job.** Line 380 has a new ADR-0035 record the risk job's `actions: read` "because ADR-0018 lists what the tool can do". ADR-0018 sets the review job's permissions and lists what the tool cannot do.
+  * **ADR-0018, risk job.** Line 380 has a new ADR-0039 record the risk job's `actions: read` "because ADR-0018 lists what the tool can do". ADR-0018 sets the review job's permissions and lists what the tool cannot do.
   * **ADR-0018, gate.** Line 465 supersedes ADR-0018 for `statuses: write`.
   * **ADR-0026.** It sets two release artifacts from one tag. Line 440 gives the gate "its own release artifact" without discussing this.
 * **Rationale & Recommendation**:
@@ -306,7 +306,7 @@
 * **Affected Scope:** `Lines 733-754`
 * **Discrepancy Description**:
   * Both sections are H3 headings after a horizontal rule, so they nest under Non-Functional Requirements. The template uses H2 for both (review-workspace.md:657, 667).
-  * Line 740 lists ADR-0004, 0023 and 0026, which the body never cites, and omits the proposed ADR-0035.
+  * Line 740 lists ADR-0004, 0023 and 0026, which the body never cites, and omits the proposed ADR-0039.
   * Paths are code spans, not links.
   * Reviewers could not check the brief paths at 737-739 because they were barred from that directory.
 * **Rationale & Recommendation**: Promote both headings to H2. Align the ADR list with the body's citations, and use relative links.

@@ -1,0 +1,126 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "docs/architecture.md",
+      "patch": "@@ -153,7 +153,7 @@ in memory under a byte limit (ADR-0030).\n | `identity`, `access` | Sign-in, and \"can this user read this repository\", which is GitHub's answer. |\n | `source` | Unpacks a commit's archive into memory; the cache; text search. |\n | `catalog` | Lists and describes pull requests. |\n-| `navigation`, `navigation/scip` | Finds a commit's CI-built index, decodes it, checks it against the commit's files, and answers definition and reference lookups by the design's five rules. |\n+| `navigation` | Finds a commit's CI-built index, decodes it, checks it against the commit's files, and answers definition and reference lookups by the design's five rules. The decoder (`internal/scip`) and the run-selection and unzip rules (`internal/scipfetch`) sit outside `internal/workspace` because the CLI reads the same index; `rules_test.go` holds them to the service's rules too. |\n | `api`, `api/apitypes` | The route table, the middleware every request passes through, the handlers, and the request and response bodies. |\n | `scan` | Runs the secrets scanner over what is about to be sent to a model provider, in one fixed way that content cannot change. |\n | `gateway` | The one way out to a model provider: scans, calls the repository's provider, runs the tools the model asks for, applies the limits. |",
+      "status": "modified"
+    },
+    {
+      "additions": 0,
+      "changes": 0,
+      "deletions": 0,
+      "filename": "internal/scip/decode.go",
+      "previous_filename": "internal/workspace/navigation/scip/decode.go",
+      "status": "renamed"
+    },
+    {
+      "additions": 0,
+      "changes": 0,
+      "deletions": 0,
+      "filename": "internal/scip/decode_test.go",
+      "previous_filename": "internal/workspace/navigation/scip/decode_test.go",
+      "status": "renamed"
+    },
+    {
+      "additions": 0,
+      "changes": 0,
+      "deletions": 0,
+      "filename": "internal/scip/symbol.go",
+      "previous_filename": "internal/workspace/navigation/scip/symbol.go",
+      "status": "renamed"
+    },
+    {
+      "additions": 0,
+      "changes": 0,
+      "deletions": 0,
+      "filename": "internal/scip/symbol_test.go",
+      "previous_filename": "internal/workspace/navigation/scip/symbol_test.go",
+      "status": "renamed"
+    },
+    {
+      "additions": 118,
+      "changes": 118,
+      "deletions": 0,
+      "filename": "internal/scipfetch/scipfetch.go",
+      "patch": "@@ -0,0 +1,118 @@\n+// SPDX-License-Identifier: MIT\n+\n+// Package scipfetch holds the two decisions about a CI-built SCIP index that\n+// do not depend on who asks for it: which workflow run an index for a commit\n+// rests on, and how the index is taken out of the artifact that run saved.\n+//\n+// Both the review workspace and `reviewer risk` read the same index, uploaded\n+// by the same workflow. They live here, not in the workspace's navigation\n+// package, so that the CLI does not depend on a workspace package and the two\n+// cannot drift apart on what counts as an index for a commit.\n+package scipfetch\n+\n+import (\n+\t\"archive/zip\"\n+\t\"bytes\"\n+\t\"io\"\n+\t\"sort\"\n+\n+\t\"github.com/adamtait/reviewer/internal/ghclient\"\n+)\n+\n+// The four states an index for a commit can be in.\n+const (\n+\t// StateNone: there is no index for this commit. Lookups use text search.\n+\tStateNone = \"none\"\n+\t// StateRunning: CI is still building it.\n+\tStateRunning = \"running\"\n+\t// StateFailed: the index job ran and did not succeed.\n+\tStateFailed = \"failed\"\n+\t// StateReady: the index is loaded.\n+\tStateReady = \"ready\"\n+)\n+\n+// IndexFile is the one file an index artifact must hold.\n+const IndexFile = \"index.scip\"\n+\n+// Classify applies the four-state rule to a workflow's runs for a commit, and\n+// returns the run the state rests on.\n+//\n+// A run counts only if GitHub reports it as a push run of the index workflow\n+// file for this very commit. That binding is all that ties an index to the\n+// commit on screen, so it is checked here on the run's own fields and not left\n+// to the filters the list was asked with.\n+//\n+// The first rule that applies decides:\n+//\n+//  1. at least one run that succeeded: ready, from the newest such run;\n+//  2. otherwise at least one run that has not finished: running;\n+//  3. otherwise at least one finished run: failed, with the newest run;\n+//  4. no run: none.\n+func Classify(runs []ghclient.WorkflowRun, sha, workflowPath string) (string, *ghclient.WorkflowRun) {\n+\tvar bound []ghclient.WorkflowRun\n+\tfor _, run := range runs {\n+\t\tif run.HeadSHA == sha \u0026\u0026 run.Event == \"push\" \u0026\u0026 run.Path == workflowPath {\n+\t\t\tbound = append(bound, run)\n+\t\t}\n+\t}\n+\t// Newest first. The identifier breaks a tie between runs created in the\n+\t// same second: GitHub gives later runs larger ones.\n+\tsort.SliceStable(bound, func(i, j int) bool {\n+\t\tif !bound[i].CreatedAt.Equal(bound[j].CreatedAt) {\n+\t\t\treturn bound[i].CreatedAt.After(bound[j].CreatedAt)\n+\t\t}\n+\t\treturn bound[i].ID \u003e bound[j].ID\n+\t})\n+\n+\tfor i := range bound {\n+\t\tif bound[i].Status == \"completed\" \u0026\u0026 bound[i].Conclusion == \"success\" {\n+\t\t\treturn StateReady, \u0026bound[i]\n+\t\t}\n+\t}\n+\tfor i := range bound {\n+\t\tif bound[i].Status != \"completed\" {\n+\t\t\treturn StateRunning, \u0026bound[i]\n+\t\t}\n+\t}\n+\tif len(bound) \u003e 0 {\n+\t\treturn StateFailed, \u0026bound[0]\n+\t}\n+\treturn StateNone, nil\n+}\n+\n+// Unzip takes the index out of an artifact's zip archive. The archive must\n+// hold exactly one file, named index.scip, no larger than limit. It returns\n+// the file, or the reason the archive cannot be used.\n+func Unzip(archive []byte, limit int64) (raw []byte, problem string) {\n+\tconst wrongShape = \"the index artifact does not hold exactly one file named \" + IndexFile\n+\treader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))\n+\tif err != nil {\n+\t\treturn nil, \"the index artifact is not a zip archive\"\n+\t}\n+\tvar files []*zip.File\n+\tfor _, f := range reader.File {\n+\t\tif !f.FileInfo().IsDir() {\n+\t\t\tfiles = append(files, f)\n+\t\t}\n+\t}\n+\tif len(files) != 1 || files[0].Name != IndexFile {\n+\t\treturn nil, wrongShape\n+\t}\n+\tif files[0].UncompressedSize64 \u003e uint64(limit) {\n+\t\treturn nil, \"the index is larger than the workspace is set to read\"\n+\t}\n+\topened, err := files[0].Open()\n+\tif err != nil {\n+\t\treturn nil, \"the index artifact could not be read\"\n+\t}\n+\tdefer func() { _ = opened.Close() }()\n+\t// The size in a zip's directory is a claim. The limit holds whatever it says.\n+\traw, err = io.ReadAll(io.LimitReader(opened, limit+1))\n+\tif err != nil {\n+\t\treturn nil, \"the index artifact could not be read\"\n+\t}\n+\tif int64(len(raw)) \u003e limit {\n+\t\treturn nil, \"the index is larger than the workspace is set to read\"\n+\t}\n+\treturn raw, \"\"\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 114,
+      "changes": 114,
+      "deletions": 0,
+      "filename": "internal/scipfetch/scipfetch_test.go",
+      "patch": "@@ -0,0 +1,114 @@\n+// SPDX-License-Identifier: MIT\n+\n+package scipfetch\n+\n+import (\n+\t\"archive/zip\"\n+\t\"bytes\"\n+\t\"strings\"\n+\t\"testing\"\n+\t\"time\"\n+\n+\t\"github.com/adamtait/reviewer/internal/ghclient\"\n+)\n+\n+const (\n+\tsha      = \"1111111111111111111111111111111111111111\"\n+\tworkflow = \".github/workflows/review-index.yml\"\n+)\n+\n+func run(id int64, head, status, conclusion string, minutesAgo int) ghclient.WorkflowRun {\n+\treturn ghclient.WorkflowRun{\n+\t\tID: id, HeadSHA: head, Event: \"push\", Path: workflow, Status: status, Conclusion: conclusion,\n+\t\tCreatedAt: time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC).Add(-time.Duration(minutesAgo) * time.Minute),\n+\t}\n+}\n+\n+func zipOf(t *testing.T, files map[string][]byte) []byte {\n+\tt.Helper()\n+\tvar buf bytes.Buffer\n+\tzw := zip.NewWriter(\u0026buf)\n+\tfor name, body := range files {\n+\t\tw, err := zw.Create(name)\n+\t\tif err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t\tif _, err := w.Write(body); err != nil {\n+\t\t\tt.Fatal(err)\n+\t\t}\n+\t}\n+\tif err := zw.Close(); err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\treturn buf.Bytes()\n+}\n+\n+func TestTheFourStates(t *testing.T) {\n+\tfor name, tc := range map[string]struct {\n+\t\truns  []ghclient.WorkflowRun\n+\t\tstate string\n+\t\trunID int64\n+\t}{\n+\t\t\"no run at all\": {nil, StateNone, 0},\n+\t\t\"one success\":   {[]ghclient.WorkflowRun{run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n+\t\t\"still running\": {[]ghclient.WorkflowRun{run(11, sha, \"in_progress\", \"\", 1)}, StateRunning, 11},\n+\t\t\"queued\":        {[]ghclient.WorkflowRun{run(11, sha, \"queued\", \"\", 1)}, StateRunning, 11},\n+\t\t\"failed\":        {[]ghclient.WorkflowRun{run(12, sha, \"completed\", \"failure\", 3)}, StateFailed, 12},\n+\t\t\"cancelled\":     {[]ghclient.WorkflowRun{run(12, sha, \"completed\", \"cancelled\", 3)}, StateFailed, 12},\n+\t\t// A success wins over a newer run that failed or is still going: the\n+\t\t// index it built is of this commit, and that is what was asked for.\n+\t\t\"a success and a newer failure\": {[]ghclient.WorkflowRun{\n+\t\t\trun(13, sha, \"completed\", \"failure\", 1), run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n+\t\t\"a success and a newer run in progress\": {[]ghclient.WorkflowRun{\n+\t\t\trun(14, sha, \"in_progress\", \"\", 0), run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n+\t\t// Two successes: the newest.\n+\t\t\"two successes\": {[]ghclient.WorkflowRun{\n+\t\t\trun(10, sha, \"completed\", \"success\", 5), run(15, sha, \"completed\", \"success\", 2)}, StateReady, 15},\n+\t\t// A failure and a re-run still going: running, not failed.\n+\t\t\"a failure and a newer run in progress\": {[]ghclient.WorkflowRun{\n+\t\t\trun(12, sha, \"completed\", \"failure\", 3), run(16, sha, \"in_progress\", \"\", 0)}, StateRunning, 16},\n+\t\t\"two failures\": {[]ghclient.WorkflowRun{\n+\t\t\trun(12, sha, \"completed\", \"failure\", 3), run(17, sha, \"completed\", \"failure\", 1)}, StateFailed, 17},\n+\t} {\n+\t\tstate, bound := Classify(tc.runs, sha, workflow)\n+\t\tvar id int64\n+\t\tif bound != nil {\n+\t\t\tid = bound.ID\n+\t\t}\n+\t\tif state != tc.state || id != tc.runID {\n+\t\t\tt.Errorf(\"%s: state %q from run %d, want %q from run %d\", name, state, id, tc.state, tc.runID)\n+\t\t}\n+\t}\n+}\n+\n+// The navigation package's tests reach Unzip through a lookup; these call it\n+// directly, as `reviewer risk` will.\n+func TestUnzip(t *testing.T) {\n+\tconst limit = 64\n+\tindex := []byte(\"an index, as far as this function cares\")\n+\tfor name, tc := range map[string]struct {\n+\t\tarchive []byte\n+\t\tproblem string\n+\t}{\n+\t\t\"the one file\":                   {zipOf(t, map[string][]byte{IndexFile: index}), \"\"},\n+\t\t\"exactly the limit\":              {zipOf(t, map[string][]byte{IndexFile: bytes.Repeat([]byte{1}, limit)}), \"\"},\n+\t\t\"one byte past the limit\":        {zipOf(t, map[string][]byte{IndexFile: bytes.Repeat([]byte{1}, limit+1)}), \"larger than\"},\n+\t\t\"not a zip\":                      {[]byte(\"\u003chtml\u003eerror\u003c/html\u003e\"), \"not a zip\"},\n+\t\t\"two files\":                      {zipOf(t, map[string][]byte{IndexFile: index, \"extra.txt\": []byte(\"x\")}), \"exactly one file\"},\n+\t\t\"one file with another name\":     {zipOf(t, map[string][]byte{\"index.scip.bak\": index}), \"exactly one file\"},\n+\t\t\"the right name inside a folder\": {zipOf(t, map[string][]byte{\"out/\" + IndexFile: index}), \"exactly one file\"},\n+\t\t\"no file\":                        {zipOf(t, nil), \"exactly one file\"},\n+\t} {\n+\t\traw, problem := Unzip(tc.archive, limit)\n+\t\tswitch {\n+\t\tcase tc.problem == \"\" \u0026\u0026 problem != \"\":\n+\t\t\tt.Errorf(\"%s: refused with %q\", name, problem)\n+\t\tcase tc.problem != \"\" \u0026\u0026 !strings.Contains(problem, tc.problem):\n+\t\t\tt.Errorf(\"%s: problem %q, want one containing %q\", name, problem, tc.problem)\n+\t\tcase tc.problem != \"\" \u0026\u0026 raw != nil:\n+\t\t\tt.Errorf(\"%s: refused and still returned %d bytes\", name, len(raw))\n+\t\tcase name == \"the one file\" \u0026\u0026 !bytes.Equal(raw, index):\n+\t\t\tt.Errorf(\"%s: returned %q\", name, raw)\n+\t\t}\n+\t}\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "internal/workspace/assistant/assistant_test.go",
+      "patch": "@@ -15,9 +15,9 @@ import (\n \t\"time\"\n \n \t\"github.com/adamtait/reviewer/internal/model\"\n+\t\"github.com/adamtait/reviewer/internal/scip\"\n \t\"github.com/adamtait/reviewer/internal/workspace/gateway\"\n \t\"github.com/adamtait/reviewer/internal/workspace/navigation\"\n-\t\"github.com/adamtait/reviewer/internal/workspace/navigation/scip\"\n \t\"github.com/adamtait/reviewer/internal/workspace/obs\"\n \t\"github.com/adamtait/reviewer/internal/workspace/source\"\n \t\"github.com/adamtait/reviewer/internal/workspace/testgithub\"",
+      "status": "modified"
+    },
+    {
+      "additions": 12,
+      "changes": 107,
+      "deletions": 95,
+      "filename": "internal/workspace/navigation/fetch.go",
+      "patch": "@@ -3,35 +3,35 @@\n package navigation\n \n import (\n-\t\"archive/zip\"\n-\t\"bytes\"\n \t\"context\"\n \t\"errors\"\n \t\"fmt\"\n \t\"io\"\n-\t\"sort\"\n \t\"sync\"\n \t\"time\"\n \n \t\"github.com/adamtait/reviewer/internal/ghclient\"\n-\t\"github.com/adamtait/reviewer/internal/workspace/navigation/scip\"\n+\t\"github.com/adamtait/reviewer/internal/scip\"\n+\t\"github.com/adamtait/reviewer/internal/scipfetch\"\n \t\"github.com/adamtait/reviewer/internal/workspace/source\"\n )\n \n-// The four states an index for a commit can be in.\n+// The four states an index for a commit can be in. They are defined in\n+// scipfetch, which decides them, and named here too so that callers of\n+// navigation keep reading Status.State against navigation's own names.\n const (\n \t// StateNone: there is no index for this commit. Lookups use text search.\n-\tStateNone = \"none\"\n+\tStateNone = scipfetch.StateNone\n \t// StateRunning: CI is still building it.\n-\tStateRunning = \"running\"\n+\tStateRunning = scipfetch.StateRunning\n \t// StateFailed: the index job ran and did not succeed.\n-\tStateFailed = \"failed\"\n+\tStateFailed = scipfetch.StateFailed\n \t// StateReady: the index is loaded.\n-\tStateReady = \"ready\"\n+\tStateReady = scipfetch.StateReady\n )\n \n // IndexFile is the one file an index artifact must hold.\n-const IndexFile = \"index.scip\"\n+const IndexFile = scipfetch.IndexFile\n \n // whatIndex is the cache's name for a commit's index.\n const whatIndex = \"index\"\n@@ -132,7 +132,7 @@ func (s *Service) Lookup(ctx context.Context, gh GitHub, owner, repo, sha string\n \tif err != nil {\n \t\treturn nil, Status{}, fmt.Errorf(\"listing the index workflow's runs: %w\", err)\n \t}\n-\tstate, run := classify(runs, sha, \".github/workflows/\"+s.cfg.WorkflowFile)\n+\tstate, run := scipfetch.Classify(runs, sha, \".github/workflows/\"+s.cfg.WorkflowFile)\n \tif state != StateReady {\n \t\tstatus := Status{State: state}\n \t\tif run != nil {\n@@ -195,52 +195,6 @@ func (s *Service) remember(key source.Key, status Status, forHowLong time.Durati\n \ts.memo[key] = remembered{status: status, until: now.Add(forHowLong)}\n }\n \n-// classify applies the four-state rule to a workflow's runs for a commit, and\n-// returns the run the state rests on.\n-//\n-// A run counts only if GitHub reports it as a push run of the index workflow\n-// file for this very commit. That binding is all that ties an index to the\n-// commit on screen, so it is checked here on the run's own fields and not left\n-// to the filters the list was asked with.\n-//\n-// The first rule that applies decides:\n-//\n-//  1. at least one run that succeeded: ready, from the newest such run;\n-//  2. otherwise at least one run that has not finished: running;\n-//  3. otherwise at least one finished run: failed, with the newest run;\n-//  4. no run: none.\n-func classify(runs []ghclient.WorkflowRun, sha, workflowPath string) (string, *ghclient.WorkflowRun) {\n-\tvar bound []ghclient.WorkflowRun\n-\tfor _, run := range runs {\n-\t\tif run.HeadSHA == sha \u0026\u0026 run.Event == \"push\" \u0026\u0026 run.Path == workflowPath {\n-\t\t\tbound = append(bound, run)\n-\t\t}\n-\t}\n-\t// Newest first. The identifier breaks a tie between runs created in the\n-\t// same second: GitHub gives later runs larger ones.\n-\tsort.SliceStable(bound, func(i, j int) bool {\n-\t\tif !bound[i].CreatedAt.Equal(bound[j].CreatedAt) {\n-\t\t\treturn bound[i].CreatedAt.After(bound[j].CreatedAt)\n-\t\t}\n-\t\treturn bound[i].ID \u003e bound[j].ID\n-\t})\n-\n-\tfor i := range bound {\n-\t\tif bound[i].Status == \"completed\" \u0026\u0026 bound[i].Conclusion == \"success\" {\n-\t\t\treturn StateReady, \u0026bound[i]\n-\t\t}\n-\t}\n-\tfor i := range bound {\n-\t\tif bound[i].Status != \"completed\" {\n-\t\t\treturn StateRunning, \u0026bound[i]\n-\t\t}\n-\t}\n-\tif len(bound) \u003e 0 {\n-\t\treturn StateFailed, \u0026bound[0]\n-\t}\n-\treturn StateNone, nil\n-}\n-\n // fetch downloads a run's index artifact, decodes it and checks it against the\n // commit. An artifact that cannot be used gives an *unusable error with the\n // reason; any other error means GitHub could not be asked.\n@@ -284,7 +238,7 @@ func (s *Service) fetch(ctx context.Context, gh GitHub, repo ghclient.Repo, runI\n \t\treturn nil, \u0026unusable{\"the index is larger than the workspace is set to read\"}\n \t}\n \n-\traw, problem := unzipIndex(archive, s.cfg.IndexBytes)\n+\traw, problem := scipfetch.Unzip(archive, s.cfg.IndexBytes)\n \tif problem != \"\" {\n \t\treturn nil, \u0026unusable{problem}\n \t}\n@@ -304,40 +258,3 @@ func (s *Service) fetch(ctx context.Context, gh GitHub, repo ghclient.Repo, runI\n \t}\n \treturn index, nil\n }\n-\n-// unzipIndex takes the index out of an artifact's zip archive. The archive\n-// must hold exactly one file, named index.scip, no larger than limit. It\n-// returns the file, or the reason the archive cannot be used.\n-func unzipIndex(archive []byte, limit int64) (raw []byte, problem string) {\n-\tconst wrongShape = \"the index artifact does not hold exactly one file named \" + IndexFile\n-\treader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))\n-\tif err != nil {\n-\t\treturn nil, \"the index artifact is not a zip archive\"\n-\t}\n-\tvar files []*zip.File\n-\tfor _, f := range reader.File {\n-\t\tif !f.FileInfo().IsDir() {\n-\t\t\tfiles = append(files, f)\n-\t\t}\n-\t}\n-\tif len(files) != 1 || files[0].Name != IndexFile {\n-\t\treturn nil, wrongShape\n-\t}\n-\tif files[0].UncompressedSize64 \u003e uint64(limit) {\n-\t\treturn nil, \"the index is larger than the workspace is set to read\"\n-\t}\n-\topened, err := files[0].Open()\n-\tif err != nil {\n-\t\treturn nil, \"the index artifact could not be read\"\n-\t}\n-\tdefer func() { _ = opened.Close() }()\n-\t// The size in a zip's directory is a claim. The limit holds whatever it says.\n-\traw, err = io.ReadAll(io.LimitReader(opened, limit+1))\n-\tif err != nil {\n-\t\treturn nil, \"the index artifact could not be read\"\n-\t}\n-\tif int64(len(raw)) \u003e limit {\n-\t\treturn nil, \"the index is larger than the workspace is set to read\"\n-\t}\n-\treturn raw, \"\"\n-}",
+      "status": "modified"
+    },
+    {
+      "additions": 0,
+      "changes": 38,
+      "deletions": 38,
+      "filename": "internal/workspace/navigation/fetch_test.go",
+      "patch": "@@ -178,44 +178,6 @@ func TestAReadyIndexIsLoadedOnceAndHeld(t *testing.T) {\n \t}\n }\n \n-func TestTheFourStates(t *testing.T) {\n-\tfor name, tc := range map[string]struct {\n-\t\truns  []ghclient.WorkflowRun\n-\t\tstate string\n-\t\trunID int64\n-\t}{\n-\t\t\"no run at all\": {nil, StateNone, 0},\n-\t\t\"one success\":   {[]ghclient.WorkflowRun{run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n-\t\t\"still running\": {[]ghclient.WorkflowRun{run(11, sha, \"in_progress\", \"\", 1)}, StateRunning, 11},\n-\t\t\"queued\":        {[]ghclient.WorkflowRun{run(11, sha, \"queued\", \"\", 1)}, StateRunning, 11},\n-\t\t\"failed\":        {[]ghclient.WorkflowRun{run(12, sha, \"completed\", \"failure\", 3)}, StateFailed, 12},\n-\t\t\"cancelled\":     {[]ghclient.WorkflowRun{run(12, sha, \"completed\", \"cancelled\", 3)}, StateFailed, 12},\n-\t\t// A success wins over a newer run that failed or is still going: the\n-\t\t// index it built is of this commit, and that is what was asked for.\n-\t\t\"a success and a newer failure\": {[]ghclient.WorkflowRun{\n-\t\t\trun(13, sha, \"completed\", \"failure\", 1), run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n-\t\t\"a success and a newer run in progress\": {[]ghclient.WorkflowRun{\n-\t\t\trun(14, sha, \"in_progress\", \"\", 0), run(10, sha, \"completed\", \"success\", 5)}, StateReady, 10},\n-\t\t// Two successes: the newest.\n-\t\t\"two successes\": {[]ghclient.WorkflowRun{\n-\t\t\trun(10, sha, \"completed\", \"success\", 5), run(15, sha, \"completed\", \"success\", 2)}, StateReady, 15},\n-\t\t// A failure and a re-run still going: running, not failed.\n-\t\t\"a failure and a newer run in progress\": {[]ghclient.WorkflowRun{\n-\t\t\trun(12, sha, \"completed\", \"failure\", 3), run(16, sha, \"in_progress\", \"\", 0)}, StateRunning, 16},\n-\t\t\"two failures\": {[]ghclient.WorkflowRun{\n-\t\t\trun(12, sha, \"completed\", \"failure\", 3), run(17, sha, \"completed\", \"failure\", 1)}, StateFailed, 17},\n-\t} {\n-\t\tstate, bound := classify(tc.runs, sha, workflow)\n-\t\tvar id int64\n-\t\tif bound != nil {\n-\t\t\tid = bound.ID\n-\t\t}\n-\t\tif state != tc.state || id != tc.runID {\n-\t\t\tt.Errorf(\"%s: state %q from run %d, want %q from run %d\", name, state, id, tc.state, tc.runID)\n-\t\t}\n-\t}\n-}\n-\n // The binding. An index is accepted only from a run GitHub reports as a push\n // run of the index workflow file for the commit on screen. Each of these runs\n // succeeded, and none may be used.",
+      "status": "modified"
+    },
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "internal/workspace/navigation/load.go",
+      "patch": "@@ -17,7 +17,7 @@ import (\n \t\"strings\"\n \t\"unicode/utf8\"\n \n-\t\"github.com/adamtait/reviewer/internal/workspace/navigation/scip\"\n+\t\"github.com/adamtait/reviewer/internal/scip\"\n \t\"github.com/adamtait/reviewer/internal/workspace/source\"\n )\n ",
+      "status": "modified"
+    },
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "internal/workspace/navigation/navigation_test.go",
+      "patch": "@@ -15,7 +15,7 @@ import (\n \t\"testing\"\n \t\"time\"\n \n-\t\"github.com/adamtait/reviewer/internal/workspace/navigation/scip\"\n+\t\"github.com/adamtait/reviewer/internal/scip\"\n \t\"github.com/adamtait/reviewer/internal/workspace/source\"\n \t\"github.com/adamtait/reviewer/internal/workspace/testgithub\"\n )",
+      "status": "modified"
+    },
+    {
+      "additions": 1,
+      "changes": 2,
+      "deletions": 1,
+      "filename": "internal/workspace/navigation/query.go",
+      "patch": "@@ -6,7 +6,7 @@ import (\n \t\"encoding/json\"\n \t\"strings\"\n \n-\t\"github.com/adamtait/reviewer/internal/workspace/navigation/scip\"\n+\t\"github.com/adamtait/reviewer/internal/scip\"\n \t\"github.com/adamtait/reviewer/internal/workspace/source\"\n )\n ",
+      "status": "modified"
+    },
+    {
+      "additions": 10,
+      "changes": 12,
+      "deletions": 2,
+      "filename": "internal/workspace/rules_test.go",
+      "patch": "@@ -13,8 +13,16 @@ import (\n \t\"testing\"\n )\n \n-// serviceDirs are the trees that make up the service's own code.\n-var serviceDirs = []string{\".\", filepath.Join(\"..\", \"..\", \"cmd\", \"workspace\")}\n+// serviceDirs are the trees that make up the service's own code. The index\n+// decoder and fetch helpers moved out from under internal/workspace so that the\n+// CLI could share them; they are still the service's code, and still held to\n+// its rules.\n+var serviceDirs = []string{\n+\t\".\",\n+\tfilepath.Join(\"..\", \"..\", \"cmd\", \"workspace\"),\n+\tfilepath.Join(\"..\", \"scip\"),\n+\tfilepath.Join(\"..\", \"scipfetch\"),\n+}\n \n // forEachServiceFile parses the imports of every non-test Go file in the service.\n func forEachServiceFile(t *testing.T, visit func(path string, imports []string)) {",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "a51e1b6a0c5ceb54b75d02da7e7da6a83a4e24f8"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

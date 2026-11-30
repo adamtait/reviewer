@@ -154,7 +154,7 @@
 * **Discrepancy Description**: The document assumes the reader already knows the existing CLI and the ADRs it changes.
 * **Rationale & Recommendation**: Adopt, reduced to two pieces.
   - A short "Background: the existing CLI" section, following the pattern at `review-workspace.md:91-101`. It covers what `reviewer` is, its lanes, ADR-0009's exit-0 contract and ADR-0018's permissions for the review job.
-  - A two-row "Changes to recorded decisions" table for v1: ADR-0035 sits beside ADR-0018 for the risk job, and ADR-0036 narrows ADR-0009 for `owners check`.
+  - A two-row "Changes to recorded decisions" table for v1: ADR-0039 sits beside ADR-0018 for the risk job, and ADR-0040 narrows ADR-0009 for `owners check`.
 
   Reject a full "Relevant ADRs" table covering all 13 cited ADRs. Move ADR-0009, ADR-0026 and the gate's reconciliation with ADR-0018 to the follow-up. ADR-0009:56-58 ("that team's own CI step ... not a flag here") is a strong argument for reopening D1 there.
 
@@ -238,7 +238,7 @@ Fixing these would add text to a design that is not ready to be fixed. Cut Part 
 - Terms used only by the gate are cut.
 - Alternatives B1-B3, C1-C2, D1, D3, D4, E1 and E2 move to the follow-up, with B1 kept as a one-line pointer.
 - CUJs 5-8 go.
-- These go: the PR-61 to PR-66 rows, plan entries 20-26, the reserved numbers ADR-0037 to ADR-0040, and the gate rows in the NFRs.
+- These go: the PR-61 to PR-66 rows, plan entries 20-26, the reserved numbers ADR-0041 to ADR-0044, and the gate rows in the NFRs.
 - The forgery argument in the Problem section (lines 58-67) stays, marked unverified, because it explains why docs-only uses native settings.
 
 ## Recommended Minimal Change Set (in order of importance)

@@ -1,0 +1,28 @@
+{
+  "ahead_by": 2,
+  "base_commit": {
+    "sha": "2c6fe9fcc70c8209ee150c934ef38e064aec1f0c"
+  },
+  "behind_by": 1,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/e1.ts",
+      "status": "added"
+    },
+    {
+      "additions": 2,
+      "changes": 2,
+      "deletions": 0,
+      "filename": "src/e2.ts",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+  },
+  "status": "diverged",
+  "total_commits": 2
+}

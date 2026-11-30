@@ -1,0 +1,49 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 2,
+      "changes": 3,
+      "deletions": 1,
+      "filename": "docs/workspace.md",
+      "status": "modified"
+    },
+    {
+      "additions": 26,
+      "changes": 26,
+      "deletions": 0,
+      "filename": "web/e2e/journeys.spec.ts",
+      "status": "modified"
+    },
+    {
+      "additions": 55,
+      "changes": 55,
+      "deletions": 0,
+      "filename": "web/src/components/DiffView.test.tsx",
+      "status": "modified"
+    },
+    {
+      "additions": 27,
+      "changes": 27,
+      "deletions": 0,
+      "filename": "web/src/components/DiffView.tsx",
+      "status": "modified"
+    },
+    {
+      "additions": 24,
+      "changes": 25,
+      "deletions": 1,
+      "filename": "web/src/styles/app.css",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

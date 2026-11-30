@@ -1,0 +1,21 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "ac4c56323142af65387f9f1f91884374153bbba3"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/i2-open.ts",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "ac4c56323142af65387f9f1f91884374153bbba3"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

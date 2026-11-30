@@ -27,6 +27,10 @@ export interface AssistantPanelProps {
   selection: Quoted | null;
   onClearSelection: () => void;
   onClose: () => void;
+  /** Why questions cannot be asked now, such as a stack that changed; undefined when they can. */
+  paused?: string | undefined;
+  /** A commit's place in the stack ("#22", "the stack tip, #23"), for excerpts; null outside a stack. */
+  commitName?: ((sha: string) => string | null) | undefined;
 }
 
 // What the reader is told for each way an answer ends without being completed.
@@ -56,6 +60,8 @@ export function AssistantPanel({
   selection,
   onClearSelection,
   onClose,
+  paused,
+  commitName,
 }: AssistantPanelProps) {
   const [question, setQuestion] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
@@ -74,7 +80,7 @@ export function AssistantPanel({
   const send = (event?: SyntheticEvent) => {
     event?.preventDefault();
     const text = question.trim();
-    if (text === '' || conversation.busy) return;
+    if (text === '' || conversation.busy || paused) return;
     conversation.ask(selection?.sha ?? sha, text, selection, path ?? '');
     setQuestion('');
     onClearSelection();
@@ -143,7 +149,7 @@ export function AssistantPanel({
                 </p>
               ) : null}
 
-              {exchange.excerpts.length > 0 ? <Excerpts exchange={exchange} link={excerptLink} /> : null}
+              {exchange.excerpts.length > 0 ? <Excerpts exchange={exchange} link={excerptLink} commitName={commitName} /> : null}
               {exchange.done ? (
                 <p className="muted model" data-testid="answered-by">
                   Answered by {exchange.done.model}, in {exchange.done.modelCalls} model{' '}
@@ -158,6 +164,11 @@ export function AssistantPanel({
       </div>
 
       <form onSubmit={send} className="ask-form">
+        {paused ? (
+          <p className="notice" role="status" data-testid="questions-paused">
+            {paused}
+          </p>
+        ) : null}
         {selection ? (
           <div className="quoted" data-testid="quoted">
             <div className="row">
@@ -194,7 +205,7 @@ export function AssistantPanel({
               Stop
             </button>
           ) : (
-            <button type="submit" disabled={question.trim() === ''}>
+            <button type="submit" disabled={question.trim() === '' || paused !== undefined}>
               Ask
             </button>
           )}
@@ -209,7 +220,15 @@ export function AssistantPanel({
  * The code an answer rests on: the lines the model was given, by file, each
  * run a link to it.
  */
-function Excerpts({ exchange, link }: { exchange: Exchange; link: (file: FileExcerpts, run: Run) => string }) {
+function Excerpts({
+  exchange,
+  link,
+  commitName,
+}: {
+  exchange: Exchange;
+  link: (file: FileExcerpts, run: Run) => string;
+  commitName?: ((sha: string) => string | null) | undefined;
+}) {
   const files = byFile(exchange.excerpts);
   return (
     <details className="excerpts" open={exchange.state !== 'asking' && files.length <= openUpTo}>
@@ -220,6 +239,11 @@ function Excerpts({ exchange, link }: { exchange: Exchange; link: (file: FileExc
         {files.map((file) => (
           <li key={`${file.sha}:${file.path}`}>
             <span className="excerpt-path">{file.path}</span>{' '}
+            {commitName ? (
+              <span className="muted excerpt-commit">
+                (at {commitName(file.sha) ?? 'commit'} <code>{file.sha.slice(0, 7)}</code>){' '}
+              </span>
+            ) : null}
             <span className="excerpt-runs">
               {file.runs.map((run, i) => (
                 <span key={run.startLine}>

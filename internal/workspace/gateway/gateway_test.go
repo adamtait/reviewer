@@ -20,6 +20,15 @@ const marker = "CREDENTIAL-HERE"
 
 var limits = Limits{ModelCalls: 6, QuestionTokens: 10000, AnswerTokens: 4000, CallTimeout: time.Minute, MaxWait: 30 * time.Second}
 
+// otherCommit is files at another commit the question holds, by "sha:path":
+// a stack's tip.
+var otherCommit = map[string]string{
+	tipSHA + ":src/use.ts":    "import { sum } from './sum';\nexport const three = sum(1, 2);\n",
+	tipSHA + ":src/secret.ts": "export const token = '" + marker + "';\nexport const fine = 1;\n",
+}
+
+const tipSHA = "2222222222222222222222222222222222222222"
+
 // files is the commit the questions are about.
 var files = map[string]string{
 	"src/sum.ts":    "export function sum(a: number, b: number) {\n  return a + b;\n}\n",
@@ -56,7 +65,14 @@ func call(question string) Call {
 	return Call{
 		Owner: "example", Repo: "alpha", SHA: strings.Repeat("1", 40), UserLogin: "alice",
 		System: "the instructions", Question: question,
-		File: func(path string) (string, bool) { text, ok := files[path]; return text, ok },
+		File: func(sha, path string) (string, bool) {
+			if sha != "" {
+				text, ok := otherCommit[sha+":"+path]
+				return text, ok
+			}
+			text, ok := files[path]
+			return text, ok
+		},
 	}
 }
 
@@ -700,5 +716,93 @@ func TestConnectMakesOneTargetForEachRepository(t *testing.T) {
 	}
 	if _, err := Connect([]Repository{{Owner: "example", Name: "alpha", Provider: "something-else", BaseURL: "http://127.0.0.1:1", Key: "k"}}); err == nil {
 		t.Error("a provider with no adapter was connected")
+	}
+}
+
+// readAt is a tool that returns lines of a file at the stack's tip, as the
+// assistant's read_file does with layer "tip"; or, for a path that is not
+// held as text there, a segment naming it all the same.
+func readAt() Tool {
+	return Tool{
+		Spec: model.ToolSpec{Name: "read_tip", SchemaJSON: `{"type":"object"}`},
+		Run: func(_ context.Context, arguments string) ([]Segment, error) {
+			var args struct {
+				Path string `json:"path"`
+			}
+			if err := json.Unmarshal([]byte(arguments), &args); err != nil {
+				return nil, err
+			}
+			text := otherCommit[tipSHA+":"+args.Path]
+			if text == "" {
+				text = "export const fine = 1;" // the lines quoted, from a file held only as a mark
+			}
+			first, _, _ := strings.Cut(text, "\n")
+			return []Segment{{Path: args.Path, SHA: tipSHA, StartLine: 1, EndLine: 1, Text: first}}, nil
+		},
+	}
+}
+
+func asksAtTip(id, path string) model.ToolCall {
+	return model.ToolCall{ID: id, Name: "read_tip", ArgumentsJSON: `{"path":"` + path + `"}`}
+}
+
+// An excerpt from another commit is scanned against that commit's whole
+// file, and names its commit.
+func TestAnExcerptFromTheTipIsScannedThereAndNamesItsCommit(t *testing.T) {
+	w := newWorld(t, Asks(100, asksAtTip("call_1", "src/use.ts")), Says("ok", 150))
+	result, got := w.answer(call("q"), readAt())
+	if result.Outcome != OutcomeOK || len(got.withheld) != 0 {
+		t.Fatalf("result %+v, withheld %+v", result, got.withheld)
+	}
+	if len(got.excerpts) != 1 || got.excerpts[0].SHA != tipSHA || got.excerpts[0].Path != "src/use.ts" {
+		t.Errorf("excerpts = %+v", got.excerpts)
+	}
+	// The whole file at the tip was scanned, not the question's commit's
+	// version (which has no such file).
+	var scannedWhole bool
+	for _, text := range w.scanner.Scanned() {
+		if strings.Contains(text, "export const three") {
+			scannedWhole = true
+		}
+	}
+	if !scannedWhole {
+		t.Error("the tip's whole file was not scanned")
+	}
+}
+
+// A clean line from a file that holds a credential only at the tip is
+// withheld, and the reader is told which file at which commit.
+func TestACredentialOnlyAtTheTipIsWithheld(t *testing.T) {
+	w := newWorld(t, Asks(100, asksAtTip("call_1", "src/secret.ts")), Says("ok", 150))
+	_, got := w.answer(call("q"), readAt())
+	if len(got.withheld) != 1 || got.withheld[0].What != "src/secret.ts at 2222222" {
+		t.Fatalf("withheld = %+v", got.withheld)
+	}
+	if sent := sentText(w.model.Requests()[1]); strings.Contains(sent, marker) {
+		t.Errorf("sent:\n%s", sent)
+	}
+	if len(got.excerpts) != 0 {
+		t.Errorf("excerpts = %+v", got.excerpts)
+	}
+}
+
+// A tool segment naming a file the question does not hold as text (a binary
+// file, one over the size limit, a commit not loaded) is withheld: its lines
+// cannot be scanned with the rest of the file. The log line says no_text.
+func TestASegmentWithNoWholeFileToScanIsWithheld(t *testing.T) {
+	w := newWorld(t, Asks(100, asksAtTip("call_1", "assets/huge.json"), asksFor("call_2", "src/sum.ts")), Says("ok", 150))
+	result, got := w.answer(call("q"), readAt(), readFile())
+	if result.Outcome != OutcomeOK {
+		t.Fatalf("result = %+v", result)
+	}
+	if len(got.withheld) != 1 || got.withheld[0].What != "assets/huge.json at 2222222" || !strings.Contains(got.withheld[0].Reason, "not available to scan") {
+		t.Fatalf("withheld = %+v", got.withheld)
+	}
+	sent := sentText(w.model.Requests()[1])
+	if strings.Contains(sent, "export const fine") || !strings.Contains(sent, "return a + b") {
+		t.Errorf("sent:\n%s", sent)
+	}
+	if line := w.logLines()[0]; line["withheld"] != "no_text" {
+		t.Errorf("log line = %v", line)
 	}
 }

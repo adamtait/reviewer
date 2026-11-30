@@ -254,3 +254,20 @@ describe('a changed file', () => {
     }
   });
 });
+
+describe('a file whose every line is already merged', () => {
+  it('is folded under the needs-a-rebase notice until asked for', async () => {
+    serve();
+    const path = pull.files[0]?.path ?? '';
+    const { getByRole, queryByTestId, getByText } = render(
+      <FileDiff owner="example" repo="alpha" pull={pull} file={changed(path)} mode="diff" layout="split" eager alreadyMerged={[14]} />,
+    );
+    expect(getByText(/Every line of this file is already merged, in #14/)).toBeTruthy();
+    expect(queryByTestId('merge')).toBeNull();
+    expect(queryByTestId('code')).toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Show it' }));
+    await waitFor(() => {
+      expect(queryByTestId('merge') ?? queryByTestId('code')).not.toBeNull();
+    });
+  });
+});

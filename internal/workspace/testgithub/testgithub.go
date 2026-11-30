@@ -17,6 +17,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,6 +58,10 @@ type Pull struct {
 	// ChangedFiles is the count GitHub reports. Zero means len(Files); set it
 	// higher to stand for a pull request whose file list GitHub cut short.
 	ChangedFiles int
+	// Stack is the pull request's place in a stack, sent as "stack" when set.
+	Stack *ghclient.Stack
+	// Merged marks a closed pull request as merged.
+	Merged bool
 }
 
 // Run is one run of a workflow, with what it saved.
@@ -89,6 +96,19 @@ type File struct {
 	// changed, unchanged.
 	Status           string `json:"status"`
 	PreviousFilename string `json:"previous_filename,omitempty"`
+	// Patch is the file's unified diff, as GitHub sends it; empty for none.
+	Patch string `json:"patch,omitempty"`
+}
+
+// Compare is GitHub's answer to a compare of two commits.
+type Compare struct {
+	Status            string
+	AheadBy, BehindBy int
+	MergeBase         string
+	Files             []File
+	// FailTimes makes the compare answer 502 this many times before it
+	// answers.
+	FailTimes int
 }
 
 // Server is the stand-in.
@@ -108,6 +128,12 @@ type Server struct {
 	slow     map[string]chan struct{} // path prefix -> closed to let it answer
 	calls    []string
 	leaked   int
+
+	stacks    map[string]map[int]ghclient.StackResource // by repository
+	tips      map[string]map[string]string              // by repository: branch -> commit
+	compares  map[string]map[string]*Compare            // by repository: "base...head" -> answer
+	rateLimit time.Duration                             // when set, every call is a 429
+	limited   bool
 }
 
 // New starts a stand-in that is closed when the test ends.
@@ -117,6 +143,8 @@ func New(t *testing.T) *Server {
 		tokens: map[string]string{}, repos: map[string]Repo{},
 		pulls: map[string]map[int]Pull{}, archives: map[string][]byte{}, runs: map[string][]Run{},
 		failing: map[string]int{}, slow: map[string]chan struct{}{},
+		stacks: map[string]map[int]ghclient.StackResource{}, tips: map[string]map[string]string{},
+		compares: map[string]map[string]*Compare{},
 	}
 	s.Server = httptest.NewServer(http.HandlerFunc(s.serve))
 	s.downloads = httptest.NewServer(http.HandlerFunc(s.serveDownload))
@@ -155,6 +183,144 @@ func (s *Server) SetArchive(owner, name, sha string, gzipTar []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.archives[strings.ToLower(owner+"/"+name)+"@"+sha] = gzipTar
+}
+
+// SetStack adds or replaces a stack, served at /repos/{o}/{r}/stacks/{n}. Call
+// it again to change the stack between two requests.
+func (s *Server) SetStack(owner, name string, stack ghclient.StackResource) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := strings.ToLower(owner + "/" + name)
+	if s.stacks[key] == nil {
+		s.stacks[key] = map[int]ghclient.StackResource{}
+	}
+	s.stacks[key][stack.Number] = stack
+}
+
+// SetBranchTip sets the commit a branch points at, for /git/ref/heads/{branch}
+// and for compares asked by branch name.
+func (s *Server) SetBranchTip(owner, name, branch, sha string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := strings.ToLower(owner + "/" + name)
+	if s.tips[key] == nil {
+		s.tips[key] = map[string]string{}
+	}
+	s.tips[key][branch] = sha
+}
+
+// SetCompare sets the answer to a compare of base and head. It wins over the
+// compare a pull request's commits imply. A compare asked by branch name is
+// answered by resolving the names through SetBranchTip first; one set here
+// under a branch name is found by that name too.
+func (s *Server) SetCompare(owner, name, base, head string, c Compare) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := strings.ToLower(owner + "/" + name)
+	if s.compares[key] == nil {
+		s.compares[key] = map[string]*Compare{}
+	}
+	s.compares[key][base+"..."+head] = &c
+}
+
+// SetRateLimited makes every later request answer 429 with a Retry-After of
+// retryAfter, as GitHub does when a token's limit is spent. Zero lifts it.
+func (s *Server) SetRateLimited(retryAfter time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.rateLimit, s.limited = retryAfter, retryAfter > 0
+}
+
+// LoadFixture loads a stack recorded by tools/recordstack: its stack, the
+// trunk's tip, every compare and each open pull request with its files, as
+// GitHub sent them (trimmed by the recorder). The repository must already be set with SetRepo.
+func (s *Server) LoadFixture(owner, name, dir string) error {
+	read := func(rel string, into any) error {
+		raw, err := os.ReadFile(filepath.Join(dir, rel))
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(raw, into)
+	}
+	var stack ghclient.StackResource
+	if err := read("stack.json", &stack); err != nil {
+		return err
+	}
+	s.SetStack(owner, name, stack)
+	var trunk struct {
+		Ref    string `json:"ref"`
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	if err := read("trunk.json", &trunk); err != nil {
+		return err
+	}
+	s.SetBranchTip(owner, name, strings.TrimPrefix(trunk.Ref, "refs/heads/"), trunk.Object.SHA)
+	for _, sub := range []string{"compare", "github-diff"} {
+		entries, err := os.ReadDir(filepath.Join(dir, sub))
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		for _, e := range entries {
+			base, head, ok := strings.Cut(strings.TrimSuffix(e.Name(), ".json"), "...")
+			if !ok {
+				continue
+			}
+			base, _ = url.PathUnescape(base)
+			var raw struct {
+				Status    string `json:"status"`
+				AheadBy   int    `json:"ahead_by"`
+				BehindBy  int    `json:"behind_by"`
+				MergeBase struct {
+					SHA string `json:"sha"`
+				} `json:"merge_base_commit"`
+				Files []File `json:"files"`
+			}
+			if err := read(filepath.Join(sub, e.Name()), &raw); err != nil {
+				return err
+			}
+			s.SetCompare(owner, name, base, head, Compare{Status: raw.Status, AheadBy: raw.AheadBy,
+				BehindBy: raw.BehindBy, MergeBase: raw.MergeBase.SHA, Files: raw.Files})
+		}
+	}
+	for _, sp := range stack.PullRequests {
+		var raw struct {
+			Number int    `json:"number"`
+			Title  string `json:"title"`
+			State  string `json:"state"`
+			Draft  bool   `json:"draft"`
+			Merged bool   `json:"merged"`
+			Head   struct {
+				Ref string `json:"ref"`
+				SHA string `json:"sha"`
+			} `json:"head"`
+			Base struct {
+				Ref string `json:"ref"`
+				SHA string `json:"sha"`
+			} `json:"base"`
+			Stack *ghclient.Stack `json:"stack"`
+		}
+		err := read(filepath.Join("pulls", strconv.Itoa(sp.Number)+".json"), &raw)
+		if os.IsNotExist(err) && sp.State != "open" {
+			// Only open pull requests are recorded in full; a closed one is
+			// served from what the stack says about it, with no files.
+			s.AddPull(owner, name, Pull{Number: sp.Number, Title: sp.Title, Closed: true,
+				Merged: sp.MergedAt != nil, HeadSHA: sp.Head.SHA, HeadRef: sp.Head.Ref, BaseRef: sp.Base.Ref})
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		var files []File
+		if err := read(filepath.Join("pulls", strconv.Itoa(sp.Number)+"-files.json"), &files); err != nil {
+			return err
+		}
+		s.AddPull(owner, name, Pull{Number: raw.Number, Title: raw.Title, Closed: raw.State != "open",
+			Draft: raw.Draft, Merged: raw.Merged, HeadSHA: raw.Head.SHA, HeadRef: raw.Head.Ref,
+			BaseSHA: raw.Base.SHA, BaseRef: raw.Base.Ref, Files: files, Stack: raw.Stack})
+	}
+	return nil
 }
 
 // Fail makes every request whose path begins with prefix answer with status,
@@ -252,6 +418,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Bad credentials"})
 		return
 	}
+	s.mu.Lock()
+	limited, wait := s.limited, s.rateLimit
+	s.mu.Unlock()
+	if limited {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())))
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"message": "API rate limit exceeded"})
+		return
+	}
 	if gate, status := s.rules(r.URL.Path); gate != nil || status != 0 {
 		if gate != nil {
 			select {
@@ -271,7 +445,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		// does not exist are the same answer. So is anything inside either.
 		writeJSON(w, http.StatusNotFound, map[string]string{"message": "Not Found"})
 	}
-	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	// Split the escaped path, so an escaped "/" inside a branch name stays in
+	// its segment, then unescape each segment.
+	parts := strings.Split(strings.Trim(r.URL.EscapedPath(), "/"), "/")
+	for i, part := range parts {
+		if unescaped, err := url.PathUnescape(part); err == nil {
+			parts[i] = unescaped
+		}
+	}
 	if r.URL.Path == "/user" {
 		writeJSON(w, http.StatusOK, map[string]string{"login": login, "type": "User"})
 		return
@@ -323,10 +504,47 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			notFound()
 		}
 
-	case len(rest) == 2 && rest[0] == "compare":
-		base, head, ok := strings.Cut(rest[1], "...")
+	case len(rest) == 2 && rest[0] == "stacks":
+		number, _ := strconv.Atoi(rest[1])
+		s.mu.Lock()
+		stack, found := s.stacks[key][number]
+		s.mu.Unlock()
+		if !found {
+			notFound()
+			return
+		}
+		writeJSON(w, http.StatusOK, stack)
+
+	case len(rest) >= 4 && rest[0] == "git" && rest[1] == "ref" && rest[2] == "heads":
+		branch := strings.Join(rest[3:], "/")
+		s.mu.Lock()
+		sha, found := s.tips[key][branch]
+		s.mu.Unlock()
+		if !found {
+			notFound()
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ref": "refs/heads/" + branch,
+			"object": map[string]string{"sha": sha, "type": "commit"}})
+
+	case len(rest) >= 2 && rest[0] == "compare":
+		// A branch name with an unescaped "/" spans segments.
+		base, head, ok := strings.Cut(strings.Join(rest[1:], "/"), "...")
 		if !ok {
 			notFound()
+			return
+		}
+		if c, answer := s.setCompare(key, base, head); answer {
+			if c == nil {
+				writeJSON(w, http.StatusBadGateway, map[string]string{"message": "Bad Gateway"})
+				return
+			}
+			files := c.Files
+			if files == nil {
+				files = []File{}
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"status": c.Status, "ahead_by": c.AheadBy,
+				"behind_by": c.BehindBy, "merge_base_commit": map[string]string{"sha": c.MergeBase}, "files": files})
 			return
 		}
 		s.mu.Lock()
@@ -420,6 +638,32 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// setCompare finds a compare set with SetCompare, by the names asked or by the
+// commits they resolve to. answer is false when none was set; a nil compare
+// with answer true is a failure still owed (FailTimes).
+func (s *Server) setCompare(key, base, head string) (c *Compare, answer bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found, ok := s.compares[key][base+"..."+head]
+	if !ok {
+		resolve := func(ref string) string {
+			if sha, ok := s.tips[key][ref]; ok {
+				return sha
+			}
+			return ref
+		}
+		found, ok = s.compares[key][resolve(base)+"..."+resolve(head)]
+	}
+	if !ok {
+		return nil, false
+	}
+	if found.FailTimes > 0 {
+		found.FailTimes--
+		return nil, true
+	}
+	return found, true
+}
+
 // artifact finds a live artifact of a repository by its identifier.
 func (s *Server) artifact(key string, id int64) ([]byte, bool) {
 	s.mu.Lock()
@@ -482,7 +726,7 @@ func pullJSON(p Pull, single bool) map[string]any {
 		state = "closed"
 	}
 	out := map[string]any{
-		"number": p.Number, "title": p.Title, "body": p.Body, "state": state, "draft": p.Draft,
+		"number": p.Number, "title": p.Title, "body": p.Body, "state": state, "draft": p.Draft, "merged": p.Merged,
 		"user":       map[string]string{"login": p.Author, "type": "User"},
 		"head":       map[string]string{"sha": p.HeadSHA, "ref": p.HeadRef},
 		"base":       map[string]string{"sha": p.BaseSHA, "ref": p.BaseRef},
@@ -491,6 +735,9 @@ func pullJSON(p Pull, single bool) map[string]any {
 		// Deliberately not an address on GitHub. The workspace builds its own
 		// link and must not pass this one on.
 		"html_url": NotTheLink,
+	}
+	if p.Stack != nil {
+		out["stack"] = p.Stack
 	}
 	if single {
 		count := p.ChangedFiles

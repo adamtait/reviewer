@@ -222,7 +222,7 @@
 ### M15. The ADR supersessions will fail `tools/checkadrs` - Severity: Major
 * **Reviewer Lens:** `egm-codebase-details`, `egm-implementation-readiness`
 * **Affected Scope:** `Lines 1031-1043`
-* **Discrepancy Description**: `checkadrs` enforces two-way supersession links (`tools/checkadrs/main.go:190-219`) and status sync with the index (`221-249`). ADR-0037, 0039 and 0040 supersede 0026, 0009 and 0018. The metadata blocks of `docs/adr/0009-*.md`, `0018-*.md` and `0026-*.md` must therefore change, but only `docs/adr/README.md` is listed.
+* **Discrepancy Description**: `checkadrs` enforces two-way supersession links (`tools/checkadrs/main.go:190-219`) and status sync with the index (`221-249`). ADR-0041, 0043 and 0044 supersede 0026, 0009 and 0018. The metadata blocks of `docs/adr/0009-*.md`, `0018-*.md` and `0026-*.md` must therefore change, but only `docs/adr/README.md` is listed.
 * **Rationale & Recommendation**: Add the three ADR files as Modify, limited to the metadata block, which `bodyOf` permits (`main.go:154-162`).
 
 ### M16. The gate workflow's permissions do not allow the comment it posts - Severity: Major
@@ -232,7 +232,7 @@
   * **Permission conflict.** `record.go` posts a `<!-- rv:gate -->` comment, but the template grants `pull-requests: read`. Every existing comment-writing workflow holds `pull-requests: write` (`review.yml.tmpl:12-14`, ADR-0018:32). Because the gate fails closed, it would exit 1 on every run.
   * **Writer conflict.** The comment needs `Writer.CreateIssueComment`, but the plan says the gate's only writer is `StatusWriter`.
   * **Unverified permissions.** The scopes needed for `Variable`, collaborator permission and the audit's `actions: read` are unverified.
-* **Rationale & Recommendation**: Fix the permissions block (and ADR-0040), or drop the comment. Name the writer interface the gate uses. Add the permission questions to the sandbox checks.
+* **Rationale & Recommendation**: Fix the permissions block (and ADR-0044), or drop the comment. Name the writer interface the gate uses. Add the permission questions to the sandbox checks.
 
 ### M17. Retry is unbounded and new to the client - Severity: Major
 * **Reviewer Lens:** `egm-codebase-details`, `egm-style`
@@ -244,7 +244,7 @@
 * **Reviewer Lens:** `egm-codebase-details`, `egm-implementation-readiness`, `egm-style`
 * **Affected Scope:** `Lines 1033-1035`, `Lines 1045-1051`, `Lines 1069-1070`
 * **Discrepancy Description**:
-  * **Artifact count.** ADR-0037 says "two release artifacts become three", while item 24 and line 1069 say "second artifact". ADR-0026's two artifacts are the binary and the npm plugin.
+  * **Artifact count.** ADR-0041 says "two release artifacts become three", while item 24 and line 1069 say "second artifact". ADR-0026's two artifacts are the binary and the npm plugin.
   * **Archive name.** The goreleaser `name_template` is a download contract (`.goreleaser.yaml:38-40`). The new archive and binary names are not given, though the merge-gate action needs them.
   * **Template rendering.** `merge-gate.yml.tmpl` is not in the `//go:embed` list (`write.go:26-29`), and `init` does not install it, so nothing renders it.
   * **Unclear edits.** The `release.yml` change is not described. "Create or Modify" does not say which applies to each file.
@@ -306,10 +306,10 @@
   * **README.** The trials README forbids repository names but does not mention replacing them with letters, and its "What is here" table is not updated.
 * **Rationale & Recommendation**: Add the ruleset and the query, cover the outcome, first-review and docs-only heuristics, and state the comparison and a minimum rate. Add the trials README to the file list.
 
-### M24. ADR-0039's "never block" wording conflicts with `reviewer owners check` - Severity: Major
+### M24. ADR-0043's "never block" wording conflicts with `reviewer owners check` - Severity: Major
 * **Reviewer Lens:** `egm-style`
 * **Affected Scope:** `Lines 1037-1039` (against `Lines 953-964`)
-* **Discrepancy Description**: ADR-0039 "keeps 'never block' for `reviewer`" and calls the gate "the one explicit, opt-in exception". But `reviewer owners check` is a `reviewer` subcommand that exits 1 to fail CI (ADR-0036), as does `rules test`.
+* **Discrepancy Description**: ADR-0043 "keeps 'never block' for `reviewer`" and calls the gate "the one explicit, opt-in exception". But `reviewer owners check` is a `reviewer` subcommand that exits 1 to fail CI (ADR-0040), as does `rules test`.
 * **Rationale & Recommendation**: Limit "never block" to review runs, and name `owners check`, `rules test` and the gate as the exceptions.
 
 ### M25. The outcomes test plan contradicts the code it is modelled on - Severity: Major
@@ -426,11 +426,11 @@
   * **Exit codes.** The status test does not state the mapping (0 = success, 2 = pending, 1 = failure). "Asserts a non-zero exit" should say exit 1.
 * **Rationale & Recommendation**: Expand D-E, add the pointer, and state the mapping and the exit code.
 
-### N15. ADR-0035 lands before the code it describes - Severity: Nit
+### N15. ADR-0039 lands before the code it describes - Severity: Nit
 * **Reviewer Lens:** `egm-implementation-readiness`
 * **Affected Scope:** `Lines 860-869`
-* **Discrepancy Description**: ADR-0035 records the label set and the risk job, which PR-57 and PR-58 implement, but it lands in PR-56. `docs/adr/README.md:10` says an ADR lands with the code that first implements it.
-* **Rationale & Recommendation**: Move ADR-0035 to PR-58, or split it.
+* **Discrepancy Description**: ADR-0039 records the label set and the risk job, which PR-57 and PR-58 implement, but it lands in PR-56. `docs/adr/README.md:10` says an ADR lands with the code that first implements it.
+* **Rationale & Recommendation**: Move ADR-0039 to PR-58, or split it.
 
 ### N16. Smaller testing gaps - Severity: Nit
 * **Reviewer Lens:** `egm-implementation-readiness`
@@ -449,7 +449,7 @@
 * **Affected Scope:** `Lines 800-801`, `Lines 862-869`, `Lines 877-879`, `Lines 909-917`, `Line 940`, `Lines 954-955`
 * **Discrepancy Description**:
   * "Ready for review" is spelled three ways.
-  * The ADR-0035 sentence runs over 70 words, and its "says so" is unclear.
+  * The ADR-0039 sentence runs over 70 words, and its "says so" is unclear.
   * "And comments" is not a matching behaviour.
   * "This tool's comments", "the existing exit-0 handling" and "a stated reason" name no comment, function or output channel.
   * "The same checkout" has no referent.

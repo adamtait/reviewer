@@ -1,0 +1,34 @@
+{
+  "number": 39,
+  "title": "ghclient: AddLabels and RemoveLabel, and ADR-0035",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/08-label-verbs",
+    "sha": "16d85a3ecf27df1535b6956d4e7f2fbaae784756"
+  },
+  "base": {
+    "ref": "risk-merge/07-owners-lint",
+    "sha": "7237739d6977f761ce29b60d652198f849a42834"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 8,
+    "size": 10
+  },
+  "changed_files": 5,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "> **Q3 passed (2026-11-27).** In a scratch repository, a workflow token with only `pull-requests: write` created, removed and re-added a label and posted a comment; removing a missing label returned 404 and `GET /user` returned 403. Details in `docs/designs/trials/risk-gated-merge-baseline.md` (#41). The merge gate on this PR is lifted.\n\n**What this changes, and why**\n\nPR-56 of `docs/designs/risk-gated-merge.md`: two writer verbs, `AddLabels` and `RemoveLabel`, on `ghclient.Writer`, plus ADR-0035, which records the advisory risk record.\n\n- `AddLabels` makes one POST with every name, and makes no call for an empty list.\n- `RemoveLabel` escapes the name as a path segment and treats 404 as success.\n- The type comment now lists four verbs. Still nothing here can merge, approve, close or push.\n- The only Writer test double records label calls, and a test asserts the review reporter never touches labels.\n\nADR-0035 records:\n\n- the comment-plus-labels shape and the closed label set;\n- that no label does not mean \"safe\";\n- that labelling inputs are read from the merge base;\n- that the tool removes only labels its own comment lists;\n- the risk job's three permissions, cross-referencing ADR-0018.\n\n**What it would take to be wrong about this**\n\nChecked live with a personal token on this repository:\n\n- adding a label that doesn't exist creates it;\n- an escaped `/` works;\n- removing a label the PR doesn't have returns 404.\n\nA workflow token is a different identity with different permissions, which is Q3, and the code, ADR and README all say it's unverified.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (npm plugin and web builds). Run separately and passing: vet, `go test ./...`, gofmt, staticcheck, addlicense, `tools/checkadrs` (37 ADRs), `tools/checklicenses`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change\n- [x] An ADR, if this decides something significant (`docs/adr/`): ADR-0035\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/39",
+  "created_at": "2026-11-27T09:08:55Z",
+  "updated_at": "2026-11-28T00:00:31Z"
+}

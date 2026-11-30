@@ -92,7 +92,7 @@ func TestAnEmptyListIsAListNotNull(t *testing.T) {
 
 func TestViewGivesTheMergeBaseAndTheChangedFiles(t *testing.T) {
 	_, client := setup(t)
-	view, err := View(context.Background(), client, repo, 12, "https://github.example/")
+	view, _, err := View(context.Background(), client, repo, 12, "https://github.example/", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestViewGivesTheMergeBaseAndTheChangedFiles(t *testing.T) {
 
 func TestTheLinkToGitHubIsBuiltNotPassedOn(t *testing.T) {
 	_, client := setup(t)
-	view, err := View(context.Background(), client, repo, 12, "https://github.example/")
+	view, _, err := View(context.Background(), client, repo, 12, "https://github.example/", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestViewSaysWhenGitHubCutTheFileListShort(t *testing.T) {
 		Files:        []testgithub.File{{Filename: "a.ts", Status: "added"}},
 		ChangedFiles: 4200,
 	})
-	view, err := View(context.Background(), client, repo, 40, "https://github.example")
+	view, _, err := View(context.Background(), client, repo, 40, "https://github.example", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestViewSaysWhenGitHubCutTheFileListShort(t *testing.T) {
 
 func TestViewOfAClosedPullRequestStillWorks(t *testing.T) {
 	_, client := setup(t)
-	view, err := View(context.Background(), client, repo, 3, "https://github.example")
+	view, _, err := View(context.Background(), client, repo, 3, "https://github.example", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,18 +180,18 @@ func TestViewOfAClosedPullRequestStillWorks(t *testing.T) {
 func TestViewPassesOnWhatKindOfFailureItWas(t *testing.T) {
 	gh, client := setup(t)
 
-	if _, err := View(context.Background(), client, repo, 999, "https://github.example"); !errors.Is(err, ghclient.ErrNotFound) {
+	if _, _, err := View(context.Background(), client, repo, 999, "https://github.example", false); !errors.Is(err, ghclient.ErrNotFound) {
 		t.Errorf("an unknown pull request: %v, want not found", err)
 	}
 
 	// Each of the two parallel calls failing on its own.
 	gh.Fail("/repos/example/alpha/compare/", 403)
-	if _, err := View(context.Background(), client, repo, 12, "https://github.example"); !errors.Is(err, ghclient.ErrForbidden) {
+	if _, _, err := View(context.Background(), client, repo, 12, "https://github.example", false); !errors.Is(err, ghclient.ErrForbidden) {
 		t.Errorf("compare refused: %v, want forbidden", err)
 	}
 	gh.Fail("/repos/example/alpha/compare/", 0)
 	gh.Fail("/repos/example/alpha/pulls/12/files", 500)
-	if _, err := View(context.Background(), client, repo, 12, "https://github.example"); err == nil {
+	if _, _, err := View(context.Background(), client, repo, 12, "https://github.example", false); err == nil {
 		t.Error("the file list failed and View returned no error")
 	}
 
@@ -202,5 +202,93 @@ func TestViewPassesOnWhatKindOfFailureItWas(t *testing.T) {
 	}
 	if _, err := List(context.Background(), stranger, repo); !errors.Is(err, ghclient.ErrNotFound) {
 		t.Errorf("a stranger's list: %v, want not found", err)
+	}
+}
+
+// stacked adds pull request 50, the second layer of stack 9, based on branch
+// "stacks/a1" whose tip is now lower; its recorded base.sha is older.
+func stacked(t *testing.T, gh *testgithub.Server, state string) {
+	t.Helper()
+	const lagging, lower, mbLower, mbLagging = "5555555555555555555555555555555555555555",
+		"6666666666666666666666666666666666666666", "7777777777777777777777777777777777777777", "8888888888888888888888888888888888888888"
+	gh.AddPull("example", "alpha", testgithub.Pull{
+		Number: 50, Title: "Second layer", Author: "alice", Closed: state != "open", Merged: state == "merged",
+		HeadSHA: head, HeadRef: "stacks/a2", BaseSHA: lagging, BaseRef: "stacks/a1", MergeBase: mbLagging,
+		Stack: &ghclient.Stack{Number: 9, Position: 2, Size: 3, Base: ghclient.Ref{Ref: "main"}},
+		Files: []testgithub.File{{Filename: "a.ts", Status: "added"}},
+	})
+	if state == "open" {
+		gh.SetBranchTip("example", "alpha", "stacks/a1", lower)
+		gh.SetCompare("example", "alpha", lower, head, testgithub.Compare{Status: "ahead", AheadBy: 1, MergeBase: mbLower})
+	}
+}
+
+func TestViewMeasuresAnOpenStackedPullRequestFromItsBaseBranch(t *testing.T) {
+	gh, client := setup(t)
+	stacked(t, gh, "open")
+	view, stack, err := View(context.Background(), client, repo, 50, "https://github.example", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.MergeBaseSHA != "7777777777777777777777777777777777777777" {
+		t.Errorf("merge base %s, want the base branch's (777…), not the lagging base.sha's", view.MergeBaseSHA)
+	}
+	if stack == nil || stack.Number != 9 || stack.Position != 2 || stack.Size != 3 || stack.Base.Ref != "main" {
+		t.Errorf("stack = %+v", stack)
+	}
+	// The base branch's name has a "/", which reaches GitHub as one ref.
+	var asked bool
+	for _, c := range gh.Calls() {
+		if strings.Contains(c, "/compare/stacks") && strings.Contains(c, "a1...") {
+			asked = true
+		}
+	}
+	if !asked {
+		t.Errorf("no compare by the base branch's name in %v", gh.Calls())
+	}
+	// Today's three calls, no more.
+	if n := len(gh.Calls()); n != 3 {
+		t.Errorf("%d calls, want 3: %v", n, gh.Calls())
+	}
+}
+
+func TestViewWithStacksOffMeasuresAsToday(t *testing.T) {
+	gh, client := setup(t)
+	stacked(t, gh, "open")
+	view, stack, err := View(context.Background(), client, repo, 50, "https://github.example", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.MergeBaseSHA != "8888888888888888888888888888888888888888" || stack == nil {
+		t.Errorf("merge base %s, stack %+v: want base.sha's merge base, and the stack still returned", view.MergeBaseSHA, stack)
+	}
+}
+
+// A merged layer's base branch is often deleted: it opens through today's call.
+func TestViewOfAMergedStackedLayerUsesItsRecordedBase(t *testing.T) {
+	gh, client := setup(t)
+	stacked(t, gh, "merged")
+	view, stack, err := View(context.Background(), client, repo, 50, "https://github.example", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.MergeBaseSHA != "8888888888888888888888888888888888888888" || stack == nil {
+		t.Errorf("merge base %s, stack %+v", view.MergeBaseSHA, stack)
+	}
+}
+
+func TestViewOfAnUnstackedPullRequestIsUnchanged(t *testing.T) {
+	gh, client := setup(t)
+	view, stack, err := View(context.Background(), client, repo, 12, "https://github.example", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stack != nil || view.MergeBaseSHA != base {
+		t.Errorf("stack %+v, merge base %s", stack, view.MergeBaseSHA)
+	}
+	for _, c := range gh.Calls() {
+		if strings.Contains(c, "/compare/") && !strings.Contains(c, tip+"..."+head) {
+			t.Errorf("an unstacked pull request compared %s", c)
+		}
 	}
 }

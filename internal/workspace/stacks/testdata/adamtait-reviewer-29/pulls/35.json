@@ -1,0 +1,34 @@
+{
+  "number": 35,
+  "title": "Add reviewer owners check and the docs-only merge guide",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/07-owners-lint",
+    "sha": "7237739d6977f761ce29b60d652198f849a42834"
+  },
+  "base": {
+    "ref": "risk-merge/06-risk-signals",
+    "sha": "34cbfd1c1312def2adec7b8298648a445ba8593e"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 7,
+    "size": 10
+  },
+  "changed_files": 11,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-59 of `docs/designs/risk-gated-merge.md`: `reviewer owners check`, a structural CODEOWNERS lint, and `docs/merge-classes.md`, the setup guide for docs-only merges.\n\nThe lint exits 1 unless all of these hold:\n\n- the file parses (every bad line is reported, via a new `codeowners.ParseAll`);\n- the first rule owns `*`;\n- CODEOWNERS owns itself, and the higher-precedence CODEOWNERS locations;\n- every unowned rule is a directory;\n- nothing on the never-allowlist resolves unowned: agent instruction files, `.claude/`, `.github/`, `.review/`, `docs/adr/`, the `guidance:` paths, `laneB.promptDir`, and every `//go:embed` target.\n\nWith 0 required approvals, this lint is what stops an unowned path, or an instruction file, from merging unreviewed. It is a check, not a review, so it exits 1 like `rules test`. ADR-0036 records this. ADR-0035 lands later, with the risk command, and `checkadrs` allows the gap.\n\nRun against this repository, which has no CODEOWNERS file, it fails with \"no CODEOWNERS file at …\" and exits 1.\n\n**What it would take to be wrong about this**\n\nThe never-allowlist check is a probe, not a proof. It tries concrete paths inside each unowned rule and each never-allowlist directory, and a pattern it doesn't probe could slip through. Build steps other than `//go:embed` that read files are not detected. Every GitHub behaviour the guide relies on is marked unverified until the Q1 and Q2 sandbox steps run. The guide's weekly audit uses `reviewer outcomes --only-unreviewed` from #32.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole (`make plugin` needs npm modules). Run separately and passing: `go vet ./...`, `go test ./...`, gofmt, staticcheck, addlicense, `tools/checkadrs` (36 ADRs, 0 violations), `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (disabling the directory rule failed two tests)\n- [x] An ADR, if this decides something significant (`docs/adr/`): ADR-0036\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/35",
+  "created_at": "2026-11-27T08:21:44Z",
+  "updated_at": "2026-11-27T23:56:41Z"
+}

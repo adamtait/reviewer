@@ -1,0 +1,62 @@
+{
+  "states": {
+    "31": {
+      "state": "open",
+      "up_to_date": true,
+      "readable": true,
+      "layer_base": "5d2da248ef40e2044eb6419e3b632ad423bbbf80",
+      "changed_files": 1
+    },
+    "32": {
+      "state": "open",
+      "up_to_date": false,
+      "readable": true,
+      "layer_base": "cd63c42f9781f1658b91dea0b3425a2b3d30aa77",
+      "changed_files": 1,
+      "moved_below": [
+        "src/g1-lower.ts"
+      ]
+    }
+  },
+  "layers": {
+    "31": {
+      "default": "trunk",
+      "files": {
+        "src/g1-lower.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-2 layer 31"
+          ]
+        }
+      }
+    },
+    "32": {
+      "default": "trunk",
+      "files": {
+        "src/g1-lower.ts": {
+          "default": "unknown out_of_date 32 31"
+        },
+        "src/g2-above.ts": {
+          "default": "trunk",
+          "runs": [
+            "1-1 layer 32"
+          ]
+        }
+      }
+    }
+  },
+  "tip": {
+    "default": "trunk",
+    "files": {
+      "src/g1-lower.ts": {
+        "default": "unknown out_of_date 32 31"
+      },
+      "src/g2-above.ts": {
+        "default": "trunk",
+        "runs": [
+          "1-1 layer 32"
+        ]
+      }
+    }
+  }
+}

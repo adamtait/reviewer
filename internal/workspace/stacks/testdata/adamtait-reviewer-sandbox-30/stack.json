@@ -1,0 +1,39 @@
+{
+  "number": 30,
+  "open": true,
+  "base": {
+    "ref": "stacks/trunk"
+  },
+  "pull_requests": [
+    {
+      "number": 28,
+      "title": "F1: add f1",
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-11-29T03:17:28Z",
+      "head": {
+        "ref": "stacks/f1-mergecommit",
+        "sha": "daa48058cdbf2375b4715191813cd7ed630c4a43"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+      }
+    },
+    {
+      "number": 29,
+      "title": "F2: add f2, using f1",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/f2-above",
+        "sha": "44a4bc38af684e27b1b1c222562d22911a3fc110"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "5d2da248ef40e2044eb6419e3b632ad423bbbf80"
+      }
+    }
+  ]
+}

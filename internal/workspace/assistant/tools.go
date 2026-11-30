@@ -29,8 +29,17 @@ const (
 	descriptionLabel = "the pull request's title and description"
 )
 
-// Tools returns the six tools, each bound to the subject's commit.
+// Tools returns the six tools, each bound to the subject's commit, and, when
+// the question names a stack, the stack's two more (see stack.go).
 func Tools(subject Subject) []gateway.Tool {
+	tools := sixTools(subject)
+	if subject.Stack != nil {
+		return stackTools(subject, tools)
+	}
+	return tools
+}
+
+func sixTools(subject Subject) []gateway.Tool {
 	return []gateway.Tool{
 		{
 			Spec: spec("search_text",

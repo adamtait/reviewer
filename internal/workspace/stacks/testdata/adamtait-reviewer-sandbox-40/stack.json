@@ -1,0 +1,39 @@
+{
+  "number": 40,
+  "open": true,
+  "base": {
+    "ref": "stacks/trunk"
+  },
+  "pull_requests": [
+    {
+      "number": 38,
+      "title": "i1-closed: add its file",
+      "state": "closed",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/i1-closed",
+        "sha": "ac4c56323142af65387f9f1f91884374153bbba3"
+      },
+      "base": {
+        "ref": "stacks/trunk",
+        "sha": "e73cde894b0a5a00344270f65d39044dfbf48037"
+      }
+    },
+    {
+      "number": 39,
+      "title": "i2-open: add its file",
+      "state": "open",
+      "draft": false,
+      "merged_at": null,
+      "head": {
+        "ref": "stacks/i2-open",
+        "sha": "67207d1c20b2268d08056c98863b71ad1811aad5"
+      },
+      "base": {
+        "ref": "stacks/i1-closed",
+        "sha": "ac4c56323142af65387f9f1f91884374153bbba3"
+      }
+    }
+  ]
+}

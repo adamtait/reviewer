@@ -1,0 +1,84 @@
+{
+  "ahead_by": 1,
+  "base_commit": {
+    "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+  },
+  "behind_by": 0,
+  "files": [
+    {
+      "additions": 4,
+      "changes": 6,
+      "deletions": 2,
+      "filename": "docs/workspace.md",
+      "status": "modified"
+    },
+    {
+      "additions": 40,
+      "changes": 40,
+      "deletions": 0,
+      "filename": "web/e2e/journeys.spec.ts",
+      "status": "modified"
+    },
+    {
+      "additions": 14,
+      "changes": 14,
+      "deletions": 0,
+      "filename": "web/src/components/DiffView.test.tsx",
+      "status": "modified"
+    },
+    {
+      "additions": 10,
+      "changes": 16,
+      "deletions": 6,
+      "filename": "web/src/components/DiffView.tsx",
+      "status": "modified"
+    },
+    {
+      "additions": 41,
+      "changes": 41,
+      "deletions": 0,
+      "filename": "web/src/components/Markdown.tsx",
+      "status": "modified"
+    },
+    {
+      "additions": 32,
+      "changes": 32,
+      "deletions": 0,
+      "filename": "web/src/components/RenderedDiff.test.tsx",
+      "status": "added"
+    },
+    {
+      "additions": 38,
+      "changes": 38,
+      "deletions": 0,
+      "filename": "web/src/components/RenderedDiff.tsx",
+      "status": "added"
+    },
+    {
+      "additions": 73,
+      "changes": 73,
+      "deletions": 0,
+      "filename": "web/src/components/markdownDiff.test.ts",
+      "status": "added"
+    },
+    {
+      "additions": 146,
+      "changes": 146,
+      "deletions": 0,
+      "filename": "web/src/components/markdownDiff.ts",
+      "status": "added"
+    },
+    {
+      "additions": 71,
+      "changes": 71,
+      "deletions": 0,
+      "filename": "web/src/styles/app.css",
+      "status": "modified"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "c8d2a374b394596cfc5dfe126b458f62bea10c4d"
+  },
+  "status": "ahead",
+  "total_commits": 1
+}

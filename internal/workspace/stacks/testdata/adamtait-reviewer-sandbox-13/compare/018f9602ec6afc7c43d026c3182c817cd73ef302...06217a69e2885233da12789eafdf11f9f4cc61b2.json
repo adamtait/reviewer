@@ -1,0 +1,30 @@
+{
+  "ahead_by": 3,
+  "base_commit": {
+    "sha": "018f9602ec6afc7c43d026c3182c817cd73ef302"
+  },
+  "behind_by": 2,
+  "files": [
+    {
+      "additions": 12,
+      "changes": 12,
+      "deletions": 0,
+      "filename": "src/order.ts",
+      "patch": "@@ -0,0 +1,12 @@\n+export interface Order {\n+  id: string;\n+  total: number;\n+}\n+\n+export function makeOrder(id: string, total: number): Order {\n+  return { id, total };\n+}\n+\n+export function orderLabel(order: Order): string {\n+  return `${order.id}: ${order.total}`;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 5,
+      "changes": 5,
+      "deletions": 0,
+      "filename": "src/pricing.ts",
+      "patch": "@@ -0,0 +1,5 @@\n+import { makeOrder, type Order } from \"./order\";\n+\n+export function withTax(order: Order, rate: number): Order {\n+  return makeOrder(order.id, order.total * (1 + rate));\n+}",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "672ebab27f9a225b6e7fe0b8db1a8afc3f9ecf44"
+  },
+  "status": "diverged",
+  "total_commits": 3
+}

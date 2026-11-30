@@ -1,0 +1,34 @@
+{
+  "number": 31,
+  "title": "web: draw a Markdown file, with a switch to its text",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "web/markdown-preview",
+    "sha": "7fc55571803e2e1490a934f70421d147794abf52"
+  },
+  "base": {
+    "ref": "main",
+    "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4230424,
+    "number": 38,
+    "position": 1,
+    "size": 4
+  },
+  "changed_files": 6,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nA README or design note opened in the code view (`/{owner}/{repo}/blob/{sha}/{path}`) was shown only as its source. It now opens drawn, and a toolbar button switches between \"Show rendered Markdown\" and \"Show raw Markdown\".\n\n- `web/src/components/MarkdownFile.tsx` decides from the file name, as GitHub does (`.md`, `.markdown`, `.mdown`, `.mkdn`, `.mkd`, `.mdwn`; not `.mdx`). It draws through the existing `Markdown` component, so a file gets the same limits as a description: HTML only through GitHub's allowlist, images not loaded, and a link clickable only if it leads to the workspace or to GitHub. As in a file on GitHub, a line break in a paragraph is not a break.\n- `CodeView` adds the toggle. An address that selects a line (`#L3`) opens the text, so the line can still be shown. The reader's choice holds for that file at that address; a new address starts from its default.\n- Go to definition and find references need the text, so they do nothing while the file is drawn.\n- The diff is unchanged: a Markdown file there is still text.\n- `docs/workspace.md` is updated to match.\n\n**What it would take to be wrong about this**\n\nOpening drawn by default suits reading a README, but someone who mostly arrives from a search or lookup wants the text. Those arrivals carry a line, so they open the text already. Headings are drawn one or two levels below their source (`#` as `h3`), because the shared component sits them under the page's own title; I kept that rather than give the file view its own rules.\n\n**Checklist**\n\n- [ ] `make check` passes: not run. It covers the Go side, which this change doesn't touch. The CI `web` job's steps were run: lint, typecheck, `test` (132 passed), `build`, and `e2e` (69 passed, 19 skipped by design).\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change: unit tests for `isMarkdown` and the drawn file (including hostile content), and e2e journeys for the toggle, for a line address opening the text, and for no toggle on other files\n- [ ] An ADR, if this decides something significant: not needed\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/31",
+  "created_at": "2026-11-27T08:15:53Z",
+  "updated_at": "2026-11-27T08:15:53Z"
+}

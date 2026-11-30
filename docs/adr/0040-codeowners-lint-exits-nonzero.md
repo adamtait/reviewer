@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: MIT -->
-# ADR-0036 — Exit 1 when the CODEOWNERS lint fails: it is a check, not a review
+# ADR-0040 — Exit 1 when the CODEOWNERS lint fails: it is a check, not a review
 
 - **Status:** Accepted
 - **Date:** 2026-11-27

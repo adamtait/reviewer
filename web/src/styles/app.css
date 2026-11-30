@@ -922,3 +922,118 @@ main {
     display: none;
   }
 }
+
+/* The stack strip: a layer's place in its stack */
+
+.stack-strip {
+  margin: 0.5rem 0;
+  /* A long stack scrolls inside the strip, never the page. */
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.stack-strip ol {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.25rem;
+}
+
+.stack-layer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.85rem;
+  max-width: 24rem;
+}
+
+.stack-layer > a,
+.stack-layer > [aria-current] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+
+.stack-layer.current {
+  border-color: var(--link);
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+  font-weight: 600;
+}
+
+.stack-layer.merged {
+  color: var(--muted);
+}
+
+.stack-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+  min-width: 0;
+}
+
+.stack-layer .badge {
+  margin-right: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge.needs-rebase {
+  border-color: var(--modified);
+  color: var(--modified);
+}
+
+@media (max-width: 899px) {
+  /* On a phone the number and state carry the strip; titles are on each page. */
+  .stack-title {
+    display: none;
+  }
+}
+
+/* Layer labels: which layer of the stack each line came from */
+
+.cm-layer-labels .cm-gutterElement {
+  padding: 0 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.layer-label-current {
+  color: var(--text);
+}
+
+.layer-label-other {
+  color: var(--link);
+  font-weight: 600;
+  background: var(--target);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.layer-label-muted {
+  color: var(--muted);
+}
+
+.layer-label-unknown {
+  color: var(--modified);
+  font-weight: 600;
+  cursor: help;
+}
+
+.layer-label-unknown:focus {
+  outline: 2px solid var(--focus);
+}
+
+.already-merged button {
+  margin-left: 0.25rem;
+}

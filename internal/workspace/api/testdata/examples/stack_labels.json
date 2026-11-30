@@ -1,0 +1,23 @@
+{
+  "default": {
+    "kind": "trunk"
+  },
+  "files": [
+    {
+      "path": "src/pricing.ts",
+      "default": {
+        "kind": "trunk"
+      },
+      "runs": [
+        {
+          "startLine": 0,
+          "endLine": 1,
+          "label": {
+            "kind": "layer",
+            "number": 22
+          }
+        }
+      ]
+    }
+  ]
+}

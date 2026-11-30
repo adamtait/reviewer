@@ -1,0 +1,34 @@
+{
+  "number": 41,
+  "title": "docs: pilot baseline, a revert-title fix, and design corrections",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "risk-merge/10-baseline",
+    "sha": "e33ae0291ff85aa868f9fa88de8306b81fdb8768"
+  },
+  "base": {
+    "ref": "risk-merge/09-risk-command",
+    "sha": "9a3f0be75f37b2dbe502b888b5832f5c672163c4"
+  },
+  "stack": {
+    "base": {
+      "ref": "main",
+      "sha": "d1fa551d72fbabfa06fa8a6dd5e8e4a2ed77b55b"
+    },
+    "id": 4224430,
+    "number": 29,
+    "position": 10,
+    "size": 10
+  },
+  "changed_files": 10,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "**What this changes, and why**\n\nPR-60 of `docs/designs/risk-gated-merge.md`, as far as it can go without a team repository. Three commits:\n\n1. **The pilot baseline:** `docs/designs/trials/risk-gated-merge-baseline.md`. `reviewer outcomes` over 467 merged PRs in eight single-author repositories, named only by letter as the trials README requires.\n2. **A fix found by the pilot:** a hand-written revert titled \"Revert #N; …\" was labelled `hotfixed`. Such a title now counts as a revert. The test fails without the change, and the real case now reads `reverted`.\n3. **A design correction:** Part 3 now describes the outcome rules as built (merge-base blame, the commit-to-PR lookup, the intent rule, `not-checked`).\n\n**What the pilot found**\n\n- **Docs-only is 15 of 467 (3.2%)**, under the design's 5% bar for keeping Part 2. The decision waits for a team repository. Either way, docs-only alone won't come near \"half of PRs\".\n- **No PR in any of these repositories has a human approval.** Time to first approval and the first-review labels need a team repository.\n- **`hotfixed` is 17% of merges, about a quarter in two repos.** A title-only pre-screen of 29 pairs: 20 plausible, 6 cosmetic (lint, import sorting, log reordering), 2 ambiguous, 1 mislabelled revert (now fixed). This is not the required 30-item human audit.\n- **The sandbox questions are still blocked.** A scratch repository exists, but the token can't reach it, and Q1 also needs a second account.\n\n**Update (2026-11-28): sandbox results.** Four more commits:\n\n- **Q3 answered: yes.** A workflow token with only `pull-requests: write` can create, remove and re-add labels and post comments.\n- **`reviewer risk` run three times in real GitHub Actions:**\n  - it labelled the PR and posted its comment;\n  - after a push, it removed a label whose reason was gone and updated the same comment;\n  - it left a label a person had added.\n- **Q1 answered: code-owner review is enforced at 0 approvals.** \"Changes requested\" still blocks, and a new commit still dismisses an approval. Two gaps:\n  - a symlink under the allowlist merges unreviewed;\n  - when a PR's author is the only code owner, GitHub asks for no review at all.\n- **`reviewer owners check` now fails on both gaps:** it rejects symlinks on unowned paths and owners who are people rather than teams. Two new tests fail without the change.\n\n**What it would take to be wrong about this**\n\nThese are not the team's repositories. They're solo and agent-heavy, and use conventional `fix(...)` titles. Every number here is a pilot, and the file says so.\n\n**Checklist**\n\n- [ ] `make check` passes: not run whole. Run separately and passing: vet, `go test ./...`, gofmt, `tools/checkadrs`, `tools/audithistory`.\n- [x] Green at every commit, not only at the tip\n- [x] A test that would have failed before this change (`TestAHandWrittenRevertTitleIsRecognised`)\n- [ ] An ADR, if this decides something significant (`docs/adr/`) (not needed)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n",
+  "html_url": "https://github.com/adamtait/reviewer/pull/41",
+  "created_at": "2026-11-27T09:09:00Z",
+  "updated_at": "2026-11-28T01:13:06Z"
+}

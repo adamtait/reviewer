@@ -1,0 +1,55 @@
+{
+  "atLayer": {
+    "label": "index",
+    "references": [
+      {
+        "path": "src/order.ts",
+        "line": 0,
+        "character": 16,
+        "endLine": 0,
+        "endCharacter": 25
+      }
+    ],
+    "truncated": false,
+    "matches": [
+      {
+        "path": "src/order.ts",
+        "line": 0,
+        "text": "export function makeOrder(id: string) {"
+      }
+    ],
+    "matchesTruncated": false
+  },
+  "above": [
+    {
+      "number": 32,
+      "references": [
+        {
+          "path": "src/pricing.ts",
+          "line": 0,
+          "character": 9,
+          "endLine": 0,
+          "endCharacter": 18,
+          "sha": "b200000000000000000000000000000000000000",
+          "layer": {
+            "kind": "layer",
+            "number": 32
+          }
+        },
+        {
+          "path": "src/pricing.ts",
+          "line": 2,
+          "character": 21,
+          "endLine": 2,
+          "endCharacter": 30,
+          "sha": "b200000000000000000000000000000000000000",
+          "layer": {
+            "kind": "layer",
+            "number": 32
+          }
+        }
+      ]
+    }
+  ],
+  "aboveFrom": "index"
+}

@@ -1,0 +1,62 @@
+{
+  "ahead_by": 7,
+  "base_commit": {
+    "sha": "f192db2b73679c421e5201f94c504b798a8aabdd"
+  },
+  "behind_by": 1,
+  "files": [
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/config.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const taxRate = 0.2;",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/f1.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const f1 = 1;",
+      "status": "added"
+    },
+    {
+      "additions": 3,
+      "changes": 3,
+      "deletions": 0,
+      "filename": "src/feature.ts",
+      "patch": "@@ -0,0 +1,3 @@\n+export function gross(net: number): number {\n+  return net * 1.25;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 12,
+      "changes": 12,
+      "deletions": 0,
+      "filename": "src/order.ts",
+      "patch": "@@ -0,0 +1,12 @@\n+export interface Order {\n+  id: string;\n+  total: number;\n+}\n+\n+export function makeOrder(id: string, total: number): Order {\n+  return { id, total };\n+}\n+\n+export function orderLabel(order: Order): string {\n+  return `${order.id}: ${order.total}`;\n+}",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/trunk-later.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const trunkLater = true;",
+      "status": "added"
+    },
+    {
+      "additions": 1,
+      "changes": 1,
+      "deletions": 0,
+      "filename": "src/trunk-only.ts",
+      "patch": "@@ -0,0 +1 @@\n+export const trunkOnly = true;",
+      "status": "added"
+    }
+  ],
+  "merge_base_commit": {
+    "sha": "9ee75b63b88529f2702f21868df83d57cddb38db"
+  },
+  "status": "diverged",
+  "total_commits": 7
+}

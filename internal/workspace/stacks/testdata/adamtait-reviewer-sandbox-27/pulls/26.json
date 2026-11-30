@@ -1,0 +1,34 @@
+{
+  "number": 26,
+  "title": "E2: add e2, using e1",
+  "state": "open",
+  "draft": false,
+  "merged": false,
+  "merged_at": null,
+  "head": {
+    "ref": "stacks/e2-above",
+    "sha": "a1e9465a161051646179fcfe4974076d8e54ec6c"
+  },
+  "base": {
+    "ref": "stacks/e1-amend",
+    "sha": "2c6fe9fcc70c8209ee150c934ef38e064aec1f0c"
+  },
+  "stack": {
+    "base": {
+      "ref": "stacks/trunk",
+      "sha": "2ca301324bd359d855f1ac7b019c9f18bb18b5a2"
+    },
+    "id": 4286932,
+    "number": 27,
+    "position": 2,
+    "size": 2
+  },
+  "changed_files": 2,
+  "user": {
+    "login": "adamtait"
+  },
+  "body": "<sub>Stack created with <a href=\"https://github.com/github/gh-stack\">GitHub Stacks CLI</a> • <a href=\"https://gh.io/stacks-feedback\">Give Feedback 💬</a></sub>",
+  "html_url": "https://github.com/adamtait/reviewer-sandbox/pull/26",
+  "created_at": "2026-11-29T03:16:27Z",
+  "updated_at": "2026-11-29T03:17:05Z"
+}

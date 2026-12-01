@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { ApiFailure, api } from '../api/client';
-import type { Me, PullList as Pulls, RepositoryRef } from '../api/types';
+import type { Me, PullList as Pulls, PullSummary, RepositoryRef, StackRef } from '../api/types';
 import { Link } from '../components/Link';
 import { InlineMarkdown } from '../components/Markdown';
 import { href } from '../router';
@@ -11,6 +11,66 @@ import { href } from '../router';
 type RepoState = { phase: 'loading' } | { phase: 'ready'; list: Pulls } | { phase: 'failed'; message: string };
 
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+/** A row of the list: a pull request on its own, or the listed layers of one stack. */
+export type ListEntry =
+  | { kind: 'pull'; pull: PullSummary }
+  | { kind: 'stack'; number: number; trunk: string; size: number; pulls: (PullSummary & { stack: StackRef })[] };
+
+/**
+ * Gathers each stack's pull requests into one entry, bottom to top, where the
+ * stack's most recently updated one was: the list arrives newest first, so
+ * that is where its first one appears. Pull requests in no stack keep their
+ * places. A list with no stacks comes back as it was.
+ */
+export function groupByStack(pulls: readonly PullSummary[]): ListEntry[] {
+  const out: ListEntry[] = [];
+  const stacks = new Map<number, Extract<ListEntry, { kind: 'stack' }>>();
+  for (const pull of pulls) {
+    const { stack } = pull;
+    if (!stack) {
+      out.push({ kind: 'pull', pull });
+      continue;
+    }
+    let entry = stacks.get(stack.number);
+    if (!entry) {
+      entry = { kind: 'stack', number: stack.number, trunk: stack.trunk, size: stack.size, pulls: [] };
+      stacks.set(stack.number, entry);
+      out.push(entry);
+    }
+    entry.pulls.push({ ...pull, stack });
+  }
+  for (const entry of stacks.values()) entry.pulls.sort((a, b) => a.stack.position - b.stack.position);
+  return out;
+}
+
+/** What a stack's heading says: how many of its layers are listed, and whether the list was cut. */
+export function stackHeading(entry: Extract<ListEntry, { kind: 'stack' }>, truncated: boolean): string {
+  const listed = `${String(entry.pulls.length)} listed of ${String(entry.size)} ${entry.size === 1 ? 'layer' : 'layers'}`;
+  // A cut list may have left out open layers, but only if some are missing.
+  const cut = truncated && entry.pulls.length < entry.size;
+  return `Stack ${String(entry.number)} into ${entry.trunk}, ${listed}${cut ? '. The list is cut, so this stack may have more open layers' : ''}`;
+}
+
+function PullRow({ owner, repo, pull }: { owner: string; repo: string; pull: PullSummary }) {
+  return (
+    <li>
+      <Link to={href({ view: 'pull', owner, repo, number: pull.number })}>
+        <span className="pull-title">
+          <InlineMarkdown text={pull.title} /> <span className="muted">#{pull.number}</span>
+        </span>
+        <span className="pull-meta muted">
+          {pull.stack ? (
+            <span className="badge stack-place">
+              {pull.stack.position} of {pull.stack.size}
+            </span>
+          ) : null}
+          {pull.draft ? <span className="badge">Draft</span> : null} {pull.author}, updated {day.format(new Date(pull.updatedAt))}
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 function RepositoryPulls({ repository }: { repository: RepositoryRef }) {
   const [state, setState] = useState<RepoState>({ phase: 'loading' });
@@ -42,19 +102,20 @@ function RepositoryPulls({ repository }: { repository: RepositoryRef }) {
       {state.phase === 'ready' && state.list.pulls.length === 0 ? <p className="muted">No open pull requests.</p> : null}
       {state.phase === 'ready' && state.list.pulls.length > 0 ? (
         <ul className="pull-list">
-          {state.list.pulls.map((pull) => (
-            <li key={pull.number}>
-              <Link to={href({ view: 'pull', owner, repo: name, number: pull.number })}>
-                <span className="pull-title">
-                  <InlineMarkdown text={pull.title} /> <span className="muted">#{pull.number}</span>
-                </span>
-                <span className="pull-meta muted">
-                  {pull.draft ? <span className="badge">Draft</span> : null} {pull.author}, updated{' '}
-                  {day.format(new Date(pull.updatedAt))}
-                </span>
-              </Link>
-            </li>
-          ))}
+          {groupByStack(state.list.pulls).map((entry) =>
+            entry.kind === 'pull' ? (
+              <PullRow key={entry.pull.number} owner={owner} repo={name} pull={entry.pull} />
+            ) : (
+              <li key={`stack-${String(entry.number)}`} className="stack-group" aria-label={`Stack ${String(entry.number)}`}>
+                <span className="stack-group-head">{stackHeading(entry, state.list.truncated)}</span>
+                <ol>
+                  {entry.pulls.map((pull) => (
+                    <PullRow key={pull.number} owner={owner} repo={name} pull={pull} />
+                  ))}
+                </ol>
+              </li>
+            ),
+          )}
         </ul>
       ) : null}
       {state.phase === 'ready' && state.list.truncated ? (

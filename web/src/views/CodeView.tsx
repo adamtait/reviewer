@@ -11,14 +11,14 @@ import { IndexStatus } from '../components/IndexStatus';
 import { Link } from '../components/Link';
 import { type LookupResult, LookupResults, ReportWrong } from '../components/References';
 import { SearchPanel } from '../components/SearchPanel';
-import { Notice as StackNotice } from '../components/StackStrip';
+import { StackStrip, Notice as StackNotice } from '../components/StackStrip';
 import { ShortcutHelp } from '../components/ShortcutHelp';
 import { blobUrl, openOnGitHub } from '../github/links';
 import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
 import { gutterLabel } from '../nav/labels';
-import { useStack } from '../nav/stack';
+import { neighbours, useStack } from '../nav/stack';
 import {
   type Context,
   type Origin,
@@ -58,7 +58,6 @@ const whyNoText: Record<Exclude<File['kind'], 'text'>, string> = {
 
 /** One file at one commit: where a search result or a "go to" lands, often outside the pull request's changes. */
 export function CodeView({ owner, repo, sha, path, line, pull, assistant = false }: CodeViewProps) {
-  const available: ReadonlySet<Action> = new Set<Action>(assistant ? [...always, 'ask'] : always);
   const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
   const conversation = useConversation(owner, repo, pull, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
@@ -114,6 +113,13 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
   const stack = useStack(owner, repo, from);
   const snapshot = stack.state.phase === 'ready' ? stack.state.snapshot : null;
   const { markChanged } = stack;
+  // The layers either side of the one this file was opened from, for { and }.
+  const near = snapshot && pull !== undefined ? neighbours(snapshot, pull) : null;
+  const available: ReadonlySet<Action> = new Set<Action>([
+    ...always,
+    ...(assistant ? (['ask'] as const) : []),
+    ...(near ? (['nextLayer', 'prevLayer'] as const) : []),
+  ]);
   // A commit of the snapshot that GitHub no longer serves means the stack
   // moved on: say so rather than only "not found".
   useEffect(() => {
@@ -206,6 +212,18 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     search: () => {
       setPanel('search');
     },
+    ...(near
+      ? {
+          // To the neighbouring layer's page, in the app, so the stack's
+          // conversation comes along.
+          nextLayer: () => {
+            if (near.next) navigate(href({ view: 'pull', owner, repo, number: near.next.number }));
+          },
+          prevLayer: () => {
+            if (near.prev) navigate(href({ view: 'pull', owner, repo, number: near.prev.number }));
+          },
+        }
+      : {}),
     switchPull: () => {
       navigate('/');
     },
@@ -288,7 +306,14 @@ export function CodeView({ owner, repo, sha, path, line, pull, assistant = false
     <div className={`code-view${panel === 'search' || panel === 'lookup' || panel === 'assistant' ? ' with-panel' : ''}`}>
       <main>
         <header className="code-header">
-          {stackNotice}
+          {from && pull !== undefined ? (
+            // The strip without the reach line: this page's definitions and
+            // references stay at the commit it shows. (A question asked at a
+            // layer's head still reaches the tip; see the stack options above.)
+            <StackStrip owner={owner} repo={repo} current={pull} state={stack.state} webUrl={from.webUrl} onReload={stack.reload} />
+          ) : (
+            stackNotice
+          )}
           {how ? (
             // One action back to the same place: the history entry the lookup left.
             <a

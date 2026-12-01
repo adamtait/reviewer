@@ -56,6 +56,8 @@ export interface PullSummary {
   headSha: string;
   /** RFC 3339, in UTC. */
   updatedAt: string;
+  /** Where it sits in a GitHub stack, when it is in one and that stack's pages show it. */
+  stack?: StackRef;
 }
 
 export interface PullList {

@@ -44,6 +44,7 @@ function example(name: string): unknown {
 // checks that each recorded response really has its type's shape.
 export const me = example('me') as Me;
 export const pullList = example('pull_list') as PullList;
+export const pullListStacked = example('pull_list_stacked') as PullList;
 export const pullView = example('pull_view') as PullView;
 export const tree = example('tree') as Tree;
 export const searchResult = example('search_result') as SearchResult;
@@ -142,6 +143,8 @@ export interface World {
     files?: Record<string, Record<string, File>>;
     /** The answer to find-references across the stack, by layer. */
     references?: Record<number, StackReferences>;
+    /** The pull request list, when a journey needs one with the stack's rows in it. */
+    list?: PullList;
   } | null;
 }
 
@@ -262,7 +265,7 @@ export async function fakeApi(page: Page, initial: Partial<World> = {}): Promise
       return rest === 'pulls' ? json(route, 200, { pulls: [], truncated: false }) : json(route, 404, notFound);
     }
 
-    if (rest === 'pulls') return json(route, 200, pullList);
+    if (rest === 'pulls') return json(route, 200, world.stack?.list ?? pullList);
     if (rest === `pulls/${pullView.number}`) return json(route, 200, pullView);
 
     const stack = world.stack;

@@ -21,7 +21,7 @@ import type { Action } from '../keys/keymap';
 import { useHotkeys } from '../keys/useHotkeys';
 import { readClosed, writeClosed } from '../nav/closed';
 import { allAlreadyMerged, gutterFor, loadingGutter } from '../nav/labels';
-import { useLayerLabels, useStack } from '../nav/stack';
+import { neighbours, reachText, useLayerLabels, useStack } from '../nav/stack';
 import { type Quoted, type StackOptions, useConversation } from '../nav/conversation';
 import {
   type Context,
@@ -70,7 +70,6 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   const [stackOptions, setStackOptions] = useState<StackOptions | undefined>(undefined);
   const conversation = useConversation(owner, repo, number, stackOptions);
   const [quoted, setQuoted] = useState<Quoted | null>(null);
-  const available = useMemo(() => new Set<Action>(assistant ? [...always, 'ask'] : always), [assistant]);
   const [sheet, setSheet] = useState<{ file: ChangedFile; at: LineRef } | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
   const [notice, setNotice] = useState('');
@@ -115,6 +114,15 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
   // says "labels loading" until they arrive.
   const labels = useLayerLabels(owner, repo, stack.state, number, stack.report);
   const { state: stackState, report: reportStack } = stack;
+  // The layers either side, for { and } and the strip's arrows.
+  const near = stackState.phase === 'ready' ? neighbours(stackState.snapshot, number) : null;
+  const hasNear = near !== null;
+  const available = useMemo(() => {
+    const actions: Action[] = [...always];
+    if (assistant) actions.push('ask');
+    if (hasNear) actions.push('nextLayer', 'prevLayer');
+    return new Set(actions);
+  }, [assistant, hasNear]);
   // Questions on an open, readable layer name the stack, and share its
   // conversation with the other layers' pages.
   useEffect(() => {
@@ -351,6 +359,17 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
           prevFile: () => {
             goToFile(Math.max(active - 1, 0));
           },
+          ...(near
+            ? {
+                // In-app moves, so the stack's conversation comes along.
+                nextLayer: () => {
+                  if (near.next) navigate(href({ view: 'pull', owner, repo, number: near.next.number }));
+                },
+                prevLayer: () => {
+                  if (near.prev) navigate(href({ view: 'pull', owner, repo, number: near.prev.number }));
+                },
+              }
+            : {}),
           search: () => {
             setPanel('search');
           },
@@ -479,6 +498,7 @@ export function PullView({ owner, repo, number, file, line, assistant = false }:
             state={stack.state}
             webUrl={current.webUrl}
             onReload={stack.reload}
+            reach={stack.state.phase === 'ready' ? reachText(stack.state.snapshot, current.number, stack.state.notice, assistant) : undefined}
           />
           <div className="toolbar">
             <button

@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiFailure, RateLimited, StackChanged, api } from '../api/client';
-import type { LayerLabels, PullView, StackLayerState, StackView } from '../api/types';
+import type { LayerLabels, PullView, StackLayer, StackLayerState, StackView } from '../api/types';
 
 const prefix = 'review-workspace:stack:';
 
@@ -321,4 +321,105 @@ export function noticeText(notice: StackNotice, order: readonly number[]): strin
     case 'failed':
       return notice.message;
   }
+}
+
+/** A layer's place in its stack: the layers either side, and its position counted from 1 at the bottom. */
+export interface Neighbours {
+  prev?: StackLayer;
+  next?: StackLayer;
+  position: number;
+  size: number;
+}
+
+/**
+ * The layers either side of the current one, merged and closed ones included:
+ * every layer has a page (CUJ 8). Null when the snapshot does not hold it.
+ */
+export function neighbours(snapshot: StackView, current: number): Neighbours | null {
+  const at = snapshot.layers.findIndex((l) => l.number === current);
+  if (at < 0) return null;
+  const out: Neighbours = { position: at + 1, size: snapshot.layers.length };
+  const prev = snapshot.layers[at - 1];
+  const next = snapshot.layers[at + 1];
+  if (prev) out.prev = prev;
+  if (next) out.next = next;
+  return out;
+}
+
+/**
+ * How far definitions, references and questions reach from a layer's page,
+ * in words for the line under the strip. It says no more than the page does
+ * (docs/designs/pr-stacks.md, "References across the stack" and "The
+ * assistant"):
+ *
+ *   - go-to-definition runs at the layer's head, which holds this layer and
+ *     every layer below;
+ *   - find-references from a new line of an open, readable layer also looks
+ *     at the stack's tip, for uses the layers above add, except for a name
+ *     local to one file; from a removed line it stays at this layer's base;
+ *   - a question from an open, readable layer may read the tip too;
+ *   - a merged, closed or unreadable layer is read at its own commits (its
+ *     head, and its base for removed lines), never the tip;
+ *   - all of that pauses once the stack changed, and may fail while GitHub
+ *     cannot be read.
+ *
+ * Only for a layer's own page: the code view's definitions and references
+ * stay at the commit it shows.
+ * assistant says whether the repository has one, so questions are named only
+ * where they can be asked. Empty when the snapshot does not hold the layer.
+ */
+export function reachText(snapshot: StackView, current: number, notice: StackNotice | null, assistant: boolean): string {
+  const at = snapshot.layers.findIndex((l) => l.number === current);
+  const layer = snapshot.layers[at];
+  if (!layer) return '';
+  const order = snapshot.layers.map((l) => l.number);
+  const andQuestions = assistant ? ' and questions' : '';
+  const open = layer.state === 'open' && layer.readable && layer.layerBaseSha !== undefined && snapshot.tip !== undefined;
+  if (!open) {
+    // A question from such a page is about this layer alone, but it still
+    // pauses with the rest of the page once the stack changed.
+    if (assistant && notice?.kind === 'changed') {
+      return `Definitions and references here stay at this layer's own commits, not the stack tip; questions are paused until you reload the ${notice.reloadPage ? 'page' : 'stack'}.`;
+    }
+    return `Definitions${assistant ? ', references and questions' : ' and references'} here stay at this layer's own commits, not the stack tip.`;
+  }
+  if (notice?.kind === 'changed') {
+    return `References across the stack${andQuestions} are paused until you reload the ${notice.reloadPage ? 'page' : 'stack'}.`;
+  }
+  if (notice) {
+    return `References across the stack${andQuestions} may fail until GitHub can be read again.`;
+  }
+
+  const parts: string[] = [];
+  const above = snapshot.layers.slice(at + 1).filter((l) => l.state === 'open');
+  if (above.length === 0) {
+    parts.push(`This layer is the stack tip: ${assistant ? 'definitions, references and questions' : 'definitions and references'} see every open layer.`);
+  } else {
+    parts.push(
+      `Definitions reach this layer and the layers below it. References${andQuestions} also reach the layers above, ` +
+        `${describeLayers(above.map((l) => l.number), order)}, through the stack tip. ` +
+        'References from removed lines, or to a name local to one file, do not look above this layer.',
+    );
+  }
+
+  // The tip holds a layer's newest code only if every open layer above that
+  // layer contains it. An out-of-date layer was built on an older version of
+  // the layer below, so the tip may lack that layer's newest code. Layers
+  // compared against the trunk are up to date by definition.
+  const stale = snapshot.layers.flatMap((l, i) => {
+    const below = snapshot.layers[i - 1];
+    return l.state === 'open' && l.readable && !l.upToDate && below ? [{ layer: l.number, below: below.number }] : [];
+  });
+  const [only] = stale;
+  if (stale.length === 1 && only) {
+    parts.push(`#${String(only.layer)} is out of date with #${String(only.below)} below it, so the tip may lack #${String(only.below)}'s newest code.`);
+  } else if (stale.length > 1) {
+    parts.push(
+      `${describeLayers(stale.map((s) => s.layer), order)} are out of date with the layers below them, ` +
+        `so the tip may lack ${describeLayers(stale.map((s) => s.below), order)}'s newest code.`,
+    );
+  }
+
+  if (assistant) parts.push('Your conversation follows you between the layers of this stack.');
+  return parts.join(' ');
 }

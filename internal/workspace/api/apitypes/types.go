@@ -84,6 +84,9 @@ type PullSummary struct {
 	HeadSHA string `json:"headSha"`
 	// UpdatedAt is RFC 3339, in UTC.
 	UpdatedAt string `json:"updatedAt"`
+	// Stack is the pull request's place in a GitHub stack, when it is in one
+	// and that stack's pages show it, so the list can group a stack's layers.
+	Stack *StackRef `json:"stack,omitempty"`
 }
 
 // PullList is the open pull requests of one repository, most recently updated

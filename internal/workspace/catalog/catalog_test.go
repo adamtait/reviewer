@@ -59,7 +59,7 @@ func setup(t *testing.T) (*testgithub.Server, *ghclient.REST) {
 
 func TestListShowsOpenPullRequestsNewestFirst(t *testing.T) {
 	_, client := setup(t)
-	list, err := List(context.Background(), client, repo)
+	list, _, err := List(context.Background(), client, repo)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestListShowsOpenPullRequestsNewestFirst(t *testing.T) {
 func TestAnEmptyListIsAListNotNull(t *testing.T) {
 	gh, client := setup(t)
 	gh.SetRepo("example", "quiet", testgithub.Repo{Private: true, Readers: []string{"alice"}})
-	list, err := List(context.Background(), client, ghclient.Repo{Owner: "example", Name: "quiet"})
+	list, _, err := List(context.Background(), client, ghclient.Repo{Owner: "example", Name: "quiet"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,7 +200,7 @@ func TestViewPassesOnWhatKindOfFailureItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := List(context.Background(), stranger, repo); !errors.Is(err, ghclient.ErrNotFound) {
+	if _, _, err := List(context.Background(), stranger, repo); !errors.Is(err, ghclient.ErrNotFound) {
 		t.Errorf("a stranger's list: %v, want not found", err)
 	}
 }
@@ -220,6 +220,32 @@ func stacked(t *testing.T, gh *testgithub.Server, state string) {
 	if state == "open" {
 		gh.SetBranchTip("example", "alpha", "stacks/a1", lower)
 		gh.SetCompare("example", "alpha", lower, head, testgithub.Compare{Status: "ahead", AheadBy: 1, MergeBase: mbLower})
+	}
+}
+
+func TestListGivesEachRowsStack(t *testing.T) {
+	gh, client := setup(t)
+	stacked(t, gh, "open")
+	list, stacks, err := List(context.Background(), client, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stacks) != len(list.Pulls) {
+		t.Fatalf("%d stacks for %d rows", len(stacks), len(list.Pulls))
+	}
+	for i, pull := range list.Pulls {
+		stack := stacks[i]
+		if pull.Number == 50 {
+			if stack == nil || stack.Number != 9 || stack.Position != 2 || stack.Size != 3 || stack.Base.Ref != "main" {
+				t.Errorf("#50: stack %+v", stack)
+			}
+		} else if stack != nil {
+			t.Errorf("#%d is in no stack, got %+v", pull.Number, stack)
+		}
+		// Whether a row shows its stack is the caller's decision.
+		if pull.Stack != nil {
+			t.Errorf("#%d: List set the row's stack itself", pull.Number)
+		}
 	}
 }
 

@@ -496,6 +496,21 @@ A layer's page is today's pull request page, with a stack strip and layer labels
     "already merged". Each entry links to that layer's page; "needs a rebase" also links to the pull
     request on GitHub. At 390 points wide, the strip shows each layer's number and state without
     horizontal page scrolling.
+*   **Moving along the stack.** Arrows either side of the layer's position ("2 of 7") lead to the
+    layers below and above, merged ones included, as do `{` and `}` (`[` and `]` already move
+    between files). The code view draws the same strip. A long strip scrolls itself, never the page,
+    to show the current layer.
+*   **The reach line**, under the strip on a layer's page only, says from the snapshot how far
+    go-to-definition, find-references and questions reach from here: down to the trunk at the
+    layer's head; up through the tip for references from new lines (not to names local to one file)
+    and for questions, on an open, readable layer; with the out-of-date layers that the tip may lag
+    named; at the layer's own commits on a merged, closed or unreadable layer; and paused or failing
+    while the stack notice says so.
+    It names questions only when the repository has an assistant. The code view has no reach line,
+    because its lookups stay at the commit it shows.
+*   **The pull request list groups each stack**, bottom to top, from the `stack` object GitHub's
+    list response already carries. A stack the workspace would not show (stack support off, or more
+    than `maxLayers` layers) is not grouped.
 *   **Layer labels** beside every changed line (below). Until they arrive the gutter says "labels
     loading". Once they arrive no gutter cell is empty.
 *   **A merged or closed layer's page** is today's page with the strip, its own entry marked, and no

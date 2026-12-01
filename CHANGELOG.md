@@ -55,6 +55,14 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
 
 ### Added
 
+- Moving through a stack in the review workspace. The pull request list draws
+  each stack's pull requests together, bottom to top, with each one's place
+  ("2 of 7"). On a layer's page, and on a file opened from one, arrows in the
+  stack strip or `{` and `}` step to the layers below and above. A line under
+  the strip on a layer's page says that definitions reach down to the trunk,
+  that references from new lines (and questions, with an assistant) reach up
+  through the stack's tip, and when that reach is paused or the tip may lag a
+  layer. The pull request list's rows gain an optional `stack`.
 - Questions across a stack in the review workspace (`docs/designs/pr-stacks.md`,
   stage S5): from a layer's page the assistant can read the stack's tip and
   list the stack's layers and which layer a line came from; every excerpt

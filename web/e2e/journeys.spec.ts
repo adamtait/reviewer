@@ -1221,6 +1221,8 @@ test.describe('stacks: finding a stack and moving between its layers', () => {
 
     await strip(page).getByRole('link', { name: /^Previous layer, #22/ }).click();
     await expect(page).toHaveURL('/example/alpha/pull/22');
+    // { and } are bound once the stack has loaded; wait for the strip first.
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
     await page.keyboard.press('{');
     await expect(page).toHaveURL('/example/alpha/pull/21');
     await expect(strip(page).getByText('1 of 3')).toBeVisible();

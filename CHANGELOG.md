@@ -80,6 +80,12 @@ prints that it cannot pin the plugin rather than pinning to something unpublishe
   says of a titled revert; a per-label table of reverted, hotfixed and
   modified-later; and, with `--by-bot`, one row per bot account
   (`docs/designs/data-flywheel.md`, FW-2).
+- `reviewer outcomes --recompute-risk` computes the risk labels at the merge
+  base for each merged pull request with no risk comment from this tool, such
+  as one merged before `reviewer risk` ran, with the same reads and rules as
+  the risk job. New CSV columns `risk_labels_source` (comment, recomputed or
+  none) and `risk_labels_unjudged` (labels a recomputation could not decide)
+  (`docs/designs/data-flywheel.md`, Part B).
 - Questions across a stack in the review workspace (`docs/designs/pr-stacks.md`,
   stage S5): from a layer's page the assistant can read the stack's tip and
   list the stack's layers and which layer a line came from; every excerpt

@@ -1366,7 +1366,11 @@ because other documents cite them; new items take new numbers.
     `--owners-snapshot FILE` and `--agents FILE`, and `--by-bot` for the onboarding report.
     `reverted` uses `internal/revert`. A per-label table of `reverted`, `hotfixed` and
     `modified-later` beside the existing `## Risk labels` table; its denominator is the merged pull
-    requests carrying the label.
+    requests carrying the label. For a pull request with no such comment, `--recompute-risk`
+    recomputes the labels at its merge base with the risk job's own merge-base reads (Part B), and
+    `risk_labels_source` and `risk_labels_unjudged` say where each pull request's labels came from
+    and which a recomputation could not decide. It is a flag because it costs what the risk job
+    reads, up to about 30 calls a pull request.
 
 ##### 9. `cmd/reviewer/riskcmd.go`, `riskcmd_test.go`, `internal/risk/signals.go`, its tests, `internal/reporters/risk.go`, its test and `testdata/golden/risk.md` (Modify)
 

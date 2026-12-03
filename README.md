@@ -65,6 +65,7 @@ reviewer outcomes --since 90d --allowlist docs/                   # a summary in
 reviewer outcomes --allowlist docs/ --allowlist guides/ --format csv   # one row per pull request
 reviewer outcomes --only-unreviewed                               # the merges nobody reviewed
 reviewer outcomes --by-bot --agents .review/agents.yaml           # one row per bot account
+reviewer outcomes --since 180d --recompute-risk                   # risk labels for older merges too
 ```
 
 It reports the median and 90th percentile hours from ready for review to the first
@@ -92,7 +93,13 @@ without it, and how many of the pull requests it fired on were reverted, hotfixe
 or modified later. The labels are the ones in the hidden list of this tool's own
 risk comment, not the pull request's labels, which anybody can set; without
 `github.selfLogin` (or a token that can say who it is) no list is trusted and none
-is read.
+is read. `--recompute-risk` computes the labels for each pull request without such
+a comment (one merged before the risk job ran, from a fork, or whose job failed)
+at its merge base, as `reviewer risk` would have: that commit's risk map,
+CODEOWNERS, file history and index, with this version's rules. That is up to
+about 30 more API calls per such pull request. A label whose input could not be
+read, such as reach once the index has expired, is reported as undecided rather
+than absent.
 
 Per pull request it also reports the author's account type, the head and merge
 commits, the CI conclusion at the merge commit (`failure` if any check run or

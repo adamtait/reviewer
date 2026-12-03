@@ -25,6 +25,9 @@ import (
 // fakeOutcomes stands in for the GitHub reads outcomes makes. Anything not set
 // answers empty.
 type fakeOutcomes struct {
+	// fakeRisk answers what a risk recomputation reads at a merge base. Nil
+	// unless a test recomputes, so a read nobody expected panics.
+	*fakeRisk
 	prs           []ghclient.PullRequest
 	files         map[int][]ghclient.ChangedFile
 	reviews       map[int][]ghclient.Review
@@ -1283,7 +1286,8 @@ func TestOutcomesCSVHasOneRowPerPullRequest(t *testing.T) {
 	}
 	if got := strings.Join(rows[0], ","); got != "number,merged_at,ready_at,first_approval_at,hours_to_first_approval,"+
 		"docs_only_strict,docs_only_native,outcome,outcome_by,not_checked,first_review,risk_record,from_fork,risk_labels,"+
-		"author_type,head_sha,merge_sha,ci_at_merge,stage1,stage2,risk_labels_tool,reviewer_agent_trailers,revert_match" {
+		"author_type,head_sha,merge_sha,ci_at_merge,stage1,stage2,risk_labels_tool,reviewer_agent_trailers,revert_match,"+
+		"risk_labels_source,risk_labels_unjudged" {
 		t.Fatalf("header = %s", got)
 	}
 	if len(rows) != 3 {
@@ -1291,12 +1295,12 @@ func TestOutcomesCSVHasOneRowPerPullRequest(t *testing.T) {
 	}
 	if got := strings.Join(rows[1], ","); got != "1,2026-10-01T09:00:00Z,2026-09-29T09:00:00Z,2026-09-29T10:00:00Z,"+
 		"1.0000,false,false,reverted,2,,unchanged-after-review,true,false,risk/auth;risk/ci,"+
-		"User,head1,merge1,none,no-owners-snapshot,pass,,unknown,reverted" {
+		"User,head1,merge1,none,no-owners-snapshot,pass,,unknown,reverted,none," {
 		t.Errorf("row 1 = %s", got)
 	}
 	// No approval is an empty field, not a zero a spreadsheet would average in.
 	if got := strings.Join(rows[2], ","); got != "2,2026-10-02T09:00:00Z,,,,false,false,clean,,,no-review,false,false,,"+
-		"User,head2,merge2,none,no-owners-snapshot,not-a-plain-edit,,," {
+		"User,head2,merge2,none,no-owners-snapshot,not-a-plain-edit,,,,none," {
 		t.Errorf("row 2 = %s", got)
 	}
 	// A CSV has nowhere to carry the caveat, so it goes to stderr.
@@ -1749,6 +1753,7 @@ func TestOutcomesStageFlagsAreCheckedFirst(t *testing.T) {
 		{"outcomes", "--agents", bad},
 		{"outcomes", "--by-bot", "--only-unreviewed"},
 		{"metrics", "--by-bot"},
+		{"metrics", "--recompute-risk"},
 		{"risk", "--pr", "1", "--agents", bad},
 	} {
 		var stdout, stderr bytes.Buffer
@@ -1757,5 +1762,158 @@ func TestOutcomesStageFlagsAreCheckedFirst(t *testing.T) {
 		if !errors.As(err, &usageErr) {
 			t.Errorf("%v: want a usage error, got %v", args, err)
 		}
+	}
+}
+
+// recomputing has #1 carry a risk comment of this tool's own and #2 none, as a
+// pull request merged before the risk job ran. #2 makes the changes of the
+// risk command's own test with every input, and its merge base is the one the
+// fake answers risk reads for.
+func recomputing(t *testing.T) (*fakeOutcomes, outcomeQuery) {
+	t.Helper()
+	fr := happyRisk(t)
+	self := ghclient.User{Login: "reviewer-bot", Type: "Bot"}
+	f := &fakeOutcomes{
+		fakeRisk: fr,
+		prs: []ghclient.PullRequest{
+			mergedPR(1, "Recorded", "", day0),
+			mergedPR(2, "Older than the risk job", "", day0.AddDate(0, 0, 1)),
+		},
+		files: map[int][]ghclient.ChangedFile{1: edit("docs/a.md"), 2: fr.files},
+		issueComments: map[int][]ghclient.IssueComment{
+			1: {{Body: "<!-- rv:risk -->\n<!-- rv:risk-labels risk/data -->", User: self}},
+		},
+		mergeBase: map[string]string{"base2...head2": riskMergeBase},
+	}
+	q := query(t)
+	q.Self = "reviewer-bot"
+	q.RecomputeRisk = true
+	return f, q
+}
+
+func measureWith(t *testing.T, f *fakeOutcomes, q outcomeQuery) map[int]prOutcome {
+	t.Helper()
+	report := measureOutcomes(context.Background(), f, outcomesRepo, q)
+	if report.Gap != nil {
+		t.Fatalf("unexpected gap: %v", report.Gap)
+	}
+	byNumber := map[int]prOutcome{}
+	for _, p := range report.PRs {
+		byNumber[p.Number] = p
+	}
+	return byNumber
+}
+
+// Part B of the flywheel design: a pull request older than `reviewer risk` has
+// its labels recomputed at its merge base, with the inputs the job reads.
+func TestRecomputeRiskLabelsAPullRequestWithNoRecord(t *testing.T) {
+	f, q := recomputing(t)
+	got := measureWith(t, f, q)
+
+	p := got[2]
+	want := []string{"risk/auth", "risk/ci", "risk/reach", "risk/history", "risk/review-config"}
+	if p.LabelSource != labelsRecomputed || strings.Join(p.ToolLabels, ",") != strings.Join(want, ",") {
+		t.Errorf("#2 labels = %v from %s, want %v recomputed", p.ToolLabels, p.LabelSource, want)
+	}
+	if len(p.Unjudged) > 0 || p.RiskIncomplete {
+		t.Errorf("#2 could read every input, yet unjudged %v (%s), incomplete %v", p.Unjudged, p.riskErr, p.RiskIncomplete)
+	}
+	// A pull request with a record of its own keeps it, and costs no reads.
+	if p := got[1]; p.LabelSource != labelsComment || strings.Join(p.ToolLabels, ",") != "risk/data" {
+		t.Errorf("#1 labels = %v from %s, want risk/data from its comment", p.ToolLabels, p.LabelSource)
+	}
+	times := 0
+	for _, c := range f.calls {
+		if c == "CommitTime" {
+			times++
+		}
+	}
+	if times != 1 {
+		t.Errorf("read the merge base's time %d times, want once, for #2 alone", times)
+	}
+
+	out := markdown(t, f, q)
+	for _, want := range []string{
+		"| risk/auth | 1 of 2 |",
+		"| risk/data | 1 of 2 |",
+		"For 1 pull request with no such comment they were recomputed at the merge base",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in:\n%s", want, out)
+		}
+	}
+
+	var stdout, stderr bytes.Buffer
+	if err := reportOutcomes(context.Background(), f, outcomesRepo, q, "csv", &stdout, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(&stdout).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := len(rows[0]) - 1
+	if rows[0][last-1] != "risk_labels_source" || rows[2][last-1] != labelsRecomputed || rows[1][last-1] != labelsComment ||
+		rows[2][last-1-3] != strings.Join(want, ";") {
+		t.Errorf("csv rows:\n%v\n%v\n%v", rows[0], rows[1], rows[2])
+	}
+}
+
+// Without --recompute-risk nothing is read for it, and the report says how to
+// get the labels that are missing.
+func TestRecomputeRiskIsOptIn(t *testing.T) {
+	f, q := recomputing(t)
+	f.fakeRisk = nil // a risk read would panic
+	q.RecomputeRisk = false
+	got := measureWith(t, f, q)
+	if p := got[2]; p.LabelSource != labelsNone || len(p.ToolLabels) > 0 {
+		t.Errorf("#2 labels = %v from %s, want none", p.ToolLabels, p.LabelSource)
+	}
+	out := markdown(t, f, q)
+	if want := "1 pull request read has no such comment, so no labels; --recompute-risk computes them"; !strings.Contains(out, want) {
+		t.Errorf("want %q in:\n%s", want, out)
+	}
+}
+
+// A label whose input could not be read is undecided, not absent, and the
+// report says so with the reason.
+func TestRecomputeRiskWithoutAMergeBase(t *testing.T) {
+	f, q := recomputing(t)
+	f.mergeBaseErr = map[string]error{"base2...head2": errors.New("boom")}
+	p := measureWith(t, f, q)[2]
+	unjudged := strings.Join(p.Unjudged, ",")
+	for _, l := range []string{"risk/wide", "risk/reach", "risk/history"} {
+		if !strings.Contains(unjudged, l) {
+			t.Errorf("unjudged = %s, want %s among them", unjudged, l)
+		}
+	}
+	for _, l := range p.Unjudged {
+		if hasLabel(p, l) {
+			t.Errorf("%s is both set and undecided", l)
+		}
+	}
+	if !strings.Contains(p.riskErr, "could not find the merge base: boom") {
+		t.Errorf("reason = %q", p.riskErr)
+	}
+	out := markdown(t, f, q)
+	if want := "1 recomputed record could not decide every label"; !strings.Contains(out, want) || !strings.Contains(out, "boom") {
+		t.Errorf("want %q and the reason in:\n%s", want, out)
+	}
+}
+
+// With this tool's login unknown, no comment's list is trusted, so every pull
+// request is recomputed, the one with a comment too.
+func TestRecomputeRiskWithTheLoginUnknown(t *testing.T) {
+	f, q := recomputing(t)
+	f.mergeBase["base1...head1"] = riskMergeBase
+	q.Self = ""
+	got := measureWith(t, f, q)
+	for _, n := range []int{1, 2} {
+		if got[n].LabelSource != labelsRecomputed {
+			t.Errorf("#%d labels from %s, want recomputed", n, got[n].LabelSource)
+		}
+	}
+	out := markdown(t, f, q)
+	if strings.Contains(out, "No labels were read") || !strings.Contains(out, "| risk/auth | 1 of 2 |") {
+		t.Errorf("want the recomputed labels counted:\n%s", out)
 	}
 }

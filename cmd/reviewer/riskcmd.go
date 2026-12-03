@@ -51,20 +51,27 @@ const (
 // when the token cannot say who it is.
 const selfLoginHint = "set github.selfLogin in .review/config.yaml (github-actions[bot] for a workflow's GITHUB_TOKEN)"
 
-// riskGitHub is the part of the GitHub API `reviewer risk` uses. Narrower than
-// *ghclient.REST so the tests can stand in for it. The writes are a comment
-// and labels, and nothing else.
-type riskGitHub interface {
-	Viewer(ctx context.Context) (ghclient.User, error)
-	GetPullRequest(ctx context.Context, repo ghclient.Repo, number int) (ghclient.PullRequest, error)
-	ListFiles(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.ChangedFile, error)
-	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
+// riskReader is what computing a risk record reads at a merge base: the risk
+// map, CODEOWNERS, file history and the index. `reviewer outcomes` reads the
+// same, to recompute the record of a pull request that has none.
+type riskReader interface {
 	GetContentsAt(ctx context.Context, repo ghclient.Repo, path, sha string) ([]byte, bool, error)
 	ListCommits(ctx context.Context, repo ghclient.Repo, ref, path string, since time.Time) ([]ghclient.Commit, error)
 	CommitTime(ctx context.Context, repo ghclient.Repo, sha string) (time.Time, error)
 	ListWorkflowRuns(ctx context.Context, repo ghclient.Repo, workflowFile, headSHA, event string) ([]ghclient.WorkflowRun, error)
 	ListRunArtifacts(ctx context.Context, repo ghclient.Repo, runID int64, name string) ([]ghclient.Artifact, error)
 	DownloadArtifact(ctx context.Context, repo ghclient.Repo, artifactID int64) (io.ReadCloser, error)
+}
+
+// riskGitHub is the part of the GitHub API `reviewer risk` uses. Narrower than
+// *ghclient.REST so the tests can stand in for it. The writes are a comment
+// and labels, and nothing else.
+type riskGitHub interface {
+	riskReader
+	Viewer(ctx context.Context) (ghclient.User, error)
+	GetPullRequest(ctx context.Context, repo ghclient.Repo, number int) (ghclient.PullRequest, error)
+	ListFiles(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.ChangedFile, error)
+	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
 	ListIssueComments(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.IssueComment, error)
 	CreateIssueComment(ctx context.Context, repo ghclient.Repo, number int, body string) (ghclient.IssueComment, error)
 	UpdateIssueComment(ctx context.Context, repo ghclient.Repo, id int64, body string) (ghclient.IssueComment, error)
@@ -188,37 +195,7 @@ func (j riskJob) run(ctx context.Context) {
 	}
 
 	mergeBase, err := j.gh.Compare(ctx, j.repo, pr.Base.SHA, pr.Head.SHA)
-	if err != nil {
-		why := fmt.Sprintf("could not find the merge base: %v", err)
-		warn("%s; the default risk map was used, and CODEOWNERS, file history and reach were not read", why)
-		in.OwnersUnavailable, in.HistoryUnavailable, in.ReachUnavailable = why, why, why
-		for _, l := range append([]risk.Label{risk.LabelWide, risk.LabelHistory, risk.LabelReach}, risk.PathLabels...) {
-			held[l] = true
-		}
-	} else {
-		var mapProblems []string
-		in.Map, mapProblems = j.riskMap(ctx, mergeBase, held)
-		warnings = append(warnings, mapProblems...)
-		in.Owners, in.OwnersUnavailable = j.owners(ctx, mergeBase, held)
-		// The window ends at the merge base, not at now: a record computed
-		// long after the pull request was opened, as a backfill is, reads the
-		// history the pull request had.
-		if baseTime, err := j.gh.CommitTime(ctx, j.repo, mergeBase); err != nil {
-			in.HistoryUnavailable = fmt.Sprintf("could not read when the merge base was made: %v", err)
-		} else {
-			in.Reverted, in.HistoryIncomplete, in.HistoryUnavailable = j.history(ctx, mergeBase, baseTime.Add(-historyWindow), files)
-		}
-		if in.HistoryUnavailable != "" || in.HistoryIncomplete != "" {
-			// A revert may be in what was not read, so a label set before
-			// is kept rather than dropped.
-			held[risk.LabelHistory] = true
-		}
-		var judged bool
-		in.Reach, in.ReachUnavailable, judged = j.reach(ctx, mergeBase, files)
-		if !judged {
-			held[risk.LabelReach] = true
-		}
-	}
+	warnings = append(warnings, j.reads().atMergeBase(ctx, mergeBase, err, files, &in, held)...)
 
 	rec := risk.Compute(in)
 	rec.Warnings = append(warnings, rec.Warnings...)
@@ -242,17 +219,71 @@ func (j riskJob) run(ctx context.Context) {
 		previous, commentsErr == nil, added, removed)
 }
 
+// reads is what this run reads at the merge base with.
+func (j riskJob) reads() riskReads {
+	return riskReads{gh: j.gh, repo: j.repo, indexBytes: j.indexBytes}
+}
+
+// riskReads reads a risk record's inputs at a merge base.
+type riskReads struct {
+	gh         riskReader
+	repo       ghclient.Repo
+	indexBytes int64
+}
+
+// atMergeBase fills in everything in needs beyond the changed files, read at
+// the merge base, and adds to held each label it could not judge. mergeBaseErr
+// is why the merge base is not known; then nothing is read, the default risk
+// map is used, and every label that needs the merge base is held.
+//
+// It returns the problems with the risk map. Every other signal that could not
+// be read is said in in's own fields, which risk.Compute turns into warnings.
+func (r riskReads) atMergeBase(ctx context.Context, mergeBase string, mergeBaseErr error,
+	files []ghclient.ChangedFile, in *risk.Input, held map[risk.Label]bool) []string {
+
+	if mergeBaseErr != nil {
+		why := fmt.Sprintf("could not find the merge base: %v", mergeBaseErr)
+		in.OwnersUnavailable, in.HistoryUnavailable, in.ReachUnavailable = why, why, why
+		for _, l := range append([]risk.Label{risk.LabelWide, risk.LabelHistory, risk.LabelReach}, risk.PathLabels...) {
+			held[l] = true
+		}
+		return []string{why + "; the default risk map was used, and CODEOWNERS, file history and reach were not read"}
+	}
+	var mapProblems []string
+	in.Map, mapProblems = r.riskMap(ctx, mergeBase, held)
+	in.Owners, in.OwnersUnavailable = r.owners(ctx, mergeBase, held)
+	// The window ends at the merge base, not at now: a record computed long
+	// after the pull request was opened, as a backfill is, reads the history
+	// the pull request had.
+	if baseTime, err := r.gh.CommitTime(ctx, r.repo, mergeBase); err != nil {
+		in.HistoryUnavailable = fmt.Sprintf("could not read when the merge base was made: %v", err)
+	} else {
+		in.Reverted, in.HistoryIncomplete, in.HistoryUnavailable = r.history(ctx, mergeBase, baseTime.Add(-historyWindow), files)
+	}
+	if in.HistoryUnavailable != "" || in.HistoryIncomplete != "" {
+		// A revert may be in what was not read, so a label set before is
+		// kept rather than dropped.
+		held[risk.LabelHistory] = true
+	}
+	var judged bool
+	in.Reach, in.ReachUnavailable, judged = r.reach(ctx, mergeBase, files)
+	if !judged {
+		held[risk.LabelReach] = true
+	}
+	return mapProblems
+}
+
 // riskMap reads .review/risk.yaml at the merge base. Without it, or with one
 // that cannot be used, the record uses the defaults alone, as the design says,
 // and the path labels are held: the file may have added the pattern that set
 // one of them earlier.
-func (j riskJob) riskMap(ctx context.Context, mergeBase string, held map[risk.Label]bool) (risk.Map, []string) {
+func (r riskReads) riskMap(ctx context.Context, mergeBase string, held map[risk.Label]bool) (risk.Map, []string) {
 	hold := func() {
 		for _, l := range risk.PathLabels {
 			held[l] = true
 		}
 	}
-	raw, found, err := j.gh.GetContentsAt(ctx, j.repo, risk.MapPath, mergeBase)
+	raw, found, err := r.gh.GetContentsAt(ctx, r.repo, risk.MapPath, mergeBase)
 	switch {
 	case err != nil:
 		hold()
@@ -275,9 +306,9 @@ func (j riskJob) riskMap(ctx context.Context, mergeBase string, held map[risk.La
 // owners reads CODEOWNERS at the merge base, from the first of GitHub's three
 // places that has one. A read that fails stops the search: the file may be in
 // the place that could not be read, and the next place would be the wrong one.
-func (j riskJob) owners(ctx context.Context, mergeBase string, held map[risk.Label]bool) (*codeowners.File, string) {
+func (r riskReads) owners(ctx context.Context, mergeBase string, held map[risk.Label]bool) (*codeowners.File, string) {
 	for _, loc := range codeowners.Locations {
-		raw, found, err := j.gh.GetContentsAt(ctx, j.repo, loc, mergeBase)
+		raw, found, err := r.gh.GetContentsAt(ctx, r.repo, loc, mergeBase)
 		if err != nil {
 			held[risk.LabelWide] = true
 			return nil, fmt.Sprintf("could not read %s at the merge base: %v", loc, err)
@@ -304,7 +335,7 @@ func (j riskJob) owners(ctx context.Context, mergeBase string, held map[risk.Lab
 // incomplete says what the cap left unread, and failed why a read failed.
 // Either keeps an earlier risk/history label: a revert may be in what was not
 // read. A revert in what was read still sets the label.
-func (j riskJob) history(ctx context.Context, mergeBase string, since time.Time, files []ghclient.ChangedFile) (reverted map[string]bool, incomplete, failed string) {
+func (r riskReads) history(ctx context.Context, mergeBase string, since time.Time, files []ghclient.ChangedFile) (reverted map[string]bool, incomplete, failed string) {
 	var candidates []ghclient.ChangedFile
 	for _, f := range files {
 		if f.Status != "added" {
@@ -326,7 +357,7 @@ func (j riskJob) history(ctx context.Context, mergeBase string, since time.Time,
 	reverted = map[string]bool{}
 	for _, f := range candidates {
 		at := basePath(f)
-		commits, err := j.gh.ListCommits(ctx, j.repo, mergeBase, at, since)
+		commits, err := r.gh.ListCommits(ctx, r.repo, mergeBase, at, since)
 		if err != nil {
 			return reverted, incomplete, fmt.Sprintf("could not read the history of %s: %v", at, err)
 		}
@@ -366,7 +397,7 @@ func isTypeScript(p string) bool {
 // judged is false when reach could not be computed for a TypeScript file the
 // pull request changes, so a risk/reach label set earlier must be kept. A pull
 // request with no such file is judged: reach cannot apply to it.
-func (j riskJob) reach(ctx context.Context, mergeBase string, files []ghclient.ChangedFile) (map[string][]risk.SymbolReach, string, bool) {
+func (r riskReads) reach(ctx context.Context, mergeBase string, files []ghclient.ChangedFile) (map[string][]risk.SymbolReach, string, bool) {
 	var changed []ghclient.ChangedFile
 	for _, f := range files {
 		if f.Status != "added" && isTypeScript(basePath(f)) {
@@ -377,7 +408,7 @@ func (j riskJob) reach(ctx context.Context, mergeBase string, files []ghclient.C
 		return nil, "the pull request changes no TypeScript file that existed at the merge base", true
 	}
 
-	ix, why := j.index(ctx, mergeBase)
+	ix, why := r.index(ctx, mergeBase)
 	if ix == nil {
 		return nil, why, false
 	}
@@ -412,10 +443,10 @@ func (j riskJob) reach(ctx context.Context, mergeBase string, files []ghclient.C
 }
 
 // index fetches and decodes the merge base's index, or says why it cannot.
-func (j riskJob) index(ctx context.Context, mergeBase string) (*scip.Index, string) {
+func (r riskReads) index(ctx context.Context, mergeBase string) (*scip.Index, string) {
 	short := shortSHA(mergeBase)
 	workflow := path.Base(installer.IndexWorkflowPath)
-	runs, err := j.gh.ListWorkflowRuns(ctx, j.repo, workflow, mergeBase, "push")
+	runs, err := r.gh.ListWorkflowRuns(ctx, r.repo, workflow, mergeBase, "push")
 	if err != nil {
 		return nil, fmt.Sprintf("could not list the %s runs: %v", workflow, err)
 	}
@@ -429,7 +460,7 @@ func (j riskJob) index(ctx context.Context, mergeBase string) (*scip.Index, stri
 		return nil, fmt.Sprintf("the %s run for the merge base %s did not succeed", workflow, short)
 	}
 
-	artifacts, err := j.gh.ListRunArtifacts(ctx, j.repo, run.ID, indexArtifact)
+	artifacts, err := r.gh.ListRunArtifacts(ctx, r.repo, run.ID, indexArtifact)
 	if err != nil {
 		return nil, fmt.Sprintf("could not list the index run's artifacts: %v", err)
 	}
@@ -445,28 +476,28 @@ func (j riskJob) index(ctx context.Context, mergeBase string) (*scip.Index, stri
 		return nil, fmt.Sprintf("the %s run for the merge base %s saved no %s artifact", workflow, short, indexArtifact)
 	case artifact.Expired:
 		return nil, fmt.Sprintf("the index of the merge base %s has expired on GitHub", short)
-	case artifact.SizeInBytes > j.indexBytes:
-		return nil, fmt.Sprintf("the index of the merge base %s is larger than %d bytes", short, j.indexBytes)
+	case artifact.SizeInBytes > r.indexBytes:
+		return nil, fmt.Sprintf("the index of the merge base %s is larger than %d bytes", short, r.indexBytes)
 	}
 
-	body, err := j.gh.DownloadArtifact(ctx, j.repo, artifact.ID)
+	body, err := r.gh.DownloadArtifact(ctx, r.repo, artifact.ID)
 	if err != nil {
 		return nil, fmt.Sprintf("could not download the index: %v", err)
 	}
 	defer func() { _ = body.Close() }()
 	// One byte past the limit, so the size GitHub reported is not trusted.
-	archive, err := io.ReadAll(io.LimitReader(body, j.indexBytes+1))
+	archive, err := io.ReadAll(io.LimitReader(body, r.indexBytes+1))
 	switch {
 	case err != nil:
 		return nil, fmt.Sprintf("could not download the index: %v", err)
-	case int64(len(archive)) > j.indexBytes:
-		return nil, fmt.Sprintf("the index of the merge base %s is larger than %d bytes", short, j.indexBytes)
+	case int64(len(archive)) > r.indexBytes:
+		return nil, fmt.Sprintf("the index of the merge base %s is larger than %d bytes", short, r.indexBytes)
 	}
-	raw, problem := scipfetch.Unzip(archive, j.indexBytes)
+	raw, problem := scipfetch.Unzip(archive, r.indexBytes)
 	if problem != "" {
 		return nil, problem
 	}
-	ix, err := scip.Decode(raw, scip.Limits{Occurrences: int(j.indexBytes / occurrenceCost)})
+	ix, err := scip.Decode(raw, scip.Limits{Occurrences: int(r.indexBytes / occurrenceCost)})
 	switch {
 	case errors.Is(err, scip.ErrTooLarge):
 		return nil, "the index holds more occurrences than this run reads"

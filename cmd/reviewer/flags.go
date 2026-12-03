@@ -39,6 +39,7 @@ type options struct {
 	allowlist    []string
 	unreviewed   bool
 	byBot        bool
+	recompute    bool
 	snapshot     string
 	agents       string
 	yes          bool
@@ -80,6 +81,10 @@ flags:
                     every pull request with no-owners-snapshot
   --agents FILE     with outcomes, the agent register rule stage 1 reads
                     (.review/agents.yaml); without it, no bot passes stage 1
+  --recompute-risk  with outcomes, compute the risk labels at the merge base
+                    of each pull request with no risk comment from this tool,
+                    such as one merged before the risk job ran. Up to about 30
+                    more API calls per such pull request
   --no-invalidate   skip the model lane's second, disproving pass. For debugging
                     what the first pass produces; the run says its findings are
                     unchecked
@@ -194,6 +199,7 @@ func parse(args []string, stderr io.Writer) (options, error) {
 	fs.Var((*repeated)(&o.allowlist), "allowlist", "")
 	fs.BoolVar(&o.unreviewed, "only-unreviewed", false, "")
 	fs.BoolVar(&o.byBot, "by-bot", false, "")
+	fs.BoolVar(&o.recompute, "recompute-risk", false, "")
 	fs.StringVar(&o.snapshot, "owners-snapshot", "", "")
 	fs.StringVar(&o.agents, "agents", "", "")
 	fs.BoolVar(&o.yes, "yes", false, "")
@@ -241,8 +247,8 @@ func parse(args []string, stderr io.Writer) (options, error) {
 		return options{}, errUsage{fmt.Errorf("--allowlist applies to outcomes")}
 	case o.unreviewed && o.subcommand != "outcomes":
 		return options{}, errUsage{fmt.Errorf("--only-unreviewed applies to outcomes")}
-	case (o.byBot || o.snapshot != "" || o.agents != "") && o.subcommand != "outcomes":
-		return options{}, errUsage{fmt.Errorf("--by-bot, --owners-snapshot and --agents apply to outcomes")}
+	case (o.byBot || o.snapshot != "" || o.agents != "" || o.recompute) && o.subcommand != "outcomes":
+		return options{}, errUsage{fmt.Errorf("--by-bot, --owners-snapshot, --agents and --recompute-risk apply to outcomes")}
 	case o.byBot && o.unreviewed:
 		return options{}, errUsage{fmt.Errorf("--by-bot and --only-unreviewed are different reports; pass one")}
 	case o.yes && o.subcommand != "init":

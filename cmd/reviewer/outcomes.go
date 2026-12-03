@@ -24,6 +24,7 @@ import (
 	"github.com/adamtait/reviewer/internal/policy"
 	"github.com/adamtait/reviewer/internal/reporters"
 	"github.com/adamtait/reviewer/internal/revert"
+	"github.com/adamtait/reviewer/internal/risk"
 )
 
 // outcomes measures what happened to the pull requests that merged in a window:
@@ -84,6 +85,7 @@ func outcomes(ctx context.Context, o options, stdout, stderr io.Writer, getenv f
 		Unreviewed: o.unreviewed,
 		ByBot:      o.byBot,
 		Snapshot:   snapshot, Agents: agents,
+		RecomputeRisk: o.recompute,
 	}
 	return reportOutcomes(ctx, client, repo, q, o.format, stdout, stderr)
 }
@@ -138,6 +140,14 @@ type outcomeQuery struct {
 	// not given.
 	Snapshot *policy.Snapshot
 	Agents   *policy.Agents
+	// RecomputeRisk computes the risk labels at the merge base for each pull
+	// request with no risk comment of this tool's own, as `reviewer risk`
+	// would have: one merged before the job ran, from a fork, or whose job
+	// failed. It costs what the job reads: up to about 30 calls a pull
+	// request (the risk map, three CODEOWNERS places, the merge base's time,
+	// 20 file histories, the index's run and artifact), and a download of the
+	// merge base's index where one is still kept.
+	RecomputeRisk bool
 }
 
 // outcomeReader is the part of the GitHub API outcomes reads. Narrower than
@@ -145,6 +155,7 @@ type outcomeQuery struct {
 // because the timeline, comparisons, blame and a commit's pull requests are
 // reads only this command needs.
 type outcomeReader interface {
+	riskReader
 	ListPullRequestsUpdatedSince(ctx context.Context, repo ghclient.Repo, since time.Time) ([]ghclient.PullRequest, error)
 	ListFiles(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.ChangedFile, error)
 	ListReviews(ctx context.Context, repo ghclient.Repo, number int) ([]ghclient.Review, error)
@@ -196,6 +207,12 @@ const (
 	stagePass = "pass"
 	// stageUnknown is a stage whose revision's files could not be read.
 	stageUnknown = "unknown"
+
+	// Where a pull request's risk labels came from: the hidden list in this
+	// tool's own risk comment, a recomputation at its merge base, or nowhere.
+	labelsComment    = "comment"
+	labelsRecomputed = "recomputed"
+	labelsNone       = "none"
 )
 
 // laterWindow is how long after a merge a change to its lines counts against
@@ -256,11 +273,19 @@ type prOutcome struct {
 	// code, or unknown.
 	Stage1, Stage2 string
 	// ToolLabels are the labels in the hidden list of this tool's own risk
-	// comment. Empty when this tool's login is not known, because then no
-	// comment's list can be trusted. RiskIncomplete says that comment marks
-	// its history as read in part.
+	// comment, or, with --recompute-risk, the ones computed at the merge base
+	// for a pull request without one; LabelSource says which. Empty when
+	// this tool's login is not known and nothing was recomputed, because then
+	// no comment's list can be trusted. RiskIncomplete says the record read
+	// the file history in part.
 	ToolLabels     []string
+	LabelSource    string
 	RiskIncomplete bool
+	// Unjudged are the labels a recomputation could not decide, because an
+	// input that would set them could not be read: they may be missing from
+	// ToolLabels. riskErr is the first reason.
+	Unjudged []string
+	riskErr  string
 	// FirstReviewer is the first human reviewer. AgentTrailers says whether
 	// that account's own merged pull requests in the window carry an agent's
 	// Co-authored-by trailer: yes, no, unknown when it merged none, or empty
@@ -380,6 +405,20 @@ func measureOutcomes(ctx context.Context, client outcomeReader, repo ghclient.Re
 	}
 
 	att := newAttribution(client, repo, merged)
+	if q.RecomputeRisk {
+		reads := riskReads{gh: client, repo: repo, indexBytes: defaultIndexBytes}
+		for i := range report.PRs {
+			p := &report.PRs[i]
+			if p.LabelSource != labelsNone {
+				continue
+			}
+			// The merge base attribution numbers this pull request's patch
+			// against, which is the one `reviewer risk` reads at.
+			mergeBase, err := att.mergeBase(ctx, merged[i])
+			p.ToolLabels, p.Unjudged, p.RiskIncomplete, p.riskErr = recomputeRisk(ctx, reads, mergeBase, err, files[p.Number])
+			p.LabelSource = labelsRecomputed
+		}
+	}
 	for i := range report.PRs {
 		p := &report.PRs[i]
 		if by := reverts[p.Number]; by != 0 {
@@ -520,13 +559,74 @@ func readOutcome(ctx context.Context, client outcomeReader, repo ghclient.Repo, 
 		return record, nil, fmt.Errorf("reading the comments of #%d: %w", pr.Number, err)
 	}
 	record.RiskRecord = hasRiskRecord(comments, q.Self)
+	record.LabelSource = labelsNone
 	if own, labels := findRiskComment(comments, q.Self); own != nil && q.Self != "" {
+		record.LabelSource = labelsComment
 		for _, l := range labels {
 			record.ToolLabels = append(record.ToolLabels, string(l))
 		}
 		record.RiskIncomplete = len(reporters.ParseRiskIncomplete(own.Body)) > 0
 	}
 	return record, files, nil
+}
+
+// recomputeRisk works out the labels `reviewer risk` would have set on a pull
+// request at its merge base, from the same inputs and with the same rules, for
+// one that has no record of its own. It writes nothing.
+//
+// unjudged are the labels it could not decide, because an input that would
+// set them could not be read, and why says the first reason. The job keeps
+// such a label if it set it before; here there is no before, so the label is
+// reported as undecided rather than as absent.
+func recomputeRisk(ctx context.Context, reads riskReads, mergeBase string, mergeBaseErr error,
+	files []ghclient.ChangedFile) (labels, unjudged []string, incomplete bool, why string) {
+
+	held := map[risk.Label]bool{}
+	var in risk.Input
+	for _, f := range files {
+		in.Files = append(in.Files, risk.File{Path: f.Filename, PreviousPath: f.PreviousFilename})
+	}
+	mapProblems := reads.atMergeBase(ctx, mergeBase, mergeBaseErr, files, &in, held)
+	rec := risk.Compute(in)
+
+	// Why each label could not be decided, from the input that would set it.
+	reason := func(l risk.Label) string {
+		switch {
+		case len(files) >= maxListedFiles:
+			// What GitHub did not list could hold any label.
+			return fmt.Sprintf("GitHub listed only the first %d changed files", len(files))
+		case mergeBaseErr != nil:
+			return fmt.Sprintf("could not find the merge base: %v", mergeBaseErr)
+		case l == risk.LabelWide:
+			return in.OwnersUnavailable
+		case l == risk.LabelHistory && in.HistoryUnavailable != "":
+			return in.HistoryUnavailable
+		case l == risk.LabelHistory:
+			return in.HistoryIncomplete
+		case l == risk.LabelReach:
+			return in.ReachUnavailable
+		case len(mapProblems) > 0:
+			return mapProblems[0]
+		}
+		return ""
+	}
+	if len(files) >= maxListedFiles {
+		for _, l := range risk.All {
+			held[l] = true
+		}
+	}
+	for _, l := range risk.All {
+		switch {
+		case rec.Has(l):
+			labels = append(labels, string(l))
+		case held[l]:
+			unjudged = append(unjudged, string(l))
+			if why == "" {
+				why = reason(l)
+			}
+		}
+	}
+	return labels, unjudged, len(rec.Incomplete) > 0, why
 }
 
 // ruleStages replays rule stages 1 and 2 as they would have decided at the
@@ -1555,15 +1655,20 @@ func hasLabel(p prOutcome, label string) bool {
 
 func writeRiskLabels(b *strings.Builder, r outcomeReport, q outcomeQuery) {
 	fmt.Fprintf(b, "\n## Risk labels\n\n")
-	if q.Self == "" {
+	source := map[string]int{}
+	for _, p := range r.PRs {
+		source[p.LabelSource]++
+	}
+	if q.Self == "" && source[labelsRecomputed] == 0 {
 		fmt.Fprintf(b, "No labels were read: they come from the hidden list in this tool's own risk comment, "+
-			"and this tool's login is not known, so no comment's list can be trusted (set `github.selfLogin`).\n")
+			"and this tool's login is not known, so no comment's list can be trusted (set `github.selfLogin`, "+
+			"or pass --recompute-risk to compute them at each merge base).\n")
 		return
 	}
 	rows := riskLabelRows(r.PRs)
 	if len(rows) == 0 {
-		fmt.Fprintf(b, "No merged pull request read has a `%s` label in the hidden list of a risk comment by `%s`.\n",
-			riskLabelPrefix, q.Self)
+		fmt.Fprintf(b, "No merged pull request read has a `%s` label. %s\n", riskLabelPrefix, labelSources(source, q))
+		writeUnjudged(b, r)
 		return
 	}
 	fmt.Fprintf(b, "| label | pull requests | median hours to first approval, with | without |\n")
@@ -1572,9 +1677,8 @@ func writeRiskLabels(b *strings.Builder, r outcomeReport, q outcomeQuery) {
 		fmt.Fprintf(b, "| %s | %d of %d | %s | %s |\n", row.Label, row.Count, len(r.PRs),
 			hoursOf(row.With), hoursOf(row.Without))
 	}
-	fmt.Fprintf(b, "\nThe labels are the ones in the hidden list of the risk comment by `%s`, not the pull "+
-		"request's labels, which anybody can set. With and without compare the approved pull requests that "+
-		"carried the label with the approved ones that did not.\n", q.Self)
+	fmt.Fprintf(b, "\n%s With and without compare the approved pull requests that carried the label with the "+
+		"approved ones that did not.\n", labelSources(source, q))
 
 	// What happened to the pull requests each label fired on: whether the
 	// labels point at the changes that later went wrong.
@@ -1601,6 +1705,48 @@ func writeRiskLabels(b *strings.Builder, r outcomeReport, q outcomeQuery) {
 			plural(incomplete, "risk record", "risk records"))
 	}
 	fmt.Fprintf(b, "\n")
+	writeUnjudged(b, r)
+}
+
+// labelSources says where the labels came from: this tool's own comments, a
+// recomputation, or, for the pull requests with neither, nowhere.
+func labelSources(source map[string]int, q outcomeQuery) string {
+	var out []string
+	if q.Self != "" {
+		out = append(out, fmt.Sprintf("The labels are the ones in the hidden list of the risk comment by `%s`, not "+
+			"the pull request's labels, which anybody can set.", q.Self))
+	}
+	if n := source[labelsRecomputed]; n > 0 {
+		out = append(out, fmt.Sprintf("For %s with no such comment they were recomputed at the merge base, as "+
+			"`reviewer risk` would have computed them: with that commit's risk map, CODEOWNERS, file history and "+
+			"index, and this version's rules.", plural(n, "pull request", "pull requests")))
+	}
+	if n := source[labelsNone]; n > 0 {
+		out = append(out, fmt.Sprintf("%s no such comment, so no labels; --recompute-risk computes them at each "+
+			"merge base.", plural(n, "pull request read has", "pull requests read have")))
+	}
+	return strings.Join(out, " ")
+}
+
+// writeUnjudged names the recomputed records that could not decide every
+// label, so a label's count is not read as complete.
+func writeUnjudged(b *strings.Builder, r outcomeReport) {
+	n, example := 0, ""
+	for _, p := range r.PRs {
+		if len(p.Unjudged) == 0 {
+			continue
+		}
+		n++
+		if example == "" {
+			example = fmt.Sprintf("#%d (%s: %s)", p.Number, strings.Join(p.Unjudged, ", "), p.riskErr)
+		}
+	}
+	if n == 0 {
+		return
+	}
+	fmt.Fprintf(b, "\n%s could not decide every label, because an input that would set it could not be "+
+		"read, so those labels may be missing there: for example %s.\n",
+		plural(n, "recomputed record", "recomputed records"), example)
 }
 
 // writeUnreviewedMarkdown lists the merges no human reviewed, which are the
@@ -1654,7 +1800,7 @@ func writeOutcomesCSV(w io.Writer, r outcomeReport, q outcomeQuery) error {
 		"hours_to_first_approval", "docs_only_strict", "docs_only_native", "outcome", "outcome_by",
 		"not_checked", "first_review", "risk_record", "from_fork", "risk_labels",
 		"author_type", "head_sha", "merge_sha", "ci_at_merge", "stage1", "stage2", "risk_labels_tool",
-		"reviewer_agent_trailers", "revert_match"}); err != nil {
+		"reviewer_agent_trailers", "revert_match", "risk_labels_source", "risk_labels_unjudged"}); err != nil {
 		return err
 	}
 	for _, p := range r.PRs {
@@ -1684,6 +1830,7 @@ func writeOutcomesCSV(w io.Writer, r outcomeReport, q outcomeQuery) error {
 			strings.Join(p.RiskLabels, ";"),
 			p.AuthorType, p.HeadSHA, p.MergeSHA, p.CI, p.Stage1, p.Stage2,
 			strings.Join(p.ToolLabels, ";"), p.AgentTrailers, p.RevertMatch,
+			p.LabelSource, strings.Join(p.Unjudged, ";"),
 		}); err != nil {
 			return err
 		}

@@ -53,3 +53,4 @@ precede any code land in PR-00.
 | [0036](0036-layer-labels-composed-from-github-patches.md) | Label each changed line with its layer by composing GitHub's patches, and say "unknown" rather than guess | Proposed | #46 (S1) |
 | [0037](0037-navigation-answers-from-another-commit.md) | Answer find-references on a layer from the stack tip's index, and say where each result is | Proposed | #49 (S4) |
 | [0038](0038-excerpts-carry-their-commit.md) | Let the assistant read a stack's tip, and scan every excerpt at the commit it is quoted from | Proposed | #50 (S5) |
+| [0040](0040-codeowners-lint-exits-nonzero.md) | Exit 1 when the CODEOWNERS lint fails: it is a check, not a review | Accepted | PR-59 |

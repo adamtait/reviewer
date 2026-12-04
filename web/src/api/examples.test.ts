@@ -11,6 +11,7 @@ import health from '../../../internal/workspace/api/testdata/examples/health.jso
 import indexState from '../../../internal/workspace/api/testdata/examples/index_state.json';
 import me from '../../../internal/workspace/api/testdata/examples/me.json';
 import pullList from '../../../internal/workspace/api/testdata/examples/pull_list.json';
+import pullListStacked from '../../../internal/workspace/api/testdata/examples/pull_list_stacked.json';
 import pullView from '../../../internal/workspace/api/testdata/examples/pull_view.json';
 import pullViewStacked from '../../../internal/workspace/api/testdata/examples/pull_view_stacked.json';
 import stackView from '../../../internal/workspace/api/testdata/examples/stack_view.json';
@@ -90,6 +91,15 @@ describe('the recorded responses match the types', () => {
     const typed: PullList = pullList;
     exactly(typed, [
       'pulls', 'pulls[].number', 'pulls[].title', 'pulls[].author', 'pulls[].draft', 'pulls[].headSha', 'pulls[].updatedAt',
+      'truncated',
+    ]);
+  });
+
+  it('the pull request list with a stack', () => {
+    const typed: PullList = pullListStacked;
+    exactly(typed, [
+      'pulls', 'pulls[].number', 'pulls[].title', 'pulls[].author', 'pulls[].draft', 'pulls[].headSha', 'pulls[].updatedAt',
+      'pulls[].stack', 'pulls[].stack.number', 'pulls[].stack.position', 'pulls[].stack.size', 'pulls[].stack.trunk',
       'truncated',
     ]);
   });

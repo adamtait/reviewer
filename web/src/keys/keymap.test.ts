@@ -24,6 +24,17 @@ describe('the shortcut table', () => {
     }
   });
 
+  it('moves between layers with the shifted brackets, files with the plain ones', () => {
+    const matcher = new KeyMatcher();
+    expect(matcher.feed(press('}'))).toBe('nextLayer');
+    expect(matcher.feed(press('{'))).toBe('prevLayer');
+    expect(matcher.feed(press(']'))).toBe('nextFile');
+    expect(matcher.feed(press('['))).toBe('prevFile');
+    // A layout that needs AltGr or Option for a brace never reaches the
+    // shortcut: the strip's arrows are the way there.
+    expect(matcher.feed(press('}', { altKey: true, ctrlKey: true }))).toBeNull();
+  });
+
   it('gives every action a different key sequence', () => {
     const sequences = keymap.map((b) => b.keys.join(' '));
     expect(new Set(sequences).size).toBe(sequences.length);

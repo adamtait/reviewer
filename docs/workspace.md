@@ -552,6 +552,35 @@ stack: its page shows the stack, every layer bottom to top, and says which layer
 date, or need a rebase. The design is [`designs/pr-stacks.md`](designs/pr-stacks.md); ADR-0035
 records the decision.
 
+### Finding a stack and moving through it
+
+With stack support on, the list of open pull requests draws each stack's pull requests together,
+bottom to top, under "Stack 45 into main, 3 listed of 7 layers", each marked with its place ("2 of
+7"). GitHub's list already says which stack a pull request is in, so this costs no extra call. A
+stack longer than `maxLayers` is not grouped, since its pages show no stack. The list holds open
+pull requests only, so merged layers are counted but not listed; when the list is cut at 300, the
+heading says the stack may have more open layers.
+
+On a layer's page, and on a file opened from one, arrows either side of "2 of 7" lead to the layers
+below and above, as do `{` and `}`. On a keyboard layout that needs AltGr or Option for a brace, the
+arrows are the way: shortcuts never use those modifiers. In a long stack the strip scrolls sideways
+to show the current layer, without scrolling the page.
+
+Under the strip, one line says how far this page reaches, from the snapshot:
+
+*   Below the top open layer: definitions reach this layer and the ones below it; references from
+    new lines, and questions when the repository has an assistant, also reach the layers above,
+    through the stack's tip. References to a name local to one file do not look above the layer.
+*   On the top open layer: everything sees every open layer.
+*   When a layer is out of date with the one below it, the tip may lack that lower layer's newest
+    code, and the line says which.
+*   On a merged, closed or unreadable layer, everything stays at that layer's own commits (its head,
+    and its base for removed lines), never the tip.
+*   While the stack is paused (it changed on GitHub) or GitHub cannot be read, the line says so.
+
+The code view shows the strip without that line: its definitions and references stay at the commit
+it shows, though a question asked at a layer's head still reaches the tip.
+
 ### Turning it on
 
 Stack support is off unless the configuration has a `stacks` block:

@@ -73,8 +73,10 @@ func (w *world) withStack() {
 		gh.AddPull("example", "alpha", testgithub.Pull{
 			Number: p.Number, Title: p.Title, Author: "alice", HeadSHA: p.Head.SHA, HeadRef: p.Head.Ref,
 			BaseSHA: stOld, BaseRef: p.Base.Ref, MergeBase: stOld,
-			Stack: &ghclient.Stack{Number: 5, Position: i + 1, Size: 2, Base: ghclient.Ref{Ref: "main"}},
-			Files: []testgithub.File{{Filename: "src/" + []string{"order", "pricing"}[i] + ".ts", Status: "added"}},
+			// The higher layer was updated last, so the list's order is fixed.
+			Updated: time.Date(2026, 11, 20, 9, i, 0, 0, time.UTC),
+			Stack:   &ghclient.Stack{Number: 5, Position: i + 1, Size: 2, Base: ghclient.Ref{Ref: "main"}},
+			Files:   []testgithub.File{{Filename: "src/" + []string{"order", "pricing"}[i] + ".ts", Status: "added"}},
 		})
 	}
 }
@@ -349,6 +351,58 @@ func TestPullViewSaysWhereAPullRequestSitsInItsStack(t *testing.T) {
 		w := newWorld(t)
 		w.withStack()
 		rec := w.get(pull, w.signIn("alice"), nil)
+		if strings.Contains(rec.Body.String(), `"stack`) {
+			t.Errorf("a stack field with the block absent: %s", rec.Body.String())
+		}
+	})
+}
+
+// The list names each row's stack only when that stack's pages would show it,
+// so the browser can group a stack's layers.
+func TestPullListSaysWhichStackEachPullRequestIsIn(t *testing.T) {
+	list := "/api/v1/repos/example/alpha/pulls"
+	stacksOf := func(rec *httptest.ResponseRecorder) map[int]*apitypes.StackRef {
+		out := map[int]*apitypes.StackRef{}
+		for _, p := range decodeBody[apitypes.PullList](t, rec).Pulls {
+			out[p.Number] = p.Stack
+		}
+		return out
+	}
+	t.Run("on", func(t *testing.T) {
+		w := newWorld(t)
+		w.stacksOn(50)
+		w.withStack()
+		before := len(w.gh.Calls())
+		rec := w.get(list, w.signIn("alice"), nil)
+		example(t, "pull_list_stacked", rec)
+		got := stacksOf(rec)
+		for number, position := range map[int]int{21: 1, 22: 2} {
+			want := apitypes.StackRef{Number: 5, Position: position, Size: 2, Trunk: "main"}
+			if got[number] == nil || *got[number] != want {
+				t.Errorf("#%d: stack %+v, want %+v", number, got[number], want)
+			}
+		}
+		// GitHub's list already carries the stack: no stack read for a list.
+		for _, c := range w.gh.Calls()[before:] {
+			if strings.Contains(c, "/stacks/") || strings.Contains(c, "/compare/") {
+				t.Errorf("the list asked GitHub for more than the list: %s", c)
+			}
+		}
+	})
+	t.Run("too long: not grouped", func(t *testing.T) {
+		w := newWorld(t)
+		w.stacksOn(1)
+		w.withStack()
+		for number, stack := range stacksOf(w.get(list, w.signIn("alice"), nil)) {
+			if stack != nil {
+				t.Errorf("#%d: stack %+v for a stack longer than maxLayers", number, stack)
+			}
+		}
+	})
+	t.Run("block absent: none", func(t *testing.T) {
+		w := newWorld(t)
+		w.withStack()
+		rec := w.get(list, w.signIn("alice"), nil)
 		if strings.Contains(rec.Body.String(), `"stack`) {
 			t.Errorf("a stack field with the block absent: %s", rec.Body.String())
 		}

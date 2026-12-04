@@ -234,6 +234,31 @@ main {
   font-size: 0.85rem;
 }
 
+/* A stack's open pull requests, together and bottom to top, in the list. */
+.pull-list .stack-group-head {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.pull-list .stack-group ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+  border-left: 3px solid var(--link);
+}
+
+.pull-list .stack-group ol li {
+  border-top: 1px solid var(--border);
+}
+
+.badge.stack-place {
+  border-color: var(--link);
+  color: var(--link);
+}
+
 /* A pull request */
 
 .pull-view,
@@ -927,17 +952,63 @@ main {
 
 .stack-strip {
   margin: 0.5rem 0;
-  /* A long stack scrolls inside the strip, never the page. */
-  overflow-x: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
   max-width: 100%;
 }
 
+/* "‹ 2 of 7 ›": stays put while the layers scroll beside it. */
+.stack-move {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.stack-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1.1rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.stack-arrow[aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.stack-position {
+  padding: 0 0.3rem;
+  color: var(--muted);
+}
+
 .stack-strip ol {
+  /* A long stack scrolls inside the strip, never the page. Positioned, so a
+     layer's offsetLeft is measured from the list when the current one is
+     brought into view. */
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
   display: flex;
   gap: 0.35rem;
   list-style: none;
   margin: 0;
   padding: 0 0 0.25rem;
+}
+
+.stack-reach {
+  margin: -0.25rem 0 0.5rem;
+  font-size: 0.85rem;
 }
 
 .stack-layer {

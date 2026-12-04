@@ -29,14 +29,19 @@ type GitHub interface {
 	Compare(ctx context.Context, repo ghclient.Repo, base, head string) (string, error)
 }
 
-// List returns a repository's open pull requests, most recently updated first.
-func List(ctx context.Context, gh GitHub, repo ghclient.Repo) (apitypes.PullList, error) {
+// List returns a repository's open pull requests, most recently updated first,
+// and each one's place in a GitHub stack (nil when it is in none), row for row.
+// GitHub's list already carries the stack, so this costs no extra call. Whether
+// a row shows its stack is the caller's decision, as it is for View.
+func List(ctx context.Context, gh GitHub, repo ghclient.Repo) (apitypes.PullList, []*ghclient.Stack, error) {
 	pulls, more, err := gh.ListOpenPullRequests(ctx, repo, MaxListed)
 	if err != nil {
-		return apitypes.PullList{}, err
+		return apitypes.PullList{}, nil, err
 	}
 	out := apitypes.PullList{Pulls: make([]apitypes.PullSummary, 0, len(pulls)), Truncated: more}
+	stacks := make([]*ghclient.Stack, 0, len(pulls))
 	for _, pr := range pulls {
+		stacks = append(stacks, pr.Stack)
 		out.Pulls = append(out.Pulls, apitypes.PullSummary{
 			Number:    pr.Number,
 			Title:     pr.Title,
@@ -46,7 +51,7 @@ func List(ctx context.Context, gh GitHub, repo ghclient.Repo) (apitypes.PullList
 			UpdatedAt: pr.UpdatedAt.UTC().Format(time.RFC3339),
 		})
 	}
-	return out, nil
+	return out, stacks, nil
 }
 
 // View returns one pull request: what it says, the two commits its diff is

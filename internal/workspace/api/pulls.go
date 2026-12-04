@@ -79,10 +79,16 @@ func (s *Server) listPulls(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	list, err := catalog.List(r.Context(), client, repo)
+	list, stacks, err := catalog.List(r.Context(), client, repo)
 	if err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	// A row names its stack only when that stack's pages would show it: stack
+	// support on and the stack no longer than maxLayers. The reason a stack
+	// gets no view is for its own page, not the list.
+	for i := range list.Pulls {
+		list.Pulls[i].Stack, _ = s.stackRef(stacks[i])
 	}
 	WriteJSON(w, http.StatusOK, list)
 }

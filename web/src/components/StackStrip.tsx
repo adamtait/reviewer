@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+import { useEffect, useRef } from 'react';
+
 import type { StackLayer } from '../api/types';
-import { type StackNotice, type StackState, noticeText } from '../nav/stack';
+import { type StackNotice, type StackState, neighbours, noticeText } from '../nav/stack';
 import { href } from '../router';
 import { Link } from './Link';
 
@@ -15,6 +17,13 @@ export interface StackStripProps {
   webUrl: string;
   /** Takes a new snapshot without leaving the page. */
   onReload: () => void;
+  /**
+   * How far definitions, references and questions reach from here, for the
+   * line under the strip. Only a layer's own page gives it: the code view's
+   * definitions and references stay at the commit it shows, so the line
+   * would say too much there.
+   */
+  reach?: string | undefined;
 }
 
 /** A pull request's address on GitHub, beside the current one's. */
@@ -36,10 +45,29 @@ function states(layer: StackLayer): string[] {
 /**
  * The stack a layer's page is in: every layer bottom to top, the current one
  * marked, each a link to its own page (docs/designs/pr-stacks.md, "A layer's
- * page"). It scrolls sideways within itself, so a long stack never makes a
- * narrow page scroll.
+ * page"). Arrows either side of "2 of 7" step to the layers below and above,
+ * as { and } do. The list of layers scrolls sideways within itself, so a long
+ * stack never makes a narrow page scroll, and the arrows stay put.
  */
-export function StackStrip({ owner, repo, current, state, webUrl, onReload }: StackStripProps) {
+export function StackStrip({ owner, repo, current, state, webUrl, onReload, reach }: StackStripProps) {
+  const list = useRef<HTMLOListElement>(null);
+  const identity = state.phase === 'ready' ? state.snapshot.identity : undefined;
+
+  // Bring the current layer into the strip's view in a long stack, by
+  // scrolling the strip alone: the page may have scrolled to a file from the
+  // address, and must stay there. Only for a new layer or a new snapshot, not
+  // every time the page draws.
+  useEffect(() => {
+    const ol = list.current;
+    const item = ol?.querySelector<HTMLElement>('li.current');
+    if (!ol || !item) return;
+    const left = item.offsetLeft;
+    const right = left + item.offsetWidth;
+    if (left < ol.scrollLeft || right > ol.scrollLeft + ol.clientWidth) {
+      ol.scrollLeft = Math.max(0, left - (ol.clientWidth - item.offsetWidth) / 2);
+    }
+  }, [current, identity]);
+
   if (state.phase === 'none') return null;
   if (state.phase === 'unavailable') {
     return (
@@ -57,11 +85,21 @@ export function StackStrip({ owner, repo, current, state, webUrl, onReload }: St
   }
   const { snapshot, notice } = state;
   const order = snapshot.layers.map((l) => l.number);
+  const near = neighbours(snapshot, current);
   return (
     <>
       {notice ? <Notice notice={notice} order={order} onReload={onReload} /> : null}
       <nav className="stack-strip" aria-label={`Stack ${String(snapshot.number)}, into ${snapshot.trunk}`}>
-        <ol>
+        {near ? (
+          <div className="stack-move">
+            <Step owner={owner} repo={repo} layer={near.prev} direction="Previous" />
+            <span className="stack-position">
+              {near.position} of {near.size}
+            </span>
+            <Step owner={owner} repo={repo} layer={near.next} direction="Next" />
+          </div>
+        ) : null}
+        <ol ref={list}>
           {snapshot.layers.map((layer) => {
             const here = layer.number === current;
             const label = (
@@ -91,7 +129,30 @@ export function StackStrip({ owner, repo, current, state, webUrl, onReload }: St
           })}
         </ol>
       </nav>
+      {reach ? (
+        <p className="stack-reach muted" data-testid="stack-reach">
+          {reach}
+        </p>
+      ) : null}
     </>
+  );
+}
+
+/** One arrow: a link to the layer below or above, or a dimmed mark at either end. */
+function Step({ owner, repo, layer, direction }: { owner: string; repo: string; layer: StackLayer | undefined; direction: 'Previous' | 'Next' }) {
+  const arrow = direction === 'Previous' ? '‹' : '›';
+  if (!layer) {
+    return (
+      <span className="stack-arrow" aria-disabled="true" title={direction === 'Previous' ? 'The bottom layer' : 'The top layer'}>
+        {arrow}
+      </span>
+    );
+  }
+  const name = `${direction} layer, #${String(layer.number)} (${direction === 'Previous' ? '{' : '}'})`;
+  return (
+    <Link to={href({ view: 'pull', owner, repo, number: layer.number })} className="stack-arrow" label={name}>
+      {arrow}
+    </Link>
   );
 }
 

@@ -2,8 +2,8 @@
 
 import { type Page, expect, test } from '@playwright/test';
 
-import type { PullView, StackLayer, StackView } from '../src/api/types';
-import { fakeApi, indexReady, pullView, pullViewStacked, recordedRefusal, stackLabels, stackView, stream } from './fake-api';
+import type { PullList, PullSummary, PullView, StackLayer, StackView } from '../src/api/types';
+import { fakeApi, indexReady, pullList, pullListStacked, pullView, pullViewStacked, recordedRefusal, stackLabels, stackView, stream } from './fake-api';
 
 // The journeys the design names for the first version of the web application,
 // each run at a desktop size and at 390 points wide (see playwright.config.ts).
@@ -1153,7 +1153,8 @@ test.describe('stacks: journey 1, open a layer and move along the stack', () => 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Price an order');
     await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
 
-    await strip(page).getByRole('link', { name: /#21/ }).click();
+    // The layer's own entry, not the arrow that also leads there.
+    await strip(page).locator('li').getByRole('link', { name: /#21/ }).click();
     await expect(page).toHaveURL('/example/alpha/pull/21');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Add the order type');
     await expect(strip(page).locator('[aria-current="page"]')).toContainText('#21');
@@ -1170,6 +1171,106 @@ test.describe('stacks: journey 1, open a layer and move along the stack', () => 
     await expect(strip(page).locator('li')).toHaveCount(30);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('stacks: finding a stack and moving between its layers', () => {
+  // The recorded stack with a third layer, #23, on #22: a middle layer to
+  // move from in both directions.
+  const top = stackView.layers[1] as StackLayer;
+  const head23 = '2'.repeat(39) + '3';
+  const three: StackView = {
+    ...stackView,
+    tip: head23,
+    layers: [...stackView.layers, { ...top, number: 23, title: 'Ship an order', headSha: head23, layerBaseSha: top.headSha }],
+  };
+  /** The list as the service sends it: newest first, the stack's rows naming it, and #12 in no stack. */
+  function listOf(view: StackView): PullList {
+    const row = pullListStacked.pulls[0] as PullSummary;
+    const rows = [...view.layers].reverse().map((l, i) => ({
+      ...row,
+      number: l.number,
+      title: l.title,
+      headSha: l.headSha,
+      updatedAt: `2026-11-20T09:0${String(9 - i)}:00Z`,
+      stack: { number: view.number, position: view.layers.indexOf(l) + 1, size: view.layers.length, trunk: view.trunk },
+    }));
+    return { pulls: [...rows, ...pullList.pulls], truncated: false };
+  }
+
+  test('the list groups the stack, and { } and the arrows step through it', async ({ page }) => {
+    const labels = { 21: stackLabels, 22: stackLabels, 23: stackLabels };
+    await fakeApi(page, { stack: { ...stackWorld(three), list: listOf(three), labels } });
+    await page.goto('/');
+    const group = page.locator('.stack-group');
+    await expect(group).toContainText('Stack 5 into main, 3 listed of 3 layers');
+    await expect(group.locator('.pull-title')).toHaveText([/#21$/, /#22$/, /#23$/]);
+    await expect(group.locator('.stack-place')).toHaveText(['1 of 3', '2 of 3', '3 of 3']);
+    // A pull request in no stack stays a row of its own.
+    await expect(page.locator('.pull-list > li:not(.stack-group)')).toContainText(['Rename total to sum']);
+
+    await group.getByRole('link', { name: /Price an order/ }).click();
+    await expect(page).toHaveURL('/example/alpha/pull/22');
+    await expect(strip(page).getByText('2 of 3')).toBeVisible();
+    await expect(page.getByTestId('stack-reach')).toContainText('References and questions also reach the layers above, #23, through the stack tip');
+
+    await page.keyboard.press('}');
+    await expect(page).toHaveURL('/example/alpha/pull/23');
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#23');
+    await expect(page.getByTestId('stack-reach')).toContainText('This layer is the stack tip');
+
+    await strip(page).getByRole('link', { name: /^Previous layer, #22/ }).click();
+    await expect(page).toHaveURL('/example/alpha/pull/22');
+    // { and } are bound once the stack has loaded; wait for the strip first.
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
+    await page.keyboard.press('{');
+    await expect(page).toHaveURL('/example/alpha/pull/21');
+    await expect(strip(page).getByText('1 of 3')).toBeVisible();
+  });
+
+  test('a long stack brings the current layer into the strip, and a file from the address stays put', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 320 });
+    const layers: StackLayer[] = Array.from({ length: 30 }, (_, i) => ({
+      ...top,
+      number: i === 29 ? 22 : 100 + i,
+      title: `Layer ${String(i + 1)} with a long title`,
+    }));
+    await fakeApi(page, { stack: stackWorld({ ...stackView, layers }) });
+    // Hold the snapshot back until the page has scrolled to the file the
+    // address names, as it does once the file list is in.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/v1/repos/example/alpha/stacks/5', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.goto('/example/alpha/pull/22#file=src/pricing.ts');
+    const file = page.locator('[data-path="src/pricing.ts"]');
+    await expect(file).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const before = await file.evaluate((el) => el.getBoundingClientRect().top);
+
+    release();
+    await expect(strip(page).locator('li')).toHaveCount(30);
+    await expect(page.getByTestId('stack-reach')).toBeAttached();
+    await expect.poll(() => strip(page).locator('ol').evaluate((ol) => ol.scrollLeft)).toBeGreaterThan(0);
+    // The strip, its arrows and the reach line arrive above the file; the
+    // file the reader was taken to stays where it was on the screen.
+    expect(Math.abs((await file.evaluate((el) => el.getBoundingClientRect().top)) - before)).toBeLessThanOrEqual(4);
+    expect(await strip(page).evaluate((nav) => nav.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  });
+
+  test('the code view shows the strip but claims no reach across the stack', async ({ page }) => {
+    const text = 'export const tax = 0.2;\n';
+    await fakeApi(page, {
+      stack: { ...stackWorld(three), files: { [pullViewStacked.headSha]: { 'src/pricing.ts': { path: 'src/pricing.ts', kind: 'text', text } } } },
+    });
+    await page.goto(`/example/alpha/blob/${pullViewStacked.headSha}/src/pricing.ts?pull=22`);
+    await expect(strip(page).locator('[aria-current="page"]')).toContainText('#22');
+    await expect(strip(page).getByRole('link', { name: /^Next layer, #23/ })).toBeVisible();
+    await expect(page.getByTestId('stack-reach')).toHaveCount(0);
   });
 });
 

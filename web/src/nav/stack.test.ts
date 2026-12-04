@@ -8,11 +8,14 @@ import type { PullView, StackView } from '../api/types';
 import {
   describeLayers,
   movedLayers,
+  neighbours,
   noticeText,
   pageCheck,
+  reachText,
   readSnapshot,
   settleSnapshot,
   snapshotForPull,
+  type StackNotice,
   whileVisible,
   writeSnapshot,
 } from './stack';
@@ -145,5 +148,145 @@ describe('the minute check', () => {
     stop();
     vi.advanceTimersByTime(300_000);
     expect(check).toHaveBeenCalledTimes(3);
+  });
+});
+
+/** A stack of open layers #21 to #2N, built from the recorded one, each up to date. */
+function stackOf(numbers: number[]): StackView {
+  const [first] = snapshot.layers;
+  if (!first) throw new Error('the recorded stack has no layers');
+  const layers = numbers.map((number, i) => ({
+    ...first,
+    number,
+    title: `Layer ${String(number)}`,
+    headSha: String(number).repeat(20).slice(0, 40),
+    layerBaseSha: i === 0 ? (snapshot.trunkMergeBase ?? 'a'.repeat(40)) : String(numbers[i - 1]).repeat(20).slice(0, 40),
+  }));
+  return { ...snapshot, layers, tip: layers.at(-1)?.headSha ?? '' };
+}
+
+describe('a layer’s neighbours', () => {
+  const view = stackOf([21, 22, 23]);
+
+  it('are the layers either side, with the position counted from 1 at the bottom', () => {
+    const middle = neighbours(view, 22);
+    expect(middle?.prev?.number).toBe(21);
+    expect(middle?.next?.number).toBe(23);
+    expect([middle?.position, middle?.size]).toEqual([2, 3]);
+  });
+
+  it('stop at either end', () => {
+    expect(neighbours(view, 21)?.prev).toBeUndefined();
+    expect(neighbours(view, 23)?.next).toBeUndefined();
+  });
+
+  it('include merged layers, whose pages exist', () => {
+    const layers = view.layers.map((l) => (l.number === 21 ? { ...l, state: 'closed', merged: true } : l));
+    expect(neighbours({ ...view, layers }, 22)?.prev?.number).toBe(21);
+  });
+
+  it('are null for a layer the snapshot does not hold', () => {
+    expect(neighbours(view, 99)).toBeNull();
+  });
+});
+
+describe('how far a layer’s page reaches', () => {
+  const view = stackOf([21, 22, 23, 24]);
+  const stale = (numbers: number[]) => ({
+    ...view,
+    layers: view.layers.map((l) => (numbers.includes(l.number) ? { ...l, upToDate: false } : l)),
+  });
+
+  it('below the tip: definitions down, references and questions up through the tip', () => {
+    const text = reachText(view, 22, null, true);
+    expect(text).toContain('Definitions reach this layer and the layers below it.');
+    expect(text).toContain('References and questions also reach the layers above, #23 to #24, through the stack tip');
+    expect(text).toContain('References from removed lines, or to a name local to one file, do not look above this layer.');
+    expect(text).toContain('Your conversation follows you between the layers of this stack.');
+  });
+
+  it('never names questions without an assistant', () => {
+    const notices: (StackNotice | null)[] = [null, { kind: 'changed', moved: [], reloadPage: false }, { kind: 'rateLimited', seconds: 5 }];
+    for (const notice of notices) {
+      for (const at of [22, 24]) expect(reachText(view, at, notice, false)).not.toMatch(/question|conversation/i);
+    }
+    expect(reachText(view, 22, null, false)).toContain('References also reach the layers above');
+  });
+
+  it('on the tip: every open layer', () => {
+    expect(reachText(view, 24, null, true)).toBe(
+      'This layer is the stack tip: definitions, references and questions see every open layer. ' +
+        'Your conversation follows you between the layers of this stack.',
+    );
+    expect(reachText(view, 24, null, false)).toBe('This layer is the stack tip: definitions and references see every open layer.');
+  });
+
+  it('counts only open layers above as reached', () => {
+    const layers = view.layers.map((l) => (l.number === 24 ? { ...l, state: 'closed' } : l));
+    const closedTop = { ...view, layers, tip: view.layers[2]?.headSha ?? '' };
+    expect(reachText(closedTop, 23, null, false)).toContain('This layer is the stack tip');
+  });
+
+  it('warns when a layer above is out of date with the one below it', () => {
+    expect(reachText(stale([24]), 22, null, true)).toContain("#24 is out of date with #23 below it, so the tip may lack #23's newest code.");
+  });
+
+  it('warns on the tip too, when the tip or a layer below it is out of date', () => {
+    expect(reachText(stale([24]), 24, null, true)).toContain("#24 is out of date with #23 below it, so the tip may lack #23's newest code.");
+    expect(reachText(stale([22]), 24, null, true)).toContain("#22 is out of date with #21 below it, so the tip may lack #21's newest code.");
+    expect(reachText(stale([22]), 23, null, true)).toContain('#22 is out of date with #21');
+  });
+
+  it('names several out-of-date layers together', () => {
+    expect(reachText(stale([22, 24]), 21, null, true)).toContain(
+      "#22 and #24 are out of date with the layers below them, so the tip may lack #21 and #23's newest code.",
+    );
+  });
+
+  it('pauses once the stack changed, saying what to reload', () => {
+    expect(reachText(view, 22, { kind: 'changed', moved: [23], reloadPage: false }, true)).toBe(
+      'References across the stack and questions are paused until you reload the stack.',
+    );
+    expect(reachText(view, 22, { kind: 'changed', moved: [22], reloadPage: true }, true)).toBe(
+      'References across the stack and questions are paused until you reload the page.',
+    );
+  });
+
+  it('may fail while GitHub cannot be read', () => {
+    const want = 'References across the stack and questions may fail until GitHub can be read again.';
+    expect(reachText(view, 22, { kind: 'rateLimited', seconds: 30 }, true)).toBe(want);
+    expect(reachText(view, 22, { kind: 'failed', message: 'GitHub could not be asked' }, true)).toBe(want);
+  });
+
+  it('a merged, closed or unreadable layer: its own commits, never the tip', () => {
+    const at21 = (change: Partial<StackView['layers'][number]>) => ({
+      ...view,
+      layers: view.layers.map((l) => (l.number === 21 ? { ...l, ...change } : l)),
+    });
+    for (const change of [{ state: 'closed', merged: true }, { state: 'closed' }, { readable: false }]) {
+      const text = reachText(at21(change), 21, null, true);
+      expect(text).toBe("Definitions, references and questions here stay at this layer's own commits, not the stack tip.");
+    }
+    expect(reachText(at21({ state: 'closed', merged: true }), 21, null, false)).toBe(
+      "Definitions and references here stay at this layer's own commits, not the stack tip.",
+    );
+  });
+
+  it('a merged layer after the stack changed: questions pause with the rest of the page', () => {
+    const layers = view.layers.map((l) => (l.number === 21 ? { ...l, state: 'closed', merged: true } : l));
+    const merged = { ...view, layers };
+    expect(reachText(merged, 21, { kind: 'changed', moved: [23], reloadPage: false }, true)).toBe(
+      "Definitions and references here stay at this layer's own commits, not the stack tip; questions are paused until you reload the stack.",
+    );
+    expect(reachText(merged, 21, { kind: 'changed', moved: [21], reloadPage: true }, true)).toBe(
+      "Definitions and references here stay at this layer's own commits, not the stack tip; questions are paused until you reload the page.",
+    );
+    expect(reachText(merged, 21, { kind: 'changed', moved: [23], reloadPage: false }, false)).toBe(
+      "Definitions and references here stay at this layer's own commits, not the stack tip.",
+    );
+  });
+
+  it('says nothing for a layer the snapshot does not hold', () => {
+    expect(reachText(view, 99, null, true)).toBe('');
   });
 });

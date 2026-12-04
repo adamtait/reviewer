@@ -9,6 +9,8 @@ export type Action =
   | 'prevChange'
   | 'nextFile'
   | 'prevFile'
+  | 'nextLayer'
+  | 'prevLayer'
   | 'definition'
   | 'references'
   | 'ask'
@@ -34,6 +36,8 @@ export const keymap: readonly Binding[] = [
   { action: 'prevChange', keys: ['k'], label: 'Previous change', touch: 'Buttons in the bottom bar' },
   { action: 'nextFile', keys: [']'], label: 'Next file', touch: 'File list' },
   { action: 'prevFile', keys: ['['], label: 'Previous file', touch: 'File list' },
+  { action: 'nextLayer', keys: ['}'], label: 'Next layer of the stack', touch: 'Arrows in the stack strip' },
+  { action: 'prevLayer', keys: ['{'], label: 'Previous layer of the stack', touch: 'Arrows in the stack strip' },
   { action: 'definition', keys: ['g', 'd'], label: 'Go to definition', touch: 'Tap the symbol, then "Definition"' },
   { action: 'references', keys: ['g', 'r'], label: 'Find references', touch: 'Tap the symbol, then "References"' },
   { action: 'ask', keys: ['a'], label: 'Ask about the selection or line', touch: 'Tap the line number, then "Ask"' },

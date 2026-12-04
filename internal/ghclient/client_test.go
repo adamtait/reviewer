@@ -234,7 +234,7 @@ func TestClientInterfaceIsReadOnly(t *testing.T) {
 // clientMethods is the interface's method set as source text. A compile-time
 // reflection check cannot see an interface's method names without instantiating
 // them, and the point here is to catch a *human* widening the interface.
-const clientMethods = "Viewer GetPullRequest ListPullRequests ListFiles ListReviewComments ListIssueComments"
+const clientMethods = "Viewer GetPullRequest ListPullRequests ListFiles ListReviewComments ListIssueComments ListReviews"
 
 func TestNextLink(t *testing.T) {
 	tests := map[string]string{
@@ -484,5 +484,86 @@ func TestRetryAfterReadsAnHTTPDate(t *testing.T) {
 	h.Set("Retry-After", now.Add(90*time.Second).Format(http.TimeFormat))
 	if got := retryAfter(h, now); got != 90*time.Second {
 		t.Errorf("got %v, want 90s", got)
+	}
+}
+
+// A pending review has no submitted_at, and a deleted account has no user. Both
+// must decode rather than fail the whole list.
+func TestListReviews(t *testing.T) {
+	var asked []string
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		switch r.URL.Query().Get("page") {
+		case "":
+			w.Header().Set("Link", `<`+baseOf(r)+`/repos/o/r/pulls/7/reviews?page=2>; rel="next"`)
+			fmt.Fprint(w, `[{"id":1,"user":{"login":"alice","type":"User"},"state":"CHANGES_REQUESTED",`+
+				`"commit_id":"aaa","submitted_at":"2026-11-01T10:00:00Z"}]`)
+		default:
+			fmt.Fprint(w, `[{"id":2,"user":null,"state":"PENDING","commit_id":"bbb","submitted_at":null}]`)
+		}
+	})
+	got, err := c.ListReviews(context.Background(), Repo{"o", "r"}, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("want both pages, got %+v", got)
+	}
+	first := got[0]
+	if first.ID != 1 || first.User.Login != "alice" || first.User.Type != "User" ||
+		first.State != "CHANGES_REQUESTED" || first.CommitID != "aaa" || first.SubmittedAt.IsZero() {
+		t.Errorf("first review = %+v", first)
+	}
+	if !got[1].SubmittedAt.IsZero() || got[1].User.Login != "" {
+		t.Errorf("pending review = %+v", got[1])
+	}
+	if asked[0] != "/repos/o/r/pulls/7/reviews" {
+		t.Errorf("asked for %q", asked[0])
+	}
+}
+
+func TestListTimelineEvents(t *testing.T) {
+	var asked string
+	_, c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path
+		// A commit carries its time under another name and must not break the list.
+		fmt.Fprint(w, `[{"event":"committed","sha":"aaa","author":{"date":"2026-11-01T09:00:00Z"}},
+		                {"event":"ready_for_review","created_at":"2026-11-01T10:00:00Z"}]`)
+	})
+	got, err := c.ListTimelineEvents(context.Background(), Repo{"o", "r"}, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked != "/repos/o/r/issues/7/timeline" {
+		t.Errorf("asked for %q", asked)
+	}
+	if len(got) != 2 || got[1].Event != "ready_for_review" || got[1].CreatedAt.IsZero() || !got[0].CreatedAt.IsZero() {
+		t.Errorf("events = %+v", got)
+	}
+}
+
+func TestPullRequestCarriesMergedAt(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `[{"number":1,"merged_at":"2026-11-01T10:00:00Z"},{"number":2,"merged_at":null}]`)
+	})
+	prs, err := c.ListPullRequests(context.Background(), Repo{"o", "r"}, "closed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if prs[0].MergedAt.IsZero() || !prs[1].MergedAt.IsZero() {
+		t.Errorf("merged_at = %v, %v; want set, then zero", prs[0].MergedAt, prs[1].MergedAt)
+	}
+}
+
+func TestReviewCommentCarriesItsReview(t *testing.T) {
+	_, c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `[{"id":1,"path":"a.go","line":3,"pull_request_review_id":42}]`)
+	})
+	got, err := c.ListReviewComments(context.Background(), Repo{"o", "r"}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].PullRequestReviewID != 42 {
+		t.Errorf("review id = %d, want 42", got[0].PullRequestReviewID)
 	}
 }

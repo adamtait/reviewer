@@ -5,7 +5,7 @@ package navigation
 import (
 	"testing"
 
-	"github.com/adamtait/reviewer/internal/workspace/navigation/scip"
+	"github.com/adamtait/reviewer/internal/scip"
 )
 
 // Two commits of one stack: a layer that defines e5helper, and the tip, where

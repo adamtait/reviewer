@@ -10,11 +10,11 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/adamtait/reviewer/internal/gateway"
+	"github.com/adamtait/reviewer/internal/obs"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
 	"github.com/adamtait/reviewer/internal/workspace/assistant"
 	"github.com/adamtait/reviewer/internal/workspace/catalog"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
 )
 
 // maxAskBody bounds a question's request: the question, the selection and the

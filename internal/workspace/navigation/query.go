@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation/scip"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 // The four places a result can come from. A label names the source of a

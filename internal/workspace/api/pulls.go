@@ -9,10 +9,10 @@ import (
 	"strconv"
 
 	"github.com/adamtait/reviewer/internal/ghclient"
+	"github.com/adamtait/reviewer/internal/obs"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
 	"github.com/adamtait/reviewer/internal/workspace/catalog"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 // asUser returns the repository a request is about and a GitHub client that

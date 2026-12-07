@@ -8,10 +8,10 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/adamtait/reviewer/internal/obs"
 	"github.com/adamtait/reviewer/internal/workspace/access"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
 	"github.com/adamtait/reviewer/internal/workspace/identity"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
 )
 
 // maxSignInBody bounds the sign-in request. A token is under a hundred bytes.

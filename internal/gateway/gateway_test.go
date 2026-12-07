@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/adamtait/reviewer/internal/model"
-	"github.com/adamtait/reviewer/internal/workspace/obs"
+	"github.com/adamtait/reviewer/internal/obs"
 )
 
 // marker stands for a credential. The fake scanner flags any text holding it.

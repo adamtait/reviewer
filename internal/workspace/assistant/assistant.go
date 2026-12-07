@@ -18,9 +18,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
+	"github.com/adamtait/reviewer/internal/codetools"
+	"github.com/adamtait/reviewer/internal/gateway"
+	"github.com/adamtait/reviewer/internal/source"
 	"github.com/adamtait/reviewer/internal/workspace/navigation"
-	"github.com/adamtait/reviewer/internal/workspace/source"
 )
 
 //go:embed prompts/system.md
@@ -145,7 +146,7 @@ func Call(subject Subject, ask Ask) (gateway.Call, error) {
 		if !ok {
 			return gateway.Call{}, bad("the selected file, %s, is not a text file of this commit", s.Path)
 		}
-		lines := splitLines(content)
+		lines := codetools.SplitLines(content)
 		switch {
 		case s.StartLine < 0 || s.EndLine <= s.StartLine || s.EndLine > len(lines):
 			return gateway.Call{}, bad("the selected lines are not in %s", s.Path)
@@ -192,13 +193,4 @@ func where(subject Subject, ask Ask) string {
 		return fmt.Sprintf("The reader is looking at the file %s.", open)
 	}
 	return ""
-}
-
-// splitLines splits a file's text into its lines. A final newline ends the
-// last line and does not start an empty one.
-func splitLines(text string) []string {
-	if text == "" {
-		return nil
-	}
-	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 }

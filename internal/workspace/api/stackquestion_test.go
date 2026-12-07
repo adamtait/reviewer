@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/adamtait/reviewer/internal/gateway"
 	"github.com/adamtait/reviewer/internal/ghclient"
 	"github.com/adamtait/reviewer/internal/model"
 	"github.com/adamtait/reviewer/internal/workspace/api/apitypes"
-	"github.com/adamtait/reviewer/internal/workspace/gateway"
 	"github.com/adamtait/reviewer/internal/workspace/testgithub"
 )
 

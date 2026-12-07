@@ -40,6 +40,10 @@ func (r Reviewer) Invalidate(ctx context.Context, in Input, candidates []finding
 	if len(candidates) == 0 {
 		return candidates, nil, nil
 	}
+	if in.ConfigChanged {
+		// As in Review: the configuration names the prompt directory.
+		r.PromptDir = ""
+	}
 
 	system, err := r.prompt("invalidate.md", map[string]string{"Claims": claimList(candidates)})
 	if err != nil {

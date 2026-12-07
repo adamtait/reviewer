@@ -93,8 +93,25 @@ appears in the spawned process's argv.
 they decide the session needs re-authenticating, so each invocation is bounded and runs in its own
 process group — a timeout kills the group rather than leaving orphans behind holding your terminal.
 
+**The CLI starts in an empty directory of its own.** These tools are coding agents, and they read
+instruction files such as `CLAUDE.md` and `AGENTS.md` from the directory they start in. The review
+runs inside the checkout of the change under review, so a pull request could otherwise add a file
+that steers the model judging it. Each invocation starts in a new private temporary directory,
+removed afterwards. Whether a given tool reads such files when driven this way is not verified; the
+empty directory makes it irrelevant.
+
 Pin the executable with `tools.claude-code.path` or `tools.codex.path` in `.review/config.yaml` if it
 is not on `PATH`.
+
+## What the model lane reads from the change
+
+Guidance files (`guidance:` in `.review/config.yaml`) are read as committed at the commit the change
+is measured from: the merge base for a branch or pull request, `HEAD` for `--staged`. Never from the
+working tree, which the change under review wrote. A change that edits a guidance file is reviewed
+against the version it started from, and the summary says so. A change that edits
+`.review/config.yaml`, which names the guidance files and the prompt directory, is reviewed with no
+guidance and with the built-in prompts, and the summary says so. A guidance file that is a symbolic
+link is refused rather than followed.
 
 ## What is never written
 

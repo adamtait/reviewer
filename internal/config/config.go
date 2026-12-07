@@ -21,6 +21,11 @@ type Config struct {
 	// Root is the absolute path of the repository under review. Not settable from
 	// the file: it is where the config was found.
 	Root string `yaml:"-"`
+	// File is the absolute path this configuration was read from, or would have
+	// been when there is no file. Not settable from the file. The model lane
+	// reads no guidance and no prompt overrides in a run whose change edits it,
+	// because it names both.
+	File string `yaml:"-"`
 
 	Plugins   []Plugin          `yaml:"plugins"`
 	Analyzers Analyzers         `yaml:"analyzers"`

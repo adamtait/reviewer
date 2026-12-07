@@ -407,3 +407,65 @@ func TestHasCommit(t *testing.T) {
 		t.Fatal("want an absent commit reported as absent")
 	}
 }
+
+// ShowFile reads what a commit holds, not what the working tree says now: that is
+// the whole point of reading guidance through it.
+func TestShowFileReadsTheCommitNotTheWorkingTree(t *testing.T) {
+	root := t.TempDir()
+	git := testfixture.Git(t, root)
+	git("init", "-q", "-b", "main")
+	writeFile(t, root, "docs/g.md", "committed\n")
+	git("add", "-A")
+	git("commit", "-q", "-m", "base")
+	base := strings.TrimSpace(git("rev-parse", "HEAD"))
+	writeFile(t, root, "docs/g.md", "edited in the working tree\n")
+
+	got, err := ShowFile(context.Background(), root, base, "docs/g.md", 1<<20)
+	if err != nil || string(got) != "committed\n" {
+		t.Fatalf("got %q, %v; want the committed text", got, err)
+	}
+	// ./ and a doubled slash name the same file.
+	if got, err := ShowFile(context.Background(), root, base, "./docs//g.md", 1<<20); err != nil || string(got) != "committed\n" {
+		t.Errorf("a non-canonical path: %q, %v", got, err)
+	}
+}
+
+func TestShowFileRefuses(t *testing.T) {
+	root := t.TempDir()
+	git := testfixture.Git(t, root)
+	git("init", "-q", "-b", "main")
+	writeFile(t, root, "big.md", strings.Repeat("x", 100))
+	writeFile(t, root, "dir/inner.md", "inner\n")
+	if err := os.Symlink("/etc/hostname", filepath.Join(root, "link.md")); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "base")
+	rev := strings.TrimSpace(git("rev-parse", "HEAD"))
+
+	for _, tc := range []struct{ path, want string }{
+		{"../outside.md", "outside the repository"},
+		{"/etc/passwd", "outside the repository"},
+		{"..", "outside the repository"},
+		{"missing.md", "does not exist"},
+		{"link.md", "symbolic link"},
+		{"dir", "not a file"},
+		{"big.md", "over the 50-byte limit"},
+		{"*.md", "does not exist"},
+	} {
+		if _, err := ShowFile(context.Background(), root, rev, tc.path, 50); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", tc.path, err, tc.want)
+		}
+	}
+}
+
+func writeFile(t *testing.T, root, rel, body string) {
+	t.Helper()
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
